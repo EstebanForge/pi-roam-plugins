@@ -17,8 +17,10 @@ Gemini and Claude models in Pi Roam through the `agy` CLI (`agy acp`), using tha
 1. Install this plugin on the machine running Pi Roam:
 
    ```sh
-   pi-roam plugin install git:github.com/EstebanForge/pi-roam-plugins
+   pi-roam plugin install npm:@estebanforge/pi-roam-antigravity
    ```
+
+   (Or install the entire monorepo from git with `pi-roam plugin install git:github.com/EstebanForge/pi-roam-plugins`.)
 
 2. Ensure `agy` is installed on that machine and signed in by running `agy` in a terminal once.
 3. In Pi Roam, open Settings for the place whose sessions should use it, choose **New here**, then **Antigravity**.

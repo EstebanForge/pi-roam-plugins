@@ -11,6 +11,13 @@ Plugins for [Pi Roam](https://github.com/earendil-works/pi/tree/main/apps/roam).
 Requires Pi Roam 1.10 or newer. On the machine your Pi runs on, while it runs:
 
 ```sh
+# Install one plugin from npm
+pi-roam plugin install npm:@estebanforge/pi-roam-antigravity
+```
+
+To install every plugin in this monorepo from git instead:
+
+```sh
 pi-roam plugin install git:github.com/EstebanForge/pi-roam-plugins
 ```
 
