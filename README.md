@@ -15,12 +15,6 @@ Requires Pi Roam 1.10 or newer. On the machine your Pi runs on, while it runs:
 pi-roam plugin install npm:@estebanforge/pi-roam-antigravity
 ```
 
-To install every plugin in this monorepo from git instead:
-
-```sh
-pi-roam plugin install git:github.com/EstebanForge/pi-roam-plugins
-```
-
 Or install a local checkout during development:
 
 ```sh
