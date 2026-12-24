@@ -1,6 +1,6 @@
 {
 	"name": "@estebanforge/pi-roam-claude-provider",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"description": "Claude as a model provider of Pi Roam: requests go through Claude Code's ACP adapter and your Claude Code login.",
 	"license": "MIT",
 	"repository": {
