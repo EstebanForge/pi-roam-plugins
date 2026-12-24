@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.1] - 2026-12-24
+
+### Fixed
+
+- Server and worker use the plugin APIs the runtime provides: the `serve` callback signature, the document read, the ordered model rows and the lazy environment read.
+- Models appear and are selectable; the provider serves the session's tools over a loopback MCP server and parks each tool call as a `toolUse` turn, returning the tool result on the next stream call.
+- A transient model-catalog failure is retried on a fresh session instead of being returned as an answer.
+
 ## [0.1.0]
 
 - Initial `estebanforge.antigravity` model provider plugin using `agy acp`.

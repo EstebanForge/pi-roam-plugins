@@ -2,13 +2,13 @@
 
 Gemini and Claude models in Pi Roam through the `agy` CLI (`agy acp`), using that command's own Google sign-in.
 
-## Current scope (v0.1.0)
+## How it works
 
-`estebanforge.antigravity` implements Path A as a **text-only chat model provider**:
-
-- `agy acp` runs as a streaming model backend inside an isolated empty temporary working directory so it does not browse the worker's directory.
-- Permission requests from `agy` fail closed (denied automatically).
-- Pi Roam's native tool definitions are not yet forwarded as `toolcall_*` events; `acp/client.ts` and `acp/stream.ts` keep optional `mcpServers` and `onPermission` hooks open for future MCP bridge parity.
+- `agy acp` runs as a streaming model backend. The session's tools are served to `agy` over a loopback MCP server (`acp/bridge.ts`), passed in `session/new`'s `mcpServers`.
+- When `agy` calls a tool, the stream ends with a `toolCall` block and `stopReason: "toolUse"`. Pi Roam runs the tool and calls the provider again with the `toolResult`, which answers the parked MCP call and lets `agy` continue. Parallel tool calls are batched into one turn.
+- Only `agy`'s MCP bridge tool (`call_mcp_tool`) is permitted; its native file and shell tools are refused, so every action goes through Pi Roam's tools and approval gates.
+- Plain chat and compaction calls without tools use a text-only path that flattens the transcript into one prompt.
+- A transient failure to load `agy`'s model catalog is retried on a fresh session instead of being returned as an answer.
 - Image input is not yet forwarded; models advertise `input: ["text"]`.
 - Context window sizes (`200k` Claude / `1M` Gemini) and `0` cost rates are defaults. When ACP omits token usage counters, client-side estimates are used.
 
