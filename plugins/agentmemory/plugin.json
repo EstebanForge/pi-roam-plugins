@@ -1,0 +1,8 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "estebanforge.agentmemory",
+	"version": "0.1.0",
+	"title": "Agent Memory",
+	"description": "Cross-session memory through the agentmemory REST API: recall injected before each request, observe at run end, save and search tools, ported from @estebanforge/pi-agentmemory.",
+	"icon": "memory"
+}
