@@ -1,0 +1,9 @@
+# Changelog
+
+## [0.1.0] - 2026-12-23
+
+### Added
+
+- Initial `estebanforge.gitme` plugin, ported from `@estebanforge/pi-git-me`: 15 tools (status, diff, log, current branch, PR info, commit, PR upsert, PR comment, PR review, issue comment, issue comment edit, PR comment edit, issue create, discussion create, discussion comment).
+- Write tools ask a person for approval on a card under the call (or in the Inbox) before they run, on Pi Roam's native request type and `beforeTool` gate.
+- Runs git and gh in the session's working folder on the machine Pi Roam's server runs on; refuses sessions working on another machine.
