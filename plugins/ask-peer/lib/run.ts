@@ -344,7 +344,8 @@ export function runProcess(opts: RunProcessOptions): Promise<RunProcessOutcome> 
 			// Flush any trailing line without a newline.
 			if (onLine && lineBuf.trim()) onLine(lineBuf);
 			resolveP({
-				exitCode: code ?? 0,
+				// A child killed by a signal closes with code null: report it as a failure, not success.
+				exitCode: code ?? -1,
 				aborted: !!signal?.aborted,
 				timedOut,
 				stderr: stderrBuf,

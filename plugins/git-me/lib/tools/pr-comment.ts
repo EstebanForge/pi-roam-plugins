@@ -1,3 +1,4 @@
+import { resolve } from "node:path";
 import { Type, type Static } from "../type.ts";
 import type { AgentToolResult, ToolDefinition } from "../tool-types.ts";
 import { runGh, requireGitRepo, requireGh, GitMeEnvError } from "../auth.ts";
@@ -84,7 +85,7 @@ export const prCommentTool: ToolDefinition<typeof Params, GitDetails> = {
     // Fail fast on bad attachment paths BEFORE any network call (snapshot
     // fetch included): stat + extension checks are local and cheap, and
     // reviewing a doomed comment wastes the user's attention.
-    const imagePaths = params.images ?? [];
+    const imagePaths = (params.images ?? []).map((p: string) => resolve(cwd, p));
     if (imagePaths.length > 0) {
       const problems = await validateAttachmentPaths(imagePaths);
       if (problems.length > 0) {

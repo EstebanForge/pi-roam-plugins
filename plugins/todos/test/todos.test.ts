@@ -60,5 +60,9 @@ describe("todos", () => {
 		assert.ok(Array.isArray(extension.tools));
 		assert.ok(Array.isArray(extension.sections));
 		assert.ok(TodoDoc !== undefined);
+		// Applying two mutations to the same state sequentially keeps both (the tool serializes them in one commit).
+		const first = applyTodo(emptyState(), { action: "create", subject: "One" }, 1);
+		const second = applyTodo(first.state, { action: "create", subject: "Two" }, 2);
+		assert.deepEqual(second.state.tasks.map((t) => t.id), [1, 2]);
 	});
 });

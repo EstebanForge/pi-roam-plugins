@@ -1,7 +1,9 @@
 // The Asana tools, ported from @estebanforge/pi-asana-me: the tool definitions in lib/tools are the extension's own,
 // adapted to Pi Roam's tool shape (direct tools the model calls by name).
 
+import { conversationKey } from "@earendil-works/pi-roam/v1/harness";
 import { defineTool } from "@earendil-works/pi-roam/v1/worker/harness";
+import type { OpenHarness } from "@earendil-works/pi-roam/v1/worker/harness";
 import { downloadAttachmentTool } from "./lib/tools/attachment-download.ts";
 import { listAttachmentsTool } from "./lib/tools/attachment-list.ts";
 import { addCommentTool } from "./lib/tools/comment-add.ts";
@@ -56,15 +58,28 @@ export const GUIDANCE = [
 ].join(" ");
 
 /** The Asana tools as Pi Roam tools: the model calls them directly. */
-export function asanaTools() {
+async function sessionCwd(harness: { readonly value: OpenHarness | undefined } | undefined, conversationId: string, context: never): Promise<string> {
+	try {
+		const open = harness?.value;
+		if (open === undefined) return process.cwd();
+		const location = await open.location(conversationKey(conversationId as never), context);
+		const env = location === undefined ? undefined : await open.env(location, context);
+		return env?.cwd ?? process.cwd();
+	} catch {
+		return process.cwd();
+	}
+}
+
+export function asanaTools(harness?: { readonly value: OpenHarness | undefined }) {
 	return TOOLS.map((def) =>
 		defineTool({
 			name: def.name,
 			direct: true,
 			description: def.description,
 			parameters: def.parameters as Record<string, unknown>,
-			execute: async (args, _api, context) => {
-				const result = await def.execute("", args, context.abortSignal, undefined, { hasUI: true, ui: {} });
+			execute: async (args, api, context) => {
+				const cwd = await sessionCwd(harness, api.conversationId, context as never);
+				const result = await def.execute("", args, context.abortSignal, undefined, { hasUI: true, ui: {}, cwd });
 				return {
 					output: result.content,
 					...(result.details === undefined ? {} : { details: result.details as never }),

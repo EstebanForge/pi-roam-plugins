@@ -47,17 +47,12 @@ export function normalizeRtkIntegrationConfig(raw: unknown): RtkIntegrationConfi
 	const readCompactionSource = toRecord(outputCompactionSource.readCompaction);
 	const truncateSource = toRecord(outputCompactionSource.truncate);
 	const smartTruncateSource = toRecord(outputCompactionSource.smartTruncate);
+	// Missing keys keep the documented defaults; a partial config never turns on the lossy read compaction or source
+	// filtering on its own.
 	const hasReadCompaction = hasOwnProperty(outputCompactionSource, "readCompaction");
-	const legacyReadCompactionFallback = !hasReadCompaction;
-	const sourceFilteringFallback = legacyReadCompactionFallback
-		? true
-		: DEFAULT_RTK_INTEGRATION_CONFIG.outputCompaction.sourceCodeFilteringEnabled;
-	const sourceFilterLevelFallback = legacyReadCompactionFallback
-		? "minimal"
-		: DEFAULT_RTK_INTEGRATION_CONFIG.outputCompaction.sourceCodeFiltering;
-	const smartTruncateEnabledFallback = legacyReadCompactionFallback
-		? true
-		: DEFAULT_RTK_INTEGRATION_CONFIG.outputCompaction.smartTruncate.enabled;
+	const sourceFilteringFallback = DEFAULT_RTK_INTEGRATION_CONFIG.outputCompaction.sourceCodeFilteringEnabled;
+	const sourceFilterLevelFallback = DEFAULT_RTK_INTEGRATION_CONFIG.outputCompaction.sourceCodeFiltering;
+	const smartTruncateEnabledFallback = DEFAULT_RTK_INTEGRATION_CONFIG.outputCompaction.smartTruncate.enabled;
 
 	return {
 		enabled: toBoolean(source.enabled, DEFAULT_RTK_INTEGRATION_CONFIG.enabled),
@@ -80,12 +75,10 @@ export function normalizeRtkIntegrationConfig(raw: unknown): RtkIntegrationConfi
 				DEFAULT_RTK_INTEGRATION_CONFIG.outputCompaction.stripAnsi,
 			),
 			readCompaction: {
-				enabled: hasReadCompaction
-					? toBoolean(
-							readCompactionSource.enabled,
-							DEFAULT_RTK_INTEGRATION_CONFIG.outputCompaction.readCompaction.enabled,
-						)
-					: true,
+				enabled: toBoolean(
+					readCompactionSource.enabled,
+					DEFAULT_RTK_INTEGRATION_CONFIG.outputCompaction.readCompaction.enabled,
+				),
 			},
 			sourceCodeFilteringEnabled: toBoolean(
 				outputCompactionSource.sourceCodeFilteringEnabled,

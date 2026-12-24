@@ -122,6 +122,7 @@ export async function requestZendeskAccessToken(): Promise<string> {
         Accept: "application/json",
       },
       body: body.toString(),
+      signal: AbortSignal.timeout(TOKEN_REQUEST_TIMEOUT_MS),
     });
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
@@ -185,3 +186,6 @@ export function resetTokenCache(): void {
 export function _resetAuthCache(): void {
   resetTokenCache();
 }
+
+/** OAuth token request timeout: a hung Zendesk endpoint must not hang the tool. */
+const TOKEN_REQUEST_TIMEOUT_MS = 30_000;

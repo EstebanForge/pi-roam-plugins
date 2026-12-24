@@ -34,7 +34,8 @@ export function deleteGate() {
 				const args = (call.arguments ?? {}) as Record<string, unknown>;
 				const kind = typeof args.kind === "string" ? args.kind : "";
 				const id = typeof args.id === "string" ? args.id : "";
-				const observationIds = Array.isArray(args.observationIds) ? args.observationIds.map((v) => String(v)).join(", ") : undefined;
+				// Only kind=observations deletes observations; for a session the card must not list ids the delete ignores.
+				const observationIds = kind === "observations" && Array.isArray(args.observationIds) ? args.observationIds.map((v) => String(v)).join(", ") : undefined;
 				const reason = typeof args.reason === "string" ? args.reason : undefined;
 				const asked = await api.memo<Asked>(ASKED, context);
 				const serialized = JSON.stringify(call.arguments);

@@ -201,9 +201,12 @@ export class AcpClient {
 
 	async newSession(cwd: string): Promise<AcpNewSessionResult> {
 		const mcpServers = this.#opts.mcpServers?.() ?? [];
+		// Built-in tools are disabled and user/project/local settings are ignored: only the Pi Roam MCP bridge tools are
+		// offered, so Claude's own file/shell tools cannot bypass Pi Roam's gates.
+		const meta = { claudeCode: { options: { tools: [], settingSources: [], permissionMode: "default" } } };
 		const result = await this.#rpc.request<{ sessionId?: unknown; configOptions?: unknown }>(
 			"session/new",
-			{ cwd, mcpServers },
+			{ cwd, mcpServers, _meta: meta },
 			SESSION_OP_TIMEOUT_MS,
 		);
 		if (typeof result?.sessionId !== "string" || !result.sessionId) {

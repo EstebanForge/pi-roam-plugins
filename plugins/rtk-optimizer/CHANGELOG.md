@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- bash rewrite only runs where the session runs on the server machine; nested code-mode results are not compacted; isError is passed to the compactor; partial configs keep the documented defaults.
+
 ## [0.1.0] - 2026-12-24
 
 ### Added

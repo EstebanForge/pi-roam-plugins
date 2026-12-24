@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- the OAuth token request has a 30 s timeout.
+
 ## [0.1.0] - 2026-12-23
 
 ### Added

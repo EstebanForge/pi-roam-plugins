@@ -28,3 +28,22 @@ describe("rtk-optimizer hooks", () => {
 		assert.equal(compactResultOutput("edit", { path: "x" }, output), undefined);
 	});
 });
+
+describe("rtk-optimizer hooks", () => {
+	it("skips the rewrite off the server machine and leaves nested results uncompacted", async () => {
+		const { rtkHooks } = await import("../hooks.ts");
+		const runtime = { status: async () => ({ rtkAvailable: true }) };
+		const offServer = rtkHooks(runtime, async () => false)[0] as { handlers: Record<string, (...args: unknown[]) => Promise<unknown>> };
+		const api = { conversationId: "c1" };
+		const context = {};
+		const rewrite = await offServer.handlers.beforeTool?.({ name: "bash", arguments: { command: "git status" } }, api, context);
+		assert.equal(rewrite, undefined);
+		const nested = await offServer.handlers.afterTool?.(
+			{ name: "bash", arguments: { command: "echo" }, parent: { taskId: "t", callId: "outer" } },
+			{ output: [{ type: "text", text: "\u001b[31mred\u001b[0m" }] },
+			api,
+			context,
+		);
+		assert.equal(nested, undefined);
+	});
+});

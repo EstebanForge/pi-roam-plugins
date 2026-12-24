@@ -19,7 +19,7 @@
 // recurs; enforcement is opt-out (default ON) via the git-deny-shell-commit
 // flag in lib/confirm.ts.
 
-import { isToolCallEventType } from "tool-types.ts";
+import { isToolCallEventType } from "./tool-types.ts";
 import { getDenyShellCommitEnabled } from "./confirm.ts";
 
 export const SHELL_COMMIT_BLOCK_REASON =

@@ -1,3 +1,4 @@
+import { resolve } from "node:path";
 import { Type, type Static } from "../type.ts";
 import type { AgentToolResult, ToolDefinition } from "../tool-types.ts";
 import { runGh, requireGitRepo, requireGh, GitMeEnvError } from "../auth.ts";
@@ -73,7 +74,7 @@ export const issueCommentTool: ToolDefinition<typeof Params, GitDetails> = {
     const targetRepo = repoInput.kind === "ok" ? repoInput.slug : ghRepoView(cwd)?.nameWithOwner ?? null;
 
     // Fail fast on bad attachment paths BEFORE the review dialog.
-    const imagePaths = params.images ?? [];
+    const imagePaths = (params.images ?? []).map((p: string) => resolve(cwd, p));
     if (imagePaths.length > 0) {
       const problems = await validateAttachmentPaths(imagePaths);
       if (problems.length > 0) {

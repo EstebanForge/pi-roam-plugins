@@ -45,3 +45,13 @@ describe("asana tools", () => {
 		assert.match(textOf(result), /ASANA_ACCESS_TOKEN/);
 	});
 });
+
+describe("asana approval question", () => {
+	it("lists absolute image paths and keeps the whole summary for the gate to size-check", async () => {
+		const { questionFor } = await import("../gate.ts");
+		const question = questionFor("asana_add_comment", { task_gid: "1", text: "hi", images: ["a.png"] }, "/work/session");
+		assert.ok(question?.summary.includes("/work/session/a.png"));
+		const big = questionFor("asana_create_tasks", { tasks: [{ name: "x".repeat(25_000) }] }, "/work");
+		assert.ok((big?.summary.length ?? 0) > 20_000);
+	});
+});

@@ -45,3 +45,7 @@ pi-roam plugin install ./plugins/redact-secrets
 npm run check
 npm test
 ```
+
+## Known limitation
+
+Compaction (Pi Roam's summarizer) reads the conversation's stored entries directly and does not run `beforeRequest`. A secret typed by a person in a message that later falls into a compaction range can reach the summarizer, and through the summary stay in the context. Pi Roam 1.10 exposes no hook to redact a message before it is stored; tool output is redacted before it is committed and user messages are redacted on every request.

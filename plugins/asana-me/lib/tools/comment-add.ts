@@ -1,3 +1,4 @@
+import { resolve } from "node:path";
 import { Type, type Static } from "../type.ts";
 import type {
   AgentToolResult,
@@ -129,7 +130,8 @@ export const addCommentTool: ToolDefinition<typeof Params, AsanaDetails> = {
         );
       }
     }
-    const imagePaths = params.images ?? [];
+    const baseDir = typeof ctx?.cwd === "string" ? ctx.cwd : process.cwd();
+    const imagePaths = (params.images ?? []).map((p: string) => resolve(baseDir, p));
     if (imagePaths.length > 0) {
       const problems = await validateImagePaths(imagePaths);
       if (problems.length > 0) {

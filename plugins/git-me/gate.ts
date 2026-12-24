@@ -14,12 +14,17 @@ import {
 	ToolTask,
 	withRequestInvocation,
 } from "@earendil-works/pi-roam/v1/worker";
+import { resolve as resolvePath } from "node:path";
+import { conversationKey } from "@earendil-works/pi-roam/v1/harness";
+import type { OpenHarness } from "@earendil-works/pi-roam/v1/worker/harness";
 import { GitMeApproval } from "./contract.ts";
+import { shellCommitBlocker } from "./lib/deny.ts";
+import { gitCurrentBranch, gitToplevel, stagedDiffDigest } from "./lib/git.ts";
 import { formatCommitMessage } from "./lib/format.ts";
 import { gitMePlugin } from "./plugin.ts";
 
 /** What the gate asked about in a call's task: the request, and the arguments a person read. */
-type Asked = { readonly request: RequestId; readonly args: string };
+type Asked = { readonly request: RequestId; readonly args: string; readonly state: string };
 
 /** The memo of a call's task holding its `Asked`. */
 const ASKED = gitMePlugin.id("asked");
@@ -132,16 +137,60 @@ export function applyEdit(question: ApprovalQuestion, args: Record<string, unkno
 	}
 }
 
+const PR_WRITE_TOOLS = new Set(["git_pr_upsert", "git_pr_comment", "git_pr_review", "git_pr_comment_edit"]);
+
+/** A fingerprint of the repository state the approval is for: staged content, branch, or repository root. */
+export function stateFingerprint(name: string, args: Record<string, unknown>, cwd: string): string {
+	const toolCwd = typeof args.cwd === "string" && args.cwd !== "" ? resolvePath(cwd, args.cwd) : cwd;
+	try {
+		if (name === "git_commit") return `staged ${stagedDiffDigest(toolCwd) ?? "unknown"}`;
+		if (PR_WRITE_TOOLS.has(name)) return `branch ${gitCurrentBranch(toolCwd)}`;
+		return `repo ${gitToplevel(toolCwd) ?? toolCwd}`;
+	} catch {
+		return `unknown ${toolCwd}`;
+	}
+}
+
+/** The session's working folder, where the write tools run. */
+async function gateCwd(harness: { readonly value: OpenHarness | undefined } | undefined, conversationId: string, context: never): Promise<string> {
+	try {
+		const open = harness?.value;
+		if (open === undefined) return process.cwd();
+		const location = await open.location(conversationKey(conversationId as never), context);
+		const env = location === undefined ? undefined : await open.env(location, context);
+		return env?.cwd ?? process.cwd();
+	} catch {
+		return process.cwd();
+	}
+}
+
+/** Blocks shell `git commit` at the bash boundary (default on; `git-deny-shell-commit` in the git-me settings). */
+export function shellCommitDenyHook() {
+	const blocker = shellCommitBlocker();
+	return hook(ToolTask, {
+		beforeTool: async (call) => {
+			const blocked = await blocker({ toolName: call.name, input: call.arguments });
+			return blocked?.block ? { block: blocked.reason } : undefined;
+		},
+	});
+}
+
 /** The gate on the git-me write tools. */
-export function approvalGate() {
+export function approvalGate(harness?: { readonly value: OpenHarness | undefined }) {
 	return hook(ToolTask, {
 		beforeTool: async (call, api, context) => {
 			const question = questionFor(call.name, call.arguments);
 			if (question === undefined) return undefined;
+			const cwd = await gateCwd(harness, api.conversationId, context as never);
+			const state = stateFingerprint(call.name, call.arguments, cwd);
 			const asked = await api.memo<Asked>(ASKED, context);
 			const args = JSON.stringify(call.arguments);
 			if (asked !== undefined && asked.args !== args)
 				return { block: "The request changed after a person was asked about it." };
+			// The person approved a repository state, not only arguments: staged content or branch moving while the
+			// call is parked refuses the write.
+			if (asked !== undefined && asked.state !== state)
+				return { block: `The repository state changed while waiting for approval (was: ${asked.state}; now: ${state}). Nothing was done; re-run the tool.` };
 			const settled = asked === undefined ? undefined : await api.readSignal(RequestSettled, asked.request, context);
 			if (settled?.kind === "value") {
 				const decision = decisionOf(settled.value);
@@ -156,14 +205,17 @@ export function approvalGate() {
 			try {
 				receipt = await raiseAsAgents(
 					GitMeApproval,
-					{ input: question, why: "The agent wants to write to git or GitHub as you." },
+					{
+						input: { ...question, summary: question.summary === "" ? `state at approval: ${state}` : `${question.summary}\n\nstate at approval: ${state}` },
+						why: "The agent wants to write to git or GitHub as you.",
+					},
 					withRequestInvocation(gated, context),
 				);
 			} catch (error) {
 				if (asked === undefined) throw error;
 				return { sleep: { signals: [RequestSettled.key(asked.request)] } };
 			}
-			if (asked === undefined) await api.memo<Asked>(ASKED, { request: receipt.request, args }, context);
+			if (asked === undefined) await api.memo<Asked>(ASKED, { request: receipt.request, args, state }, context);
 			if (receipt.status !== "open" && receipt.status !== "resolved")
 				return { block: refusal({ status: receipt.status }) };
 			return { sleep: { signals: [RequestSettled.key(receipt.request)] } };

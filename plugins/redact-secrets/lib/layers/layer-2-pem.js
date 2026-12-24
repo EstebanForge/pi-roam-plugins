@@ -52,6 +52,17 @@ export function detectPartialKey(text, ctx) {
                 },
             ];
         }
+        else {
+            // The tail of a split key: the END marker without a BEGIN in this chunk.
+            return [
+                {
+                    start: 0,
+                    end: endMatch.index + endMatch[0].length,
+                    type: "Private Key Continuation",
+                    replacement: "[REDACTED:Private Key Continuation]",
+                },
+            ];
+        }
     }
     return [];
 }

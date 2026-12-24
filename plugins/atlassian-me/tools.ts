@@ -1,6 +1,7 @@
 // The Atlassian tools, ported from @pi-stef/atlassian: its three registration functions fill a collector in place of
 // pi's ExtensionAPI, and the collected tool definitions are adapted to Pi Roam's direct tools.
 
+import { isAbsolute as isAbsolutePath, relative as relativePath, resolve as resolvePath } from "node:path";
 import { defineTool } from "@earendil-works/pi-roam/v1/worker/harness";
 import { registerConfluenceTools } from "./lib/confluence/tools.ts";
 import { registerJiraSoftwareTools } from "./lib/jira/softwareTools.ts";
@@ -74,7 +75,25 @@ export function toTool(def: ToolDefinition) {
 		direct: true,
 		description: def.description,
 		parameters: def.parameters as Record<string, unknown>,
-		execute: async (args, _api, context) => {
+		execute: async (args, api, context) => {
+			if (def.name === "jira_download_attachments") {
+				const outputDir = (args as { outputDir?: unknown }).outputDir;
+				if (typeof outputDir === "string" && outputDir !== "") {
+					const cwd = (api as { env?: { cwd?: string } }).env?.cwd ?? process.cwd();
+					const target = resolvePath(cwd, outputDir);
+					const relative = relativePath(resolvePath(cwd), target);
+					if (relative.startsWith("..") || isAbsolutePath(relative)) {
+						return {
+							output: [
+								{
+									type: "text" as const,
+									text: `atlassian-me: refused to download - outputDir "${outputDir}" is outside the session's working folder (${cwd}). Omit outputDir for the default folder, or pass a folder inside the working folder.`,
+								},
+							],
+						};
+					}
+				}
+			}
 			const result = await def.execute("", args, context.abortSignal);
 			return {
 				output: result.content,

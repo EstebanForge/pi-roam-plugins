@@ -4,7 +4,10 @@
 // read. The message text the person edits in the card is written into the call's arguments on approval. The hook
 // reruns on every wake, so the request id and the arguments asked about are memoized in the call's task.
 
+import { resolve as resolvePath } from "node:path";
 import type { JsonObject, RequestId } from "@earendil-works/pi-roam/v1";
+import { conversationKey } from "@earendil-works/pi-roam/v1/harness";
+import type { OpenHarness } from "@earendil-works/pi-roam/v1/worker/harness";
 import {
 	hook,
 	RequestSettled,
@@ -37,19 +40,30 @@ export type ApprovalQuestion = {
 };
 
 /** What a person is asked about `name` with `args`; `undefined`: not a gated write tool. */
-export function questionFor(name: string, args: Record<string, unknown>): ApprovalQuestion | undefined {
+/** The most the approval card's summary can hold (ApprovalInput.summary max). */
+export const MAX_SUMMARY_CHARS = 20_000;
+
+/** What Slack renders for `args.blocks`, shown on the card: the JSON string as given. */
+function blocksShown(blocks: unknown): string | undefined {
+	if (blocks === undefined) return undefined;
+	const json = typeof blocks === "string" ? blocks : JSON.stringify(blocks);
+	return `blocks:\n${json}`;
+}
+
+export function questionFor(name: string, args: Record<string, unknown>, cwd: string = process.cwd()): ApprovalQuestion | undefined {
 	if (!WRITE_TOOLS.includes(name)) return undefined;
 	const text = typeof args.text === "string" ? args.text : "";
 	if (name === "slack_post_message") {
 		const channel = typeof args.channel === "string" ? args.channel : undefined;
 		const toUser = typeof args.to_user === "string" ? args.to_user : undefined;
 		const threadTs = typeof args.thread_ts === "string" ? args.thread_ts : undefined;
-		const images = Array.isArray(args.images) ? args.images.filter((p): p is string => typeof p === "string") : [];
+		const images = Array.isArray(args.images) ? args.images.filter((p): p is string => typeof p === "string").map((p) => resolvePath(cwd, p)) : [];
+		const blocks = blocksShown(args.blocks);
 		const details = [
 			`to: ${toUser ? `@${toUser}` : (channel ?? "(no target)")}`,
 			threadTs ? `thread: ${threadTs}` : undefined,
-			images.length > 0 ? `images: ${images.map((p) => p.split("/").pop()).join(", ")}` : undefined,
-			args.blocks !== undefined ? "with Block Kit blocks" : undefined,
+			images.length > 0 ? `images: ${images.join(", ")}` : undefined,
+			blocks,
 		].filter((line): line is string => line !== undefined);
 		return {
 			tool: name,
@@ -63,10 +77,11 @@ export function questionFor(name: string, args: Record<string, unknown>): Approv
 	if (name === "slack_update_message") {
 		const channel = typeof args.channel === "string" ? args.channel : "";
 		const ts = typeof args.ts === "string" ? args.ts : "";
+		const blocks = blocksShown(args.blocks);
 		return {
 			tool: name,
 			title: `Edit message ${ts} in ${channel}`,
-			summary: `channel: ${channel}\nmessage: ${ts}${args.blocks !== undefined ? "\nwith Block Kit blocks" : ""}`,
+			summary: [`channel: ${channel}`, `message: ${ts}`, blocks].filter((line): line is string => line !== undefined).join("\n"),
 			draft: text,
 			draftLabel: "Message",
 			field: "text",
@@ -82,12 +97,29 @@ export function applyEdit(args: Record<string, unknown>, text: string): Record<s
 	return { ...args, text };
 }
 
+async function gateCwd(harness: { readonly value: OpenHarness | undefined } | undefined, conversationId: string, context: never): Promise<string> {
+	try {
+		const open = harness?.value;
+		if (open === undefined) return process.cwd();
+		const location = await open.location(conversationKey(conversationId as never), context);
+		const env = location === undefined ? undefined : await open.env(location, context);
+		return env?.cwd ?? process.cwd();
+	} catch {
+		return process.cwd();
+	}
+}
+
 /** The gate on the Slack write tools. */
-export function approvalGate() {
+export function approvalGate(harness?: { readonly value: OpenHarness | undefined }) {
 	return hook(ToolTask, {
 		beforeTool: async (call, api, context) => {
-			const question = questionFor(call.name, call.arguments);
+			const cwd = await gateCwd(harness, api.conversationId, context as never);
+			const question = questionFor(call.name, call.arguments, cwd);
 			if (question === undefined) return undefined;
+			// The card must show everything that will be posted: refuse a call whose text and blocks do not fit.
+			if (question.summary.length > MAX_SUMMARY_CHARS) {
+				return { block: `slack-me: the message and its blocks are ${question.summary.length} characters, over the ${MAX_SUMMARY_CHARS}-character approval card limit. Shorten the message or split it.` };
+			}
 			const asked = await api.memo<Asked>(ASKED, context);
 			const args = JSON.stringify(call.arguments);
 			if (asked !== undefined && asked.args !== args)

@@ -55,8 +55,11 @@ export function questionFor(
 ): { tool: string; title: string; summary: string } | undefined {
 	if (!WRITE_TOOLS.includes(name)) return undefined;
 	const summary = JSON.stringify(args, null, 2) ?? "{}";
-	return { tool: name, title: name.replaceAll("_", " "), summary: summary.slice(0, 20_000) };
+	return { tool: name, title: name.replaceAll("_", " "), summary };
 }
+
+/** The most the approval card's summary can hold (ApprovalInput.summary max). */
+export const MAX_SUMMARY_CHARS = 20_000;
 
 /** The gate on the Atlassian write tools. */
 export function approvalGate() {
@@ -64,6 +67,10 @@ export function approvalGate() {
 		beforeTool: async (call, api, context) => {
 			const question = questionFor(call.name, call.arguments);
 			if (question === undefined) return undefined;
+			// The card must show the whole call: an oversized one (a long Confluence body) is refused instead of cut.
+			if (question.summary.length > MAX_SUMMARY_CHARS) {
+				return { block: `atlassian-me: the call is ${question.summary.length} characters, over the ${MAX_SUMMARY_CHARS}-character approval card limit. Shorten the content or split it.` };
+			}
 			const asked = await api.memo<Asked>(ASKED, context);
 			const args = JSON.stringify(call.arguments);
 			if (asked !== undefined && asked.args !== args)

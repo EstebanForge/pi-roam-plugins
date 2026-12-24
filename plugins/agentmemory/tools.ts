@@ -61,7 +61,7 @@ export function agentMemoryTools(settings: AgentMemorySettings) {
 			const result = await callAgentMemory<{ results?: SmartSearchResult[] }>("search", { body: { query, limit } });
 			if (!result) return textOut(`Search failed. ${RETRY_HINT}`, { ok: false, query, results: [] });
 			const results = result.results || [];
-			return textOut(formatSearchResults(results), { ok: true, query, results });
+			return textOut(formatSearchResults(results, limit), { ok: true, query, results });
 		},
 	});
 

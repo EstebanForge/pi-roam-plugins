@@ -26,6 +26,9 @@ describe("agentmemory", () => {
 		assert.ok(formatted.includes("- T (fact) [score=0.500]: N"));
 		assert.ok(formatted.includes("- Memory 2 (memory)"));
 		assert.equal(formatSearchResults([]), "No relevant memories found.");
+		const many = Array.from({ length: 10 }, (_, i) => ({ title: `M${i}`, narrative: "", type: "fact" }));
+		assert.equal(formatSearchResults(many, 10).split("\n").length, 10);
+		assert.equal(formatSearchResults(many, 3).split("\n").length, 3);
 	});
 
 	it("detects loopback hosts and plaintext bearer auth", () => {
@@ -50,5 +53,38 @@ describe("agentmemory", () => {
 			else process.env.AGENTMEMORY_URL = previous;
 		}
 		assert.equal(RECALL_PREFIX.startsWith("Relevant long-term memory"), true);
+	});
+});
+
+describe("agentmemory recall hook", () => {
+	it("inserts the recall block after the user message and reuses it on tool-result requests", async () => {
+		const { agentMemoryHooks, RECALL_PREFIX } = await import("../hooks.ts");
+		const originalFetch = globalThis.fetch;
+		let calls = 0;
+		globalThis.fetch = (async (url: string | URL) => {
+			if (String(url).includes("/agentmemory/search")) {
+				calls++;
+				return new Response(JSON.stringify({ results: [{ title: "T", narrative: "N", type: "fact" }] }), { status: 200, headers: { "content-type": "application/json" } });
+			}
+			return new Response("{}", { status: 200, headers: { "content-type": "application/json" } });
+		}) as typeof fetch;
+		try {
+			const settings = { autostart: false, npxFallback: false, autoRecall: true, recallLimit: 5, observe: false };
+			const hook = agentMemoryHooks(settings, { value: undefined })[0] as { handlers: { beforeRequest: (request: unknown, api: unknown, context: unknown) => Promise<{ messages?: Array<{ role: string; content: string }> } | undefined> } };
+			const api = { conversationId: "conv-1" };
+			const user = { role: "user", content: "where is the plugin monorepo?" };
+			const first = await hook.handlers.beforeRequest({ messages: [user] }, api, {});
+			assert.equal(calls, 1);
+			assert.equal(first?.messages?.length, 2);
+			assert.equal(first?.messages?.[1]?.role, "user");
+			assert.ok(String(first?.messages?.[1]?.content).startsWith(RECALL_PREFIX));
+			// A later request of the same run (ending in a tool result) reuses the cached block without another search.
+			const second = await hook.handlers.beforeRequest({ messages: [user, { role: "assistant", content: "..." }, { role: "toolResult", content: "x" }] }, api, {});
+			assert.equal(calls, 1);
+			assert.equal(second?.messages?.length, 4);
+			assert.ok(String(second?.messages?.[1]?.content).startsWith(RECALL_PREFIX));
+		} finally {
+			globalThis.fetch = originalFetch;
+		}
 	});
 });

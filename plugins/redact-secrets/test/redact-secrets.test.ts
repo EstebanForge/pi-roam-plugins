@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { DEFAULT_CONFIG } from "../lib/config.js";
-import { blockToolCall, isWriteTool, makeRedactor, redactToolResult, redactUserMessage } from "../hooks.ts";
+import { blockToolCall, isWriteTool, makeRedactor, redactToolResult, redactUserMessage, redactionHooks } from "../hooks.ts";
 
 const config = { ...DEFAULT_CONFIG };
 
@@ -57,5 +57,39 @@ describe("redact-all", () => {
 		const blocking = makeRedactor({ ...config, blockMode: true });
 		assert.match(blockToolCall(blocking, "read", { path: ".env" }) ?? "", /blocked/);
 		assert.match(blockToolCall(blocking, "bash", { command: "cat .env" }) ?? "", /sensitive/);
+	});
+});
+
+describe("redact-all edge cases", () => {
+	it("redacts the tail chunk of a split private key", () => {
+		const redactor = makeRedactor(config);
+		redactor.partialPrivateKeyPaths.add("key.pem");
+		const tail = "MIIEowIBAAKCAQEA1234567890abcdef\n-----END RSA PRIVATE KEY-----";
+		const redacted = redactToolResult(redactor, "read", { path: "key.pem" }, [{ type: "text" as const, text: tail }]);
+		const text = (redacted?.[0] as { text: string }).text;
+		assert.ok(!text.includes("MIIEowIBAAKCAQEA"));
+		assert.match(text, /\[REDACTED:Private Key Continuation\]/);
+	});
+
+	it("redacts a short sensitive path read and short key=value secrets", () => {
+		const redactor = makeRedactor(config);
+		const short = redactToolResult(redactor, "read", { path: ".env" }, [{ type: "text" as const, text: "TOKEN=x" }]);
+		const shortText = (short?.[0] as { text: string }).text;
+		assert.match(shortText, /\[REDACTED:Protected File/);
+		const kv = redactToolResult(redactor, "bash", { command: "cat" }, [{ type: "text" as const, text: "password=hunter2" }]);
+		const kvText = (kv?.[0] as { text: string }).text;
+		assert.ok(!kvText.includes("hunter2"));
+	});
+
+	it("redacts a nested read through the hooks", async () => {
+		const redactor = makeRedactor(config);
+		const hooks = redactionHooks(redactor);
+		const toolHook = hooks[0] as { handlers: { afterTool: (call: unknown, result: unknown, api: unknown, context: unknown) => Promise<unknown> } };
+		const nested = { name: "read", arguments: { path: ".env" }, id: "c1", parent: { taskId: "t", callId: "outer" } };
+		const output = [{ type: "text" as const, text: "SECRET=abc" }];
+		const result = (await toolHook.handlers.afterTool(nested, { output }, {}, {})) as { output?: Array<{ text: string }> } | undefined;
+		assert.ok(result?.output?.[0]?.text.includes("[REDACTED:Protected File"));
+		const other = { name: "bash", arguments: { command: "echo" }, id: "c2", parent: { taskId: "t", callId: "outer" } };
+		assert.equal(await toolHook.handlers.afterTool(other, { output }, {}, {}), undefined);
 	});
 });

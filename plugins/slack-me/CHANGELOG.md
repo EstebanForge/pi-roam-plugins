@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- approval cards show the Block Kit blocks and absolute image paths, and oversized calls are refused; relative image paths resolve against the session folder; downloaded filenames are sanitized.
+
 ## [0.1.0] - 2026-12-23
 
 ### Added

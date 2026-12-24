@@ -14,3 +14,8 @@ export type ToolDefinition<P = unknown, D = unknown> = {
 	// biome-ignore lint/suspicious/noExplicitAny: params are typed by the tool's TypeBox schema at runtime.
 	execute(toolCallId: string, params: any, signal?: AbortSignal, onUpdate?: unknown, ctx?: any): Promise<AgentToolResult<D>>;
 };
+
+/** Pi's tool-call event type guard, ported: whether `event` is a call of the tool named `name`. */
+export function isToolCallEventType(name: string, event: unknown): boolean {
+	return typeof event === "object" && event !== null && (event as { toolName?: unknown }).toolName === name;
+}

@@ -67,6 +67,10 @@ export function buildAnswer(input: QuestionnaireInput, state: FormState): Answer
 				...(typeof option?.preview === "string" ? { preview: option.preview } : {}),
 			};
 		}
+		if (item === undefined && note !== "") {
+			// A note on a blank question is kept: the answer shows the placeholder and the note reaches the model.
+			item = { questionIndex: i, question: question.question, kind: "custom", answer: null, notes: note };
+		}
 		if (item !== undefined && note !== "") item = { ...item, notes: note };
 		if (item !== undefined) answers.push(item);
 	}
@@ -92,7 +96,12 @@ export function QuestionnaireForm({ input, canAnswer, pending, failed, draft, se
 			: current.includes(label) && (state.custom[index] ?? "") === ""
 				? []
 				: [label];
-		update({ ...state, selected: { ...state.selected, [index]: selected } });
+		// Single-select: clicking an option replaces the typed custom answer, and typing clears the option below.
+		update({
+			...state,
+			selected: { ...state.selected, [index]: selected },
+			...(multiSelect ? {} : { custom: { ...state.custom, [index]: "" } }),
+		});
 	};
 	const submit = () => {
 		if (!canAnswer || pending) return;
@@ -134,7 +143,13 @@ export function QuestionnaireForm({ input, canAnswer, pending, failed, draft, se
 								<TextArea
 									aria-label={`Type something. (${question.header})`}
 									disabled={pending}
-									onValueChange={(value: string) => update({ ...state, custom: { ...state.custom, [index]: value } })}
+									onValueChange={(value: string) =>
+										update({
+											...state,
+											custom: { ...state.custom, [index]: value },
+											...(multiSelect || value === "" ? {} : { selected: { ...state.selected, [index]: [] } }),
+										})
+									}
 									placeholder="Type something."
 									rows={2}
 									value={custom}

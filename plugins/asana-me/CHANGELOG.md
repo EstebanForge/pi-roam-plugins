@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- approval cards list absolute image paths and oversized calls are refused; relative image paths resolve against the session folder; attachment downloads are confined to the session folder.
+
 ## [0.1.0] - 2026-12-23
 
 ### Added

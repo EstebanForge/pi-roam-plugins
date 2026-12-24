@@ -35,7 +35,22 @@ export function redactText(text, ctx) {
     // tool-result text item (a common case).
     const minLength = ctx.config.minLength;
     if (text.length < minLength) {
-        return { text, matches: [] };
+        // Short text still gets path protection and the key=value context patterns: a one-line .env or `password=...`
+        // is shorter than minLength and must not pass unredacted.
+        let short = text;
+        const shortMatches = [];
+        for (const layer of ALL_LAYERS) {
+            if (layer.id !== "path" && layer.id !== "context")
+                continue;
+            if (!ctx.config.layers[layer.id])
+                continue;
+            const result = layer.apply(short, ctx);
+            if (result.matches.length === 0)
+                continue;
+            short = applyMatches(short, result.matches);
+            shortMatches.push(...result.matches);
+        }
+        return { text: short, matches: shortMatches };
     }
     let current = text;
     const allMatches = [];

@@ -7,13 +7,13 @@ import { join } from "node:path";
 export interface AskConfig {
 	claude: { defaultModel: string; defaultEffort: string; defaultMode: "read" | "none" | "full"; allowFullMode: boolean; timeoutMinutes: number };
 	codex: { defaultModel: string; defaultReasoning: string; defaultSandbox: "read-only" | "workspace-write" | "danger-full-access"; timeoutMinutes: number };
-	antigravity: { defaultModel: string; defaultThinking: "low" | "medium" | "high" | "xhigh"; timeoutMinutes: number };
+	antigravity: { defaultModel: string; defaultThinking: "low" | "medium" | "high" | "xhigh"; skipPermissions: boolean; timeoutMinutes: number };
 }
 
 export const DEFAULTS: AskConfig = {
 	claude: { defaultModel: "sonnet", defaultEffort: "default", defaultMode: "full", allowFullMode: true, timeoutMinutes: 30 },
 	codex: { defaultModel: "default", defaultReasoning: "medium", defaultSandbox: "danger-full-access", timeoutMinutes: 30 },
-	antigravity: { defaultModel: "gemini-helium", defaultThinking: "medium", timeoutMinutes: 30 },
+	antigravity: { defaultModel: "gemini-helium", defaultThinking: "medium", skipPermissions: true, timeoutMinutes: 30 },
 };
 
 export function configPath(): string {
@@ -57,6 +57,7 @@ export function loadConfig(path: string = configPath()): AskConfig {
 	if (agy.defaultThinking === "low" || agy.defaultThinking === "medium" || agy.defaultThinking === "high" || agy.defaultThinking === "xhigh") {
 		config.antigravity.defaultThinking = agy.defaultThinking;
 	}
+	if (typeof agy.skipPermissions === "boolean") config.antigravity.skipPermissions = agy.skipPermissions;
 	if (typeof agy.timeoutMinutes === "number" && agy.timeoutMinutes > 0) config.antigravity.timeoutMinutes = agy.timeoutMinutes;
 	return config;
 }

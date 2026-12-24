@@ -74,3 +74,11 @@ describe("atlassian tool groups", () => {
 		assert.equal(all.length, atlassianTools().length);
 	});
 });
+
+describe("atlassian approval question", () => {
+	it("keeps the whole summary for the gate to size-check instead of slicing it", async () => {
+		const { questionFor, MAX_SUMMARY_CHARS } = await import("../gate.ts");
+		const big = questionFor("confluence_create_page", { title: "t", body: "x".repeat(25_000) });
+		assert.ok((big?.summary.length ?? 0) > MAX_SUMMARY_CHARS);
+	});
+});

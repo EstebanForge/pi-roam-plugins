@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- search results honor the requested limit; the recall block stays for the whole run next to the user message; the HTTPS guard failure returns null instead of throwing in hooks; the delete card lists observation ids only for kind=observations.
+
 ## [0.1.0] - 2026-12-24
 
 ### Added

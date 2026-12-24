@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- nested AGENTS.md text is injected only while it fits the read result cap, so a directory is never marked injected after truncation.
+
 ## [0.1.0] - 2026-12-23
 
 ### Added

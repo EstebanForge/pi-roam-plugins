@@ -56,8 +56,10 @@ export const downloadFileTool: ToolDefinition<typeof Params, SlackDetails> = {
 
       const buf = await slackDownload(downloadUrl);
       await mkdir(TMP_DIR, { recursive: true });
-      const ext = file.filetype ? `.${file.filetype}` : "";
-      const base = file.name?.replace(/\.[^.]+$/, "") ?? params.file_id;
+      // Slack's file name and type come from other people: keep only safe characters and no path separators.
+      const ext = /^[A-Za-z0-9]{1,10}$/.test(file.filetype ?? "") ? `.${file.filetype}` : "";
+      const safe = (file.name ?? "").replace(/\.[^.]+$/, "").replace(/[^A-Za-z0-9._-]+/g, "_").replace(/^\.+/, "");
+      const base = safe || params.file_id.replace(/[^A-Za-z0-9._-]+/g, "_");
       const localPath = join(TMP_DIR, `${base}-${randomBytes(4).toString("hex")}${ext}`);
       await writeFile(localPath, Buffer.from(buf));
 

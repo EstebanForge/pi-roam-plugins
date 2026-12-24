@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- resumed Codex runs keep the requested sandbox (-c sandbox_mode); unknown mode, sandbox, thinking and reasoning values are rejected; relative cwd resolves against the session folder; antigravity skipPermissions is configurable; a signal-killed child counts as a failure.
+
 ## [0.1.0] - 2026-12-24
 
 ### Added

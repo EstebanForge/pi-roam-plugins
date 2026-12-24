@@ -122,8 +122,9 @@ export function redactionHooks(redactor: Redactor = makeRedactor()) {
 	return [
 		hook(ToolTask, {
 			afterTool: async (call, result, _api, context) => {
-				// Nested calls feed a code-mode script, not the model: the script's own output is redacted when its tool runs.
-				if (call.parent !== undefined) return undefined;
+				// Nested calls feed a code-mode script, not the model: the script's own output is redacted when its tool
+				// runs, except nested reads, whose path protection must still hold.
+				if (call.parent !== undefined && call.name !== "read") return undefined;
 				const output = redactToolResult(redactor, call.name, call.arguments, result.output);
 				return output === result.output ? undefined : { ...result, output };
 			},

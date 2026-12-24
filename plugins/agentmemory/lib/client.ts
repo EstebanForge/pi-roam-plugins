@@ -48,10 +48,10 @@ export function getText(content: unknown): string {
 		.trim();
 }
 
-export function formatSearchResults(results: readonly SmartSearchResult[]): string {
+export function formatSearchResults(results: readonly SmartSearchResult[], limit = 5): string {
 	if (results.length === 0) return "No relevant memories found.";
 	return results
-		.slice(0, 5)
+		.slice(0, Math.max(1, limit))
 		.map((result, index) => {
 			const obs = result.observation ?? result;
 			const title = obs.title?.trim() || `Memory ${index + 1}`;
@@ -73,10 +73,11 @@ export async function callAgentMemory<T>(
 	const target = `${url}/agentmemory/${pathname.replace(/^\/+/, "")}`;
 	const headers: Record<string, string> = {};
 	const token = secret();
-	guardPlaintextBearerAuth(url, token);
 	if (options?.body !== undefined) headers["Content-Type"] = "application/json";
 	if (token) headers.Authorization = `Bearer ${token}`;
 	try {
+		// The plaintext guard throws when AGENTMEMORY_REQUIRE_HTTPS=1: inside the try so callers get null, not a throw.
+		guardPlaintextBearerAuth(url, token);
 		const response = await fetch(target, {
 			method,
 			headers,

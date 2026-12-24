@@ -1,7 +1,8 @@
-// The bridged stream: a Pi Roam model provider over `the agent acp` with tool use. Pi Roam's current tools are exposed to
-// the agent through the loopback MCP server (`bridge.ts`). When the agent calls one, the stream ends with a `toolCall` block and
-// `stopReason: "toolUse"`; Pi Roam runs the tool and calls the provider again with the `toolResult`, which answers the
-// parked MCP call and lets the agent continue. State is kept per `options.sessionId` (stable per conversation).
+// The bridged stream: a Pi Roam model provider over the Claude ACP adapter with tool use. Pi Roam's current tools are
+// exposed to the agent through the loopback MCP server (`bridge.ts`). When the agent calls one, the stream ends with a
+// `toolCall` block and `stopReason: "toolUse"`; Pi Roam runs the tool and calls the provider again with the
+// `toolResult`, which answers the parked MCP call and lets the agent continue. State is kept per `options.sessionId`
+// (stable per conversation).
 
 import fs from "node:fs";
 import os from "node:os";
@@ -57,6 +58,18 @@ const PARALLEL_WINDOW_MS = 50;
 const TOOLS_NOTE =
 	"\n\nTools: use only the MCP tools listed by the pi_roam server (your own native file and shell tools are disabled; calls to them are refused). Call the tools you need, wait for their results, then continue.";
 
+/** The toolCall ids each live session already emitted to Pi Roam (a call that arrived after the parallel window is not in this set yet). */
+const emittedCalls = new WeakMap<AgentSession, Set<string>>();
+
+function emittedOf(session: AgentSession): Set<string> {
+	let set = emittedCalls.get(session);
+	if (set === undefined) {
+		set = new Set();
+		emittedCalls.set(session, set);
+	}
+	return set;
+}
+
 registerSessionResourceCleanup((sessionId) => {
 	if (sessionId === undefined) {
 		dropAllSessions();
@@ -65,13 +78,13 @@ registerSessionResourceCleanup((sessionId) => {
 	void closeSession(sessionId);
 });
 
-/** Closes the the agent session of `sessionId` and forgets it. */
+/** Closes the Claude session of `sessionId` and forgets it. */
 async function closeSession(sessionId: string): Promise<void> {
 	const session = getSession(sessionId);
 	if (session === undefined) return;
 	dropSession(session);
 	try {
-		await session.client.cancel(session.acpSessionId);
+		if (session.acpSessionId !== "") await session.client.cancel(session.acpSessionId);
 	} catch {
 		// The session may already be gone.
 	}
@@ -120,15 +133,27 @@ async function openSession(
 		onUpdate: (_sid, update) => created?.onUpdate?.(update),
 		onPermission: async (params) => permissionOutcome(params),
 	});
-	await client.initialize();
-	// Registered before session/new: the agent may list the tools as soon as the session opens.
-	const session = newSessionRecord(sessionId, client, tempCwd);
-	session.tools = [...tools];
-	created = session;
-	const newSession = await client.newSession(cwd);
-	session.acpSessionId = newSession.sessionId;
-	await applyModelOptions(client, newSession.sessionId, newSession.configOptions, model, options);
-	return session;
+	let session: AgentSession | undefined;
+	try {
+		await client.initialize();
+		// Registered before session/new: the agent may list the tools as soon as the session opens.
+		session = newSessionRecord(sessionId, client, tempCwd);
+		session.tools = [...tools];
+		created = session;
+		const newSession = await client.newSession(cwd);
+		session.acpSessionId = newSession.sessionId;
+		await applyModelOptions(client, newSession.sessionId, newSession.configOptions, model, options);
+		return session;
+	} catch (error) {
+		if (session !== undefined) dropSession(session);
+		await client.close().catch(() => {});
+		try {
+			fs.rmSync(tempCwd, { recursive: true, force: true });
+		} catch {
+			// Best-effort temp directory cleanup.
+		}
+		throw error;
+	}
 }
 
 async function applyModelOptions(
@@ -254,23 +279,40 @@ export function streamClaudeBridged(
 		};
 		const onAbort = () => {
 			const session = getSession(sessionId);
-			if (session !== undefined) session.client.cancel(session.acpSessionId);
+			if (session === undefined) return;
+			session.turn = undefined;
+			void closeSession(sessionId);
 		};
 		options.signal?.addEventListener("abort", onAbort, { once: true });
 
-		// Text is held briefly so the transient the agent startup error (its model catalog not loaded yet: IPv6 fetch
-		// failure) can be detected, dropped, and retried on a fresh session instead of reaching Pi Roam as an answer.
-		let pendingText = "";
-		let transient = false;
-		const noteTransient = (text: string) => {
-			if (text.includes("plan model not specified") || text.includes("failed to construct executor")) transient = true;
-		};
-		const flushText = () => {
-			if (pendingText === "") return;
-			const text = pendingText;
-			pendingText = "";
-			noteTransient(text);
-			if (!transient) appendDelta("text", text);
+		/** Emits the parked calls as toolCall blocks and ends the stream with `toolUse`. */
+		const park = (session: AgentSession) => {
+			ensureStart();
+			closeActiveBlock();
+			const emitted = emittedOf(session);
+			for (const call of [...session.pending.values()]) {
+				emitted.add(call.toolCallId);
+				const index = output.content.length;
+				const toolCall: ToolCall = {
+					type: "toolCall",
+					id: call.toolCallId,
+					name: call.name,
+					arguments: call.args as ToolCall["arguments"],
+				};
+				output.content.push(toolCall);
+				stream.push({ type: "toolcall_start", contentIndex: index, partial: output });
+				stream.push({ type: "toolcall_delta", contentIndex: index, delta: JSON.stringify(call.args), partial: output });
+				stream.push({ type: "toolcall_end", contentIndex: index, toolCall, partial: output });
+			}
+			const est = synthesizeUsage("", textBuf, thoughtBuf);
+			output.usage.output = est.outputTokens;
+			output.usage.reasoning = est.reasoningTokens;
+			output.usage.totalTokens = est.totalTokens;
+			calculateCost(model, output.usage);
+			output.stopReason = "toolUse";
+			stream.push({ type: "done", reason: "toolUse", message: output });
+			stream.end(output);
+			armTtl(session);
 		};
 
 		try {
@@ -280,181 +322,149 @@ export function streamClaudeBridged(
 			}
 			const tools = getCurrentTools(context.messages);
 			const toolResults = context.messages.filter((msg): msg is ToolResultMessage => msg.role === "toolResult");
+			const lastMessage = context.messages[context.messages.length - 1];
 
-			for (let attempt = 1; ; attempt++) {
-				let session = getSession(sessionId);
-				if (session?.ttl !== undefined) {
-					clearTimeout(session.ttl);
-					session.ttl = undefined;
-				}
+			let session = getSession(sessionId);
+			if (session?.ttl !== undefined) {
+				clearTimeout(session.ttl);
+				session.ttl = undefined;
+			}
 
-				// Answer the parked MCP calls with the tool results of this context.
-				if (session !== undefined && session.pending.size > 0) {
-					const byId = new Map(toolResults.map((msg) => [msg.toolCallId, msg]));
-					let matched = 0;
-					for (const toolCallId of [...session.pending.keys()]) {
-						const result = byId.get(toolCallId);
-						if (result !== undefined) {
-							resolveCall(session, toolCallId, mcpResultOf(result));
-							matched++;
-						}
-					}
-					if (matched === 0) {
-						// No result for any parked call: the park was lost. Start a fresh the agent session.
-						await closeSession(sessionId);
-						session = undefined;
-					} else {
-						for (const toolCallId of [...session.pending.keys()]) {
-							rejectCall(session, toolCallId, "No tool result arrived for this call.");
-						}
+			// A new user message after tool results steers the run: the in-flight turn is cancelled and a new prompt sent.
+			const steering = lastMessage?.role === "user";
+
+			// Answer the parked MCP calls with the tool results of this context.
+			if (session !== undefined && session.pending.size > 0) {
+				const byId = new Map(toolResults.map((msg) => [msg.toolCallId, msg]));
+				const emitted = emittedOf(session);
+				let matched = 0;
+				for (const toolCallId of [...session.pending.keys()]) {
+					const result = byId.get(toolCallId);
+					if (result !== undefined) {
+						resolveCall(session, toolCallId, mcpResultOf(result));
+						matched++;
 					}
 				}
-
-				if (session === undefined) session = await openSession(sessionId, model, options, tools);
-				session.tools = tools;
-
-				// A parked turn resumes the agent; a new user turn sends the new message (or the full transcript on a fresh session).
-				if (session.turn !== undefined && session.turn.done) session.turn = undefined;
-				if (session.turn === undefined) {
-					const fresh = !session.started;
-					const base = fresh ? buildPromptText(context) : (lastUserText(context) ?? buildPromptText(context));
-					const text = tools.length > 0 ? `${base}${TOOLS_NOTE}` : base;
-					session.started = true;
-					const turn: { promise: Promise<AcpPromptResult>; done: boolean } = {
-						promise: session.client.prompt(session.acpSessionId, [{ type: "text", text }]),
-						done: false,
-					};
-					session.turn = turn;
-					void turn.promise.then(
-						() => {
-							turn.done = true;
-						},
-						() => {
-							turn.done = true;
-						},
-					);
+				// Emitted calls whose result never arrived are rejected so the agent can recover; what stays pending is
+				// a late call that arrived after the parallel window and was never emitted.
+				for (const toolCallId of [...session.pending.keys()]) {
+					if (emitted.has(toolCallId)) rejectCall(session, toolCallId, "No tool result arrived for this call.");
 				}
-
-				const turn = session.turn;
-				let settled = false;
-				let releaseRun: (() => void) | undefined;
-				const runDone = new Promise<void>((resolve) => {
-					releaseRun = resolve;
-				});
-				const release = () => {
-					if (settled) return;
-					settled = true;
-					releaseRun?.();
-				};
-				session.onUpdate = (update) => {
-					if (update.kind === "text") {
-						pendingText += update.delta;
-						noteTransient(pendingText);
-						if (!transient && pendingText.length >= 120) flushText();
-					} else if (update.kind === "thought") appendDelta("thinking", update.delta);
-				};
-				session.onToolCall = () => {
-					// Collect parallel tools/call requests that arrive together, then park.
-					setTimeout(release, PARALLEL_WINDOW_MS);
-				};
-				session.onTurnEnd = release;
-				turn.promise.then(release, release);
-				await runDone;
-				session.onUpdate = undefined;
-				session.onToolCall = undefined;
-				session.onTurnEnd = undefined;
-				flushText();
-
-				if (options.signal?.aborted) {
-					finishAborted();
-					return;
-				}
-
 				if (session.pending.size > 0) {
-					// Park: the toolCall blocks go to Pi Roam, which runs the tools and calls us again with their results.
-					ensureStart();
-					closeActiveBlock();
-					for (const call of [...session.pending.values()]) {
-						const index = output.content.length;
-						const toolCall: ToolCall = {
-							type: "toolCall",
-							id: call.toolCallId,
-							name: call.name,
-							arguments: call.args as ToolCall["arguments"],
-						};
-						output.content.push(toolCall);
-						stream.push({ type: "toolcall_start", contentIndex: index, partial: output });
-						stream.push({
-							type: "toolcall_delta",
-							contentIndex: index,
-							delta: JSON.stringify(call.args),
-							partial: output,
-						});
-						stream.push({ type: "toolcall_end", contentIndex: index, toolCall, partial: output });
-					}
-					const est = synthesizeUsage("", textBuf, thoughtBuf);
-					output.usage.output = est.outputTokens;
-					output.usage.reasoning = est.reasoningTokens;
-					output.usage.totalTokens = est.totalTokens;
-					calculateCost(model, output.usage);
-					output.stopReason = "toolUse";
-					stream.push({ type: "done", reason: "toolUse", message: output });
-					stream.end(output);
-					armTtl(session);
+					// Late calls: emit them now instead of waiting on the turn.
+					park(session);
 					return;
 				}
-
-				let result: AcpPromptResult;
-				try {
-					result = await turn.promise;
-				} catch (error) {
-					const message = error instanceof Error ? error.message : String(error);
-					finishError(redactText(message));
-					return;
-				}
-				if (transient && attempt < 3) {
-					// the agent could not load its model catalog (network hiccup): retry on a fresh session after a pause.
-					session.turn = undefined;
+				if (matched === 0) {
+					// No result for any parked call: the park was lost. Start a fresh Claude session.
 					await closeSession(sessionId);
-					await new Promise((resolve) => setTimeout(resolve, 2000));
-					activeKind = undefined;
-					activeIndex = undefined;
-					textBuf = "";
-					thoughtBuf = "";
-					pendingText = "";
-					transient = false;
-					continue;
+					session = undefined;
+				} else if (steering) {
+					session.turn = undefined;
+					await session.client.cancel(session.acpSessionId).catch(() => {});
 				}
-				session.turn = undefined;
-				ensureStart();
-				closeActiveBlock();
-				if (result.usage) {
-					output.usage.input = result.usage.inputTokens ?? 0;
-					output.usage.output = result.usage.outputTokens ?? 0;
-					output.usage.cacheRead = result.usage.cacheReadTokens ?? 0;
-					output.usage.cacheWrite = result.usage.cacheWriteTokens ?? 0;
-					if (result.usage.reasoningTokens !== undefined) output.usage.reasoning = result.usage.reasoningTokens;
-					output.usage.totalTokens =
-						result.usage.totalTokens ??
-						output.usage.input + output.usage.output + output.usage.cacheRead + output.usage.cacheWrite;
-				} else {
-					const est = synthesizeUsage("", textBuf, thoughtBuf);
-					output.usage.output = est.outputTokens;
-					output.usage.reasoning = est.reasoningTokens;
-					output.usage.totalTokens = est.totalTokens;
-				}
-				calculateCost(model, output.usage);
-				const mapped = mapStopReason(result.stopReason);
-				output.stopReason = mapped.stopReason;
-				if (mapped.errorMessage) output.errorMessage = mapped.errorMessage;
-				if (mapped.stopReason === "aborted" || mapped.stopReason === "error") {
-					stream.push({ type: "error", reason: mapped.stopReason, error: output });
-				} else {
-					stream.push({ type: "done", reason: mapped.stopReason, message: output });
-				}
-				stream.end(output);
+			}
+
+			if (session === undefined) session = await openSession(sessionId, model, options, tools);
+			session.tools = tools;
+
+			// A parked turn resumes the agent; a new user turn sends the new message (or the full transcript on a fresh session).
+			if (session.turn !== undefined && session.turn.done) session.turn = undefined;
+			if (session.turn === undefined) {
+				const fresh = !session.started;
+				const base = fresh ? buildPromptText(context) : (lastUserText(context) ?? buildPromptText(context));
+				const text = tools.length > 0 ? `${base}${TOOLS_NOTE}` : base;
+				session.started = true;
+				const turn: { promise: Promise<AcpPromptResult>; done: boolean } = {
+					promise: session.client.prompt(session.acpSessionId, [{ type: "text", text }]),
+					done: false,
+				};
+				session.turn = turn;
+				void turn.promise.then(
+					() => {
+						turn.done = true;
+					},
+					() => {
+						turn.done = true;
+					},
+				);
+			}
+
+			const turn = session.turn;
+			let settled = false;
+			let releaseRun: (() => void) | undefined;
+			const runDone = new Promise<void>((resolve) => {
+				releaseRun = resolve;
+			});
+			const release = () => {
+				if (settled) return;
+				settled = true;
+				releaseRun?.();
+			};
+			session.onUpdate = (update) => {
+				if (update.kind === "text") appendDelta("text", update.delta);
+				else if (update.kind === "thought") appendDelta("thinking", update.delta);
+			};
+			session.onToolCall = () => {
+				// Collect parallel tools/call requests that arrive together, then park.
+				setTimeout(release, PARALLEL_WINDOW_MS);
+			};
+			session.onTurnEnd = release;
+			turn.promise.then(release, release);
+			await runDone;
+			session.onUpdate = undefined;
+			session.onToolCall = undefined;
+			session.onTurnEnd = undefined;
+
+			if (options.signal?.aborted) {
+				finishAborted();
 				return;
 			}
+
+			if (session.pending.size > 0) {
+				// Park: the toolCall blocks go to Pi Roam, which runs the tools and calls us again with their results.
+				park(session);
+				return;
+			}
+
+			let result: AcpPromptResult;
+			try {
+				result = await turn.promise;
+			} catch (error) {
+				const message = error instanceof Error ? error.message : String(error);
+				await closeSession(sessionId);
+				finishError(redactText(message));
+				return;
+			}
+			session.turn = undefined;
+			ensureStart();
+			closeActiveBlock();
+			if (result.usage) {
+				output.usage.input = result.usage.inputTokens ?? 0;
+				output.usage.output = result.usage.outputTokens ?? 0;
+				output.usage.cacheRead = result.usage.cacheReadTokens ?? 0;
+				output.usage.cacheWrite = result.usage.cacheWriteTokens ?? 0;
+				if (result.usage.reasoningTokens !== undefined) output.usage.reasoning = result.usage.reasoningTokens;
+				output.usage.totalTokens =
+					result.usage.totalTokens ??
+					output.usage.input + output.usage.output + output.usage.cacheRead + output.usage.cacheWrite;
+			} else {
+				const est = synthesizeUsage("", textBuf, thoughtBuf);
+				output.usage.output = est.outputTokens;
+				output.usage.reasoning = est.reasoningTokens;
+				output.usage.totalTokens = est.totalTokens;
+			}
+			calculateCost(model, output.usage);
+			const mapped = mapStopReason(result.stopReason);
+			output.stopReason = mapped.stopReason;
+			if (mapped.errorMessage) output.errorMessage = mapped.errorMessage;
+			if (mapped.stopReason === "aborted" || mapped.stopReason === "error") {
+				stream.push({ type: "error", reason: mapped.stopReason, error: output });
+			} else {
+				stream.push({ type: "done", reason: mapped.stopReason, message: output });
+			}
+			stream.end(output);
+			return;
 		} catch (error) {
 			const message = error instanceof Error ? error.message : String(error);
 			finishError(redactText(message));

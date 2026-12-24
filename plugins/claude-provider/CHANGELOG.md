@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- session/new now disables Claude's built-in tools and user/project/local settings (only the Pi Roam MCP bridge is offered); failed sessions are closed on error, abort and prompt failure; steering messages after tool results are sent; late parallel tool calls are parked instead of rejected; the copied Antigravity transient retry is gone.
+
 ## [0.1.0] - 2026-12-24
 
 ### Added

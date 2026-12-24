@@ -4,7 +4,7 @@
 import { arr, bool, num, obj, oneOf, opt, str, unknown } from "@earendil-works/pi-roam/v1";
 import { defineTool } from "@earendil-works/pi-roam/v1/worker/harness";
 import { TodoDoc, emptyState, type TodoState } from "./contract.ts";
-import { applyTodo, changesState, formatContent, type TodoParams } from "./lib/tasks.ts";
+import { applyTodo, changesState, formatContent, type TodoOp, type TodoParams } from "./lib/tasks.ts";
 
 const BatchOpSchema = obj({
 	action: oneOf("create", "update", "delete"),
@@ -53,23 +53,31 @@ export function todoTools() {
 			}),
 			execute: async (args, api, context) => {
 				const params = args as unknown as TodoParams;
-				const state = (await api.snapshot(TodoDoc, api.conversationId, context)) ?? emptyState();
-				const result = applyTodo(state, params, api.now());
-				if (result.op.kind !== "error" && changesState(result.op)) {
-					const next: TodoState = result.state;
-					await api.commit(async (tx) => {
-						const draft = await tx.doc(TodoDoc, api.conversationId);
-						draft.tasks = next.tasks;
-						draft.nextId = next.nextId;
-					}, context);
-				}
-				const text = formatContent(result.op, result.state);
+				// Read, apply and write in one commit: parallel calls in a round serialize on the document, so no update
+				// is lost and ids stay unique.
+				let op: TodoOp = { kind: "error", message: "todo was not applied" };
+				let state: TodoState = emptyState();
+				await api.commit(async (tx) => {
+					const doc = await tx.doc(TodoDoc, api.conversationId);
+					const current: TodoState = {
+						tasks: Array.isArray(doc.tasks) ? doc.tasks : [],
+						nextId: typeof doc.nextId === "number" && doc.nextId >= 1 ? doc.nextId : 1,
+					};
+					const result = applyTodo(current, params, api.now());
+					op = result.op;
+					state = result.state;
+					if (result.op.kind !== "error" && changesState(result.op)) {
+						doc.tasks = result.state.tasks;
+						doc.nextId = result.state.nextId;
+					}
+				}, context);
+				const text = formatContent(op, state);
 				const details = {
 					action: params.action,
-					tasks: result.state.tasks,
-					nextId: result.state.nextId,
-					...(result.op.kind === "error" ? { error: result.op.message } : {}),
-					...(result.op.kind === "batch" ? { results: result.op.results } : {}),
+					tasks: state.tasks,
+					nextId: state.nextId,
+					...(op.kind === "error" ? { error: op.message } : {}),
+					...(op.kind === "batch" ? { results: op.results } : {}),
 				};
 				return { output: [{ type: "text" as const, text }], details: details as never };
 			},

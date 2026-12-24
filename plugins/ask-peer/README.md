@@ -20,9 +20,11 @@ Optional `~/.config/pi/ask.json` (`$XDG_CONFIG_HOME/pi/ask.json`) overrides the 
 {
   "claude": { "defaultModel": "sonnet", "defaultEffort": "default", "defaultMode": "full", "allowFullMode": true, "timeoutMinutes": 30 },
   "codex": { "defaultModel": "default", "defaultReasoning": "medium", "defaultSandbox": "danger-full-access", "timeoutMinutes": 30 },
-  "antigravity": { "defaultModel": "gemini-helium", "defaultThinking": "medium", "timeoutMinutes": 30 }
+  "antigravity": { "defaultModel": "gemini-helium", "defaultThinking": "medium", "skipPermissions": true, "timeoutMinutes": 30 }
 }
 ```
+
+`antigravity.skipPermissions` (default `true`) adds `--dangerously-skip-permissions` to agy runs; set it to `false` to keep agy's own approval prompts. `cwd` is resolved against the session's working folder when relative.
 
 ## Not carried from the pi extensions
 

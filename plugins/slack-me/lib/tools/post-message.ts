@@ -1,3 +1,4 @@
+import { resolve } from "node:path";
 import { Type, type Static } from "../type.ts";
 import type { AgentToolResult, ToolDefinition } from "../tool-types.ts";
 import { slackPost, SlackApiError } from "../api.ts";
@@ -75,7 +76,8 @@ export const postMessageTool: ToolDefinition<typeof Params, SlackDetails> = {
     // Fail fast on bad image paths BEFORE the review dialog: stat + extension
     // checks are local and cheap, and reviewing a doomed send wastes the
     // user's attention.
-    const imagePaths = params.images ?? [];
+    const baseDir = typeof ctx?.cwd === "string" ? ctx.cwd : process.cwd();
+    const imagePaths = (params.images ?? []).map((p: string) => resolve(baseDir, p));
     if (imagePaths.length > 0) {
       const problems = await validateImagePaths(imagePaths);
       if (problems.length > 0) {

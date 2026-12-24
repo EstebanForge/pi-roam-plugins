@@ -6,6 +6,9 @@ import { agentsHomeSection } from "./agents-md.ts";
 import { injectNestedAgents, NestedCache } from "./nested.ts";
 import { agentsMdPlugin } from "./plugin.ts";
 
+/** Pi Roam's default tool result cap (`DEFAULT_MAX_BYTES`): injected text must fit under it. */
+const MAX_RESULT_BYTES = 50 * 1024;
+
 export default defineFacet((host) => {
 	// A host-lifetime object: the registry is read from it, and the cache outlives each part call.
 	contribute(host, agentsMdPlugin.id("agent"), (part) => {
@@ -29,6 +32,11 @@ export default defineFacet((host) => {
 							const location = await open.location(conversationKey(api.conversationId), context);
 							const env = location === undefined ? undefined : await open.env(location, context);
 							if (env === undefined) return undefined;
+							// Only inject what still fits the read result's 50 KB cap; a directory is marked injected only when its
+							// text went in, so a result the harness would cut never loses it silently.
+							const outputBytes = output.reduce((sum, item) => sum + (item.type === "text" ? Buffer.byteLength(item.text, "utf-8") : 0), 0);
+							const available = MAX_RESULT_BYTES - outputBytes - 512;
+							if (available < 256) return undefined;
 							const injection = await injectNestedAgents({
 								env,
 								filePath: path,
@@ -36,6 +44,7 @@ export default defineFacet((host) => {
 								cache,
 								sessionKey: String(api.conversationId),
 								context,
+								config: { maxBytesPerRead: available },
 							});
 							if (injection.injectedText === "") return undefined;
 							return { ...result, output: [...output, { type: "text", text: injection.injectedText }] };

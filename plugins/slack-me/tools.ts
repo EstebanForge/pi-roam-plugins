@@ -1,7 +1,9 @@
 // The Slack tools, ported from @estebanforge/pi-slack-me: the tool definitions in lib/tools are the extension's own,
 // adapted to Pi Roam's tool shape (direct tools the model calls by name, like the pi extension's).
 
+import { conversationKey } from "@earendil-works/pi-roam/v1/harness";
 import { defineTool } from "@earendil-works/pi-roam/v1/worker/harness";
+import type { OpenHarness } from "@earendil-works/pi-roam/v1/worker/harness";
 import { deleteMessageTool } from "./lib/tools/delete-message.ts";
 import { downloadFileTool } from "./lib/tools/download-file.ts";
 import { listChannelsTool } from "./lib/tools/list-channels.ts";
@@ -32,15 +34,29 @@ export const GUIDANCE = [
 ].join(" ");
 
 /** The Slack tools as Pi Roam tools: the model calls them directly, as it does in the pi extension. */
-export function slackTools() {
+/** The session's working folder, so relative image paths resolve against it, not the server's folder. */
+async function sessionCwd(harness: { readonly value: OpenHarness | undefined } | undefined, conversationId: string, context: never): Promise<string> {
+	try {
+		const open = harness?.value;
+		if (open === undefined) return process.cwd();
+		const location = await open.location(conversationKey(conversationId as never), context);
+		const env = location === undefined ? undefined : await open.env(location, context);
+		return env?.cwd ?? process.cwd();
+	} catch {
+		return process.cwd();
+	}
+}
+
+export function slackTools(harness?: { readonly value: OpenHarness | undefined }) {
 	return TOOLS.map((def) =>
 		defineTool({
 			name: def.name,
 			direct: true,
 			description: def.description,
 			parameters: def.parameters as Record<string, unknown>,
-			execute: async (args, _api, context) => {
-				const result = await def.execute("", args, context.abortSignal);
+			execute: async (args, api, context) => {
+				const cwd = await sessionCwd(harness, api.conversationId, context as never);
+				const result = await def.execute("", args, context.abortSignal, undefined, { cwd });
 				return {
 					output: result.content,
 					...(result.details === undefined ? {} : { details: result.details as never }),

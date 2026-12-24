@@ -4,7 +4,10 @@
 // read. A comment's text, edited in the card, is written into the call's arguments on approval. The hook reruns on
 // every wake, so the request id and the arguments asked about are memoized in the call's task.
 
+import { resolve as resolvePath } from "node:path";
 import type { JsonObject, RequestId } from "@earendil-works/pi-roam/v1";
+import { conversationKey } from "@earendil-works/pi-roam/v1/harness";
+import type { OpenHarness } from "@earendil-works/pi-roam/v1/worker/harness";
 import {
 	hook,
 	RequestSettled,
@@ -43,7 +46,9 @@ export type ApprovalQuestion = {
 };
 
 /** What a person is asked about `name` with `args`; `undefined`: not a gated write tool. */
-export function questionFor(name: string, args: Record<string, unknown>): ApprovalQuestion | undefined {
+export const MAX_SUMMARY_CHARS = 20_000;
+
+export function questionFor(name: string, args: Record<string, unknown>, cwd: string = process.cwd()): ApprovalQuestion | undefined {
 	if (!WRITE_TOOLS.includes(name)) return undefined;
 	const tasks = Array.isArray(args.tasks) ? args.tasks : [];
 	const title = (() => {
@@ -64,10 +69,11 @@ export function questionFor(name: string, args: Record<string, unknown>): Approv
 	})();
 	if (name === "asana_add_comment" || name === "asana_update_comment") {
 		const text = typeof args.text === "string" ? args.text : "";
+		const images = Array.isArray(args.images) ? args.images.filter((p): p is string => typeof p === "string").map((p) => resolvePath(cwd, p)) : [];
 		const details = [
 			name === "asana_add_comment" ? `task: ${String(args.task_gid ?? "")}` : `comment: ${String(args.story_gid ?? "")}`,
 			args.html === true ? "HTML formatting" : undefined,
-			Array.isArray(args.images) && args.images.length > 0 ? `images: ${args.images.length}` : undefined,
+			images.length > 0 ? `images: ${images.join(", ")}` : undefined,
 		].filter((line): line is string => line !== undefined);
 		return {
 			tool: name,
@@ -79,7 +85,7 @@ export function questionFor(name: string, args: Record<string, unknown>): Approv
 		};
 	}
 	const summary = JSON.stringify(args, null, 2);
-	return { tool: name, title, summary: summary.slice(0, 20_000) };
+	return { tool: name, title, summary };
 }
 
 /** `args` with the person's edited comment text written into `text`. */
@@ -87,12 +93,29 @@ export function applyEdit(args: Record<string, unknown>, text: string): Record<s
 	return { ...args, text };
 }
 
+async function gateCwd(harness: { readonly value: OpenHarness | undefined } | undefined, conversationId: string, context: never): Promise<string> {
+	try {
+		const open = harness?.value;
+		if (open === undefined) return process.cwd();
+		const location = await open.location(conversationKey(conversationId as never), context);
+		const env = location === undefined ? undefined : await open.env(location, context);
+		return env?.cwd ?? process.cwd();
+	} catch {
+		return process.cwd();
+	}
+}
+
 /** The gate on the Asana write tools. */
-export function approvalGate() {
+export function approvalGate(harness?: { readonly value: OpenHarness | undefined }) {
 	return hook(ToolTask, {
 		beforeTool: async (call, api, context) => {
-			const question = questionFor(call.name, call.arguments);
+			const cwd = await gateCwd(harness, api.conversationId, context as never);
+			const question = questionFor(call.name, call.arguments, cwd);
 			if (question === undefined) return undefined;
+			// The card must show the whole call: an oversized one is refused instead of cut.
+			if (question.summary.length > MAX_SUMMARY_CHARS) {
+				return { block: `asana-me: the call is ${question.summary.length} characters, over the ${MAX_SUMMARY_CHARS}-character approval card limit. Split it into smaller calls.` };
+			}
 			const asked = await api.memo<Asked>(ASKED, context);
 			const args = JSON.stringify(call.arguments);
 			if (asked !== undefined && asked.args !== args)

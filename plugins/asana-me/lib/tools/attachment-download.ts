@@ -81,6 +81,9 @@ export const downloadAttachmentTool: ToolDefinition<typeof Params, AsanaDetails>
   async execute(
     _toolCallId: string,
     params: Static<typeof Params>,
+    _signal?: unknown,
+    _onUpdate?: unknown,
+    ctx?: { cwd?: string },
   ): Promise<AgentToolResult<AsanaDetails>> {
     // Metadata fetch: scoped try/catch so a 404 HERE is reported as a bad
     // attachment GID. The S3 download below has its own error path (a 403/404
@@ -138,10 +141,21 @@ export const downloadAttachmentTool: ToolDefinition<typeof Params, AsanaDetails>
       // so files never accumulate across sessions and the agent never needs a
       // cleanup routine. An explicit output_dir override is caller-owned and
       // NOT auto-cleaned.
-      const baseDir =
-        params.output_dir && params.output_dir.length > 0
-          ? path.resolve(params.output_dir)
-          : await getScratchDir();
+      // An explicit output_dir must stay inside the session's working folder: the agent may not write anywhere the
+      // person did not point the session at.
+      let baseDir: string;
+      if (params.output_dir && params.output_dir.length > 0) {
+        const cwd = typeof ctx?.cwd === "string" ? ctx.cwd : process.cwd();
+        baseDir = path.resolve(cwd, params.output_dir);
+        const relative = path.relative(path.resolve(cwd), baseDir);
+        if (relative.startsWith("..") || path.isAbsolute(relative)) {
+          return toToolResult(
+            `Asana: refused to download - output_dir "${params.output_dir}" is outside the session's working folder (${cwd}). Omit output_dir to use the scratch dir, or pass a folder inside the working folder.`,
+          );
+        }
+      } else {
+        baseDir = await getScratchDir();
+      }
       await fs.mkdir(baseDir, { recursive: true });
 
       const fname = safeFilename(params.filename ?? meta.name, params.attachment_gid);

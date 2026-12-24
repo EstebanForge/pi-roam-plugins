@@ -375,9 +375,11 @@ export function buildCodexArgs(opts: BuildCodexArgsOptions): string[] {
 	// string, not safety.
 	args.push("-c", `model_reasoning_effort="${opts.reasoning}"`);
 	if (!resumeId) {
-		// resume does not accept -C or -s; the session keeps its original
-		// cwd and sandbox. Only apply them on fresh runs.
+		// resume does not accept -C or -s; the session keeps its original cwd.
 		args.push("-C", opts.cwd, "-s", opts.sandbox);
+	} else {
+		// resume accepts -c: pass the requested sandbox as a config override so the mode is honored.
+		args.push("-c", `sandbox_mode="${opts.sandbox}"`);
 	}
 	// NOTE: -m and -c ARE accepted by `codex exec resume` (verified,
 	// codex-cli 0.142.5) and are intentionally sent on continuation runs

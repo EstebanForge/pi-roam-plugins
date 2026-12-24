@@ -5,6 +5,7 @@
 import { conversationKey } from "@earendil-works/pi-roam/v1/harness";
 import { NodeExecutionEnv } from "@earendil-works/pi-roam/v1/worker";
 import { defineTool, type OpenHarness } from "@earendil-works/pi-roam/v1/worker/harness";
+import { resolve as resolvePath } from "node:path";
 import { num, obj, opt, str } from "@earendil-works/pi-roam/v1";
 import { loadConfig } from "./config.ts";
 import {
@@ -14,6 +15,8 @@ import {
 	CONVERSATIONS_DIR,
 	buildClaudeArgs,
 	buildCodexArgs,
+	REASONING_VALUES,
+	SANDBOX_VALUES,
 	cleanClaudeStderr,
 	cleanCodexStderr,
 	CLAUDE_SESSION_ID_RE,
@@ -82,6 +85,17 @@ async function workingFolder(harness: { readonly value: OpenHarness | undefined 
 	return { cwd: env.cwd };
 }
 
+
+const CLAUDE_MODES = ["full", "read", "none"] as const;
+const CLAUDE_EFFORTS = ["default", "low", "medium", "high", "xhigh"] as const;
+const AGY_THINKING = ["low", "medium", "high", "xhigh"] as const;
+
+function invalidChoice(tool: string, name: string, value: unknown, allowed: readonly string[]): string | undefined {
+	if (value === undefined || value === "") return undefined;
+	if (typeof value === "string" && (allowed as readonly string[]).includes(value)) return undefined;
+	return `${tool}: ${name} must be one of ${allowed.join(", ")} (got ${JSON.stringify(value)}).`;
+}
+
 function textOut(text: string) {
 	return { output: [{ type: "text" as const, text }] };
 }
@@ -126,7 +140,11 @@ export function askTools(harness: { readonly value: OpenHarness | undefined }) {
 			if (agent.model?.provider === "claude") return textOut("ask_claude: this session already runs through the Claude provider; use a subagent or another model instead of delegating to Claude again.");
 			const folder = await workingFolder(harness, api as never, context as never);
 			if ("error" in folder) return textOut(`ask_claude: ${folder.error}.`);
-			const workdir = args.cwd ?? folder.cwd;
+			const workdir = args.cwd === undefined ? folder.cwd : resolvePath(folder.cwd, args.cwd);
+			const badMode = invalidChoice("ask_claude", "mode", args.mode, CLAUDE_MODES);
+			if (badMode !== undefined) return textOut(badMode);
+			const badEffort = invalidChoice("ask_claude", "thinking", args.thinking, CLAUDE_EFFORTS);
+			if (badEffort !== undefined) return textOut(badEffort);
 			const mode = (args.mode === "read" || args.mode === "none" || args.mode === "full" ? args.mode : config.claude.defaultMode);
 			if (mode === "full" && !config.claude.allowFullMode) return textOut("ask_claude: mode 'full' is disabled by config (allowFullMode=false); use read or none.");
 			const effort = typeof args.thinking === "string" && args.thinking !== "" ? args.thinking : config.claude.defaultEffort;
@@ -214,7 +232,11 @@ export function askTools(harness: { readonly value: OpenHarness | undefined }) {
 		execute: async (args, api, context) => {
 			const folder = await workingFolder(harness, api as never, context as never);
 			if ("error" in folder) return textOut(`ask_codex: ${folder.error}.`);
-			const workdir = args.cwd ?? folder.cwd;
+			const workdir = args.cwd === undefined ? folder.cwd : resolvePath(folder.cwd, args.cwd);
+			const badSandbox = invalidChoice("ask_codex", "sandbox", args.sandbox, SANDBOX_VALUES);
+			if (badSandbox !== undefined) return textOut(badSandbox);
+			const badReasoning = invalidChoice("ask_codex", "reasoningEffort", args.reasoningEffort, REASONING_VALUES);
+			if (badReasoning !== undefined) return textOut(badReasoning);
 			const sandbox = args.sandbox === "read-only" || args.sandbox === "workspace-write" || args.sandbox === "danger-full-access" ? args.sandbox : config.codex.defaultSandbox;
 			const reasoning = typeof args.reasoningEffort === "string" && args.reasoningEffort !== "" ? args.reasoningEffort : config.codex.defaultReasoning;
 			const requested = typeof args.model === "string" && args.model.trim() !== "" ? args.model.trim() : config.codex.defaultModel;
@@ -299,7 +321,9 @@ export function askTools(harness: { readonly value: OpenHarness | undefined }) {
 			if (agent.model?.provider === "antigravity") return textOut("ask_antigravity: this session already runs through the Antigravity provider; use a subagent or another model instead of delegating to Antigravity again.");
 			const folder = await workingFolder(harness, api as never, context as never);
 			if ("error" in folder) return textOut(`ask_antigravity: ${folder.error}.`);
-			const workdir = args.cwd ?? folder.cwd;
+			const workdir = args.cwd === undefined ? folder.cwd : resolvePath(folder.cwd, args.cwd);
+			const badThinking = invalidChoice("ask_antigravity", "thinking", args.thinking, AGY_THINKING);
+			if (badThinking !== undefined) return textOut(badThinking);
 			const binary = process.env.AGY_BIN ?? "agy";
 			const requested = typeof args.model === "string" && args.model.trim() !== "" ? args.model.trim() : config.antigravity.defaultModel;
 			if (requested.startsWith("-")) return textOut(`ask_antigravity: model "${requested}" starts with "-", not a valid model.`);
@@ -317,7 +341,7 @@ export function askTools(harness: { readonly value: OpenHarness | undefined }) {
 				cwd: workdir,
 				resolved,
 				mode: "accept-edits",
-				skipPermissions: true,
+				skipPermissions: config.antigravity.skipPermissions,
 				conversationId: conversationId ?? null,
 				timeoutMinutes: timeoutMin,
 				extraArgs: splitArgs(process.env.AGY_EXTRA_ARGS),

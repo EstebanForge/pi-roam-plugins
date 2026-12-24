@@ -30,6 +30,9 @@ describe("ask", () => {
 	it("builds the codex arguments and consumes its events", () => {
 		const args = buildCodexArgs({ model: "gpt-6", reasoning: "medium", sandbox: "read-only", cwd: "/tmp", extraArgs: [], prompt: "hi" });
 		assert.deepEqual(args.slice(0, 3), ["exec", "--json", "--skip-git-repo-check"]);
+		const resumed = buildCodexArgs({ model: null, reasoning: "medium", sandbox: "read-only", cwd: "/tmp", sessionId: "01a2a98b-a550-79d1-a082-68927259e56f", extraArgs: [], prompt: "hi" });
+		assert.ok(resumed.includes("-c"));
+		assert.ok(resumed.includes('sandbox_mode="read-only"'));
 		assert.ok(args.includes("-C"));
 		assert.ok(args.includes("--"));
 		const state = emptyCodexEventState();

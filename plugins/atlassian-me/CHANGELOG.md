@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- oversized approval calls are refused instead of cut; jira_download_attachments outputDir is confined to the session folder.
+
 ## [0.1.0] - 2026-12-23
 
 ### Added

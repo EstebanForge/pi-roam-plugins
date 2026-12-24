@@ -30,21 +30,45 @@ export async function recallBlock(prompt: string, limit: number): Promise<string
 	void flushObservations();
 	const results = result.results ?? [];
 	if (results.length === 0) return undefined;
-	return `${RECALL_PREFIX}\n${formatSearchResults(results)}`;
+	return `${RECALL_PREFIX}\n${formatSearchResults(results, limit)}`;
 }
+
+/** Per-conversation recall cache: the block is reused for the whole run (also on tool-result requests) and a new user message starts a new search. */
+const recallCache = new Map<string, { readonly prompt: string; readonly block: string | undefined }>();
+const MAX_CACHED_CONVERSATIONS = 200;
 
 export function agentMemoryHooks(settings: AgentMemorySettings, harness: { readonly value: OpenHarness | undefined }) {
 	return [
 		hook(GenerationTask, {
 			beforeRequest: async (request, api, context) => {
 				if (!settings.autoRecall) return undefined;
-				const last = request.messages[request.messages.length - 1];
-				if (last === undefined || last.role !== "user") return undefined;
-				const prompt = getText(last.content).trim();
-				if (prompt === "" || prompt.startsWith(RECALL_PREFIX)) return undefined;
-				const block = await recallBlock(prompt, settings.recallLimit);
-				if (block === undefined) return undefined;
-				return { messages: [{ role: "user", content: block }, ...request.messages] };
+				// The newest real user message (not an injected recall block): tool-result requests of the same run reuse
+				// its block, inserted right after it so the prompt prefix stays stable for caching.
+				let userIndex = -1;
+				let prompt = "";
+				for (let i = request.messages.length - 1; i >= 0; i--) {
+					const message = request.messages[i];
+					if (message?.role !== "user") continue;
+					const text = getText(message.content).trim();
+					if (text === "" || text.startsWith(RECALL_PREFIX)) continue;
+					userIndex = i;
+					prompt = text;
+					break;
+				}
+				if (userIndex === -1) return undefined;
+				const key = String(api.conversationId);
+				let entry = recallCache.get(key);
+				if (entry === undefined || entry.prompt !== prompt) {
+					entry = { prompt, block: await recallBlock(prompt, settings.recallLimit) };
+					recallCache.set(key, entry);
+					if (recallCache.size > MAX_CACHED_CONVERSATIONS) {
+						const oldest = recallCache.keys().next().value;
+						if (oldest !== undefined) recallCache.delete(oldest);
+					}
+				}
+				if (entry.block === undefined) return undefined;
+				const messages = [...request.messages.slice(0, userIndex + 1), { role: "user" as const, content: entry.block }, ...request.messages.slice(userIndex + 1)];
+				return { messages };
 			},
 			afterRun: async (run, api, context) => {
 				if (!settings.observe) return undefined;
@@ -72,7 +96,7 @@ export function agentMemoryHooks(settings: AgentMemorySettings, harness: { reado
 					timestamp: new Date().toISOString(),
 					data: { tool_name: "conversation", tool_input: prompt.slice(0, 500), tool_output: answer.slice(0, 4000) },
 				};
-				void observe(body);
+				void observe(body).catch(() => {});
 				return undefined;
 			},
 		}),

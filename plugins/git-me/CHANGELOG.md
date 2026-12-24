@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- approval captures a repository state fingerprint (staged digest, branch, repo) shown on the card and verified on wake; the shell git commit block is wired to the bash boundary; relative image paths resolve against the session folder.
+
 ## [0.1.0] - 2026-12-23
 
 ### Added

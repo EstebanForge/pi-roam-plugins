@@ -1,3 +1,4 @@
+import { resolve } from "node:path";
 import { Type, type Static } from "../type.ts";
 import type { AgentToolResult, ToolDefinition } from "../tool-types.ts";
 import { requireGitRepo, requireGh, GitMeEnvError } from "../auth.ts";
@@ -114,7 +115,7 @@ export const discussionCommentTool: ToolDefinition<typeof Params, GitDetails> = 
         if ("error" in resolved) return toToolResult(resolved.error);
         replyToId = resolved.nodeId;
       }
-      const imagePaths = params.images ?? [];
+      const imagePaths = (params.images ?? []).map((p: string) => resolve(cwd, p));
       if (imagePaths.length > 0) {
         const problems = await validateAttachmentPaths(imagePaths);
         if (problems.length > 0) {

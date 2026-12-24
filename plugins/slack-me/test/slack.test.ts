@@ -92,3 +92,14 @@ describe("slack tools", () => {
 		assert.match(textOf(result as never), /SLACK_USER_TOKEN env var is not set/);
 	});
 });
+
+describe("slack approval question", () => {
+	it("shows the Block Kit blocks and absolute image paths on the card", async () => {
+		const { questionFor, MAX_SUMMARY_CHARS } = await import("../gate.ts");
+		const blocks = JSON.stringify([{ type: "section", text: { type: "mrkdwn", text: "*hi*" } }]);
+		const question = questionFor("slack_post_message", { channel: "C1", text: "fallback", blocks, images: ["shot.png"] }, "/work/session");
+		assert.ok(question?.summary.includes(`blocks:\n${blocks}`));
+		assert.ok(question?.summary.includes("/work/session/shot.png"));
+		assert.equal(MAX_SUMMARY_CHARS, 20_000);
+	});
+});

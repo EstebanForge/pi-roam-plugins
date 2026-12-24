@@ -2,7 +2,9 @@
 // through `rtk rewrite` (rewrite mode) or leaves it alone (suggest mode has no UI notice to show), `afterTool`
 // compacts noisy bash/read/grep output. Config is `~/.config/pi/rtk-optimizer/config.json`, read on every call.
 
-import { hook, ToolTask, type ToolExecutionResult } from "@earendil-works/pi-roam/v1/worker";
+import { conversationKey } from "@earendil-works/pi-roam/v1/harness";
+import { type Context, hook, NodeExecutionEnv, ToolTask, type ToolExecutionResult } from "@earendil-works/pi-roam/v1/worker";
+import type { OpenHarness } from "@earendil-works/pi-roam/v1/worker/harness";
 import { computeRewriteDecision } from "./lib/command-rewriter.ts";
 import { loadRtkIntegrationConfig } from "./lib/config-store.ts";
 import { compactToolResult } from "./lib/output-compactor.ts";
@@ -78,27 +80,56 @@ export async function rewriteBashArguments(runtime: RtkRuntime, name: string, ar
 }
 
 /** The compacted output of a tool result, or undefined when nothing changed or the tool is not compacted. */
-export function compactResultOutput(name: string, args: Record<string, unknown>, output: ToolExecutionResult["output"]): ToolExecutionResult["output"] | undefined {
+export function compactResultOutput(
+	name: string,
+	args: Record<string, unknown>,
+	output: ToolExecutionResult["output"],
+	isError = false,
+): ToolExecutionResult["output"] | undefined {
 	const config = loadRtkIntegrationConfig().config;
 	if (!config.enabled || !config.outputCompaction.enabled) return undefined;
 	if (!SHELL_OUTPUT_TOOL_NAMES.has(name) && name !== "read" && name !== "grep") return undefined;
 	const content = textOutput(output);
 	if (content === undefined || content.length === 0) return undefined;
-	const outcome = compactToolResult({ toolName: name, input: args, content } as never, config);
+	const outcome = compactToolResult({ toolName: name, input: args, content, isError } as never, config);
 	if (!outcome.changed || outcome.content === undefined) return undefined;
 	return outcome.content as ToolExecutionResult["output"];
 }
 
-/** The rtk hooks: bash rewrite before the call, output compaction before the result is committed. */
-export function rtkHooks(runtime: RtkRuntime = makeRuntime()) {
+/** Whether the conversation's tools run on the machine this server runs on: `rtk` must exist there for a rewrite. */
+export function serverMachineCheck(harness: { readonly value: OpenHarness | undefined }): (conversationId: string, context: Context) => Promise<boolean> {
+	return async (conversationId, context) => {
+		try {
+			const open = harness.value;
+			if (open === undefined) return false;
+			const location = await open.location(conversationKey(conversationId as never), context);
+			if (location === undefined) return false;
+			const env = await open.env(location, context);
+			if (env === undefined) return false;
+			return env.id === new NodeExecutionEnv({ cwd: "/" }).id;
+		} catch {
+			return false;
+		}
+	};
+}
+
+/** The rtk hooks: bash rewrite before the call (only where the session runs on this machine), output compaction before the result is committed. */
+export function rtkHooks(
+	runtime: RtkRuntime = makeRuntime(),
+	isServerMachine: (conversationId: string, context: Context) => Promise<boolean> = async () => true,
+) {
 	return [
 		hook(ToolTask, {
-			beforeTool: async (call) => {
+			beforeTool: async (call, api, context) => {
+				if (call.name !== "bash") return undefined;
+				if (!(await isServerMachine(api.conversationId, context))) return undefined;
 				const rewritten = await rewriteBashArguments(runtime, call.name, (call.arguments ?? {}) as Record<string, unknown>);
 				return rewritten === undefined ? undefined : { arguments: rewritten as never };
 			},
 			afterTool: async (call, result) => {
-				const output = compactResultOutput(call.name, (call.arguments ?? {}) as Record<string, unknown>, result.output);
+				// Nested calls feed a code-mode script, not the model: leave their results uncompacted.
+				if (call.parent !== undefined) return undefined;
+				const output = compactResultOutput(call.name, (call.arguments ?? {}) as Record<string, unknown>, result.output, result.isError === true);
 				return output === undefined ? undefined : { ...result, output };
 			},
 		}),
