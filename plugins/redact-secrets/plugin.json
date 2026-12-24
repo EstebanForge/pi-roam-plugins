@@ -1,0 +1,8 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "estebanforge.redactsecrets",
+	"version": "0.1.0",
+	"title": "Redact Secrets",
+	"description": "Redacts secrets, certificates, PII and connection strings from tool output before they reach the model, ported from pi-redact-all.",
+	"icon": "visibility_off"
+}

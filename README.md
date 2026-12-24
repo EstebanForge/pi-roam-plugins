@@ -10,6 +10,7 @@ Plugins for [Pi Roam](https://github.com/earendil-works/pi/tree/main/apps/roam).
 | [Atlassian](plugins/atlassian-me/README.md) | Jira and Confluence tools that act as you |
 | [Claude](plugins/claude-provider/README.md) | Claude models through Claude Code's ACP adapter and your Claude Code login |
 | [Git Me](plugins/git-me/README.md) | Git and GitHub tools that act as you |
+| [Redact Secrets](plugins/redact-secrets/README.md) | Redacts secrets, certificates, PII and connection strings from tool output before the model sees them |
 | [Slack](plugins/slack-me/README.md) | Slack tools that act as you |
 | [Zendesk](plugins/zendesk-me/README.md) | Zendesk Support read tools |
 
