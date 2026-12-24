@@ -1,0 +1,44 @@
+import assert from "node:assert/strict";
+import { afterEach, describe, it } from "node:test";
+import { _resetAuthCache } from "../lib/auth.ts";
+import { approved, questionFor } from "../gate.ts";
+import { asanaTools } from "../tools.ts";
+
+const tools = new Map(asanaTools().map((tool) => [tool.name, tool]));
+const context = { abortSignal: undefined } as never;
+const api = {} as never;
+
+function textOf(result: unknown): string {
+	const output = (result as { output?: readonly { text?: string }[] }).output ?? [];
+	return output.map((item) => item.text ?? "").join("");
+}
+
+const saved = process.env.ASANA_ACCESS_TOKEN;
+afterEach(() => {
+	_resetAuthCache();
+	if (saved === undefined) delete process.env.ASANA_ACCESS_TOKEN;
+	else process.env.ASANA_ACCESS_TOKEN = saved;
+});
+
+describe("asana tools", () => {
+	it("registers the twenty tools", () => {
+		assert.equal(tools.size, 20);
+		assert.ok(tools.has("asana_add_comment"));
+		assert.ok(tools.has("asana_get_projects"));
+	});
+
+	it("asks a person about the write tools, not the read tools", () => {
+		assert.equal(questionFor("asana_get_me", {}), undefined);
+		assert.equal(questionFor("asana_add_comment", { task_gid: "1", text: "hi" })?.title, "Comment on task 1");
+		assert.equal(questionFor("asana_create_tasks", { tasks: [{}, {}] })?.title, "Create 2 tasks");
+		assert.equal(approved({ status: "resolved", result: { allow: true } }), true);
+		assert.equal(approved({ status: "resolved", result: { allow: false } }), false);
+	});
+
+	it("explains a missing token", async () => {
+		delete process.env.ASANA_ACCESS_TOKEN;
+		_resetAuthCache();
+		const result = await tools.get("asana_get_me")?.execute({}, api, context);
+		assert.match(textOf(result), /ASANA_ACCESS_TOKEN/);
+	});
+});
