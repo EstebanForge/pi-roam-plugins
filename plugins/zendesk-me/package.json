@@ -1,21 +1,19 @@
 {
-	"name": "@estebanforge/pi-roam-slack",
+	"name": "@estebanforge/pi-roam-zendesk-me",
 	"version": "0.1.0",
-	"description": "Slack tools that act as you in Pi Roam, ported from @estebanforge/pi-slack-me.",
+	"description": "Zendesk Support read tools in Pi Roam, ported from @estebanforge/pi-zendesk-me.",
 	"license": "MIT",
 	"repository": {
 		"type": "git",
 		"url": "git+https://github.com/EstebanForge/pi-roam-plugins.git",
-		"directory": "plugins/slack"
+		"directory": "plugins/zendesk-me"
 	},
 	"type": "module",
 	"exports": {
-		"./contract": "./contract.ts",
 		"./package.json": "./package.json"
 	},
 	"files": [
 		"*.ts",
-		"*.tsx",
 		"lib",
 		"plugin.json",
 		"CHANGELOG.md"

@@ -11,13 +11,13 @@ Set `ZENDESK_SUBDOMAIN`, `ZENDESK_CLIENT_ID` and `ZENDESK_CLIENT_SECRET` in the 
 ## Install
 
 ```sh
-pi-roam plugin install npm:@estebanforge/pi-roam-zendesk
+pi-roam plugin install npm:@estebanforge/pi-roam-zendesk-me
 ```
 
 Or install a local checkout during development:
 
 ```sh
-pi-roam plugin install ./plugins/zendesk
+pi-roam plugin install ./plugins/zendesk-me
 ```
 
 ## Development

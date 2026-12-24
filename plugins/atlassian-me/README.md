@@ -19,13 +19,13 @@ Set `ATLASSIAN_BASE_URL` (or `ATLASSIAN_DOMAIN`), `ATLASSIAN_EMAIL` and `ATLASSI
 ## Install
 
 ```sh
-pi-roam plugin install npm:@estebanforge/pi-roam-atlassian
+pi-roam plugin install npm:@estebanforge/pi-roam-atlassian-me
 ```
 
 Or install a local checkout during development:
 
 ```sh
-pi-roam plugin install ./plugins/atlassian
+pi-roam plugin install ./plugins/atlassian-me
 ```
 
 ## Development

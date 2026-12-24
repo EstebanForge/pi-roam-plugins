@@ -1,12 +1,12 @@
 {
-	"name": "@estebanforge/pi-roam-antigravity",
-	"version": "0.1.1",
-	"description": "Antigravity as a model provider of Pi Roam: requests go through the agy command (agy acp) and its own login.",
+	"name": "@estebanforge/pi-roam-asana-me",
+	"version": "0.1.0",
+	"description": "Asana Work Graph tools in Pi Roam, ported from @estebanforge/pi-asana-me.",
 	"license": "MIT",
 	"repository": {
 		"type": "git",
 		"url": "git+https://github.com/EstebanForge/pi-roam-plugins.git",
-		"directory": "plugins/antigravity"
+		"directory": "plugins/asana-me"
 	},
 	"type": "module",
 	"exports": {
@@ -16,8 +16,7 @@
 	"files": [
 		"*.ts",
 		"*.tsx",
-		"*.css",
-		"acp",
+		"lib",
 		"plugin.json",
 		"CHANGELOG.md"
 	],
@@ -33,6 +32,6 @@
 	"scripts": {
 		"format": "biome check --write .",
 		"check": "pi-roam plugin check .",
-		"test": "node --disable-warning=ExperimentalWarning --test --test-timeout=120000 \"test/*.test.ts\""
+		"test": "node --disable-warning=ExperimentalWarning --import @earendil-works/pi-roam/v1/testing/register --test --test-timeout=120000 \"test/*.test.ts\""
 	}
 }

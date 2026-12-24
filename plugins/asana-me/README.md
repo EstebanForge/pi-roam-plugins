@@ -15,13 +15,13 @@ Set `ASANA_ACCESS_TOKEN` (a personal access token) in the environment of the mac
 ## Install
 
 ```sh
-pi-roam plugin install npm:@estebanforge/pi-roam-asana
+pi-roam plugin install npm:@estebanforge/pi-roam-asana-me
 ```
 
 Or install a local checkout during development:
 
 ```sh
-pi-roam plugin install ./plugins/asana
+pi-roam plugin install ./plugins/asana-me
 ```
 
 ## Development

@@ -1,12 +1,12 @@
 {
-	"name": "@estebanforge/pi-roam-atlassian",
+	"name": "@estebanforge/pi-roam-slack-me",
 	"version": "0.1.0",
-	"description": "Jira and Confluence tools in Pi Roam, ported from @pi-stef/atlassian.",
+	"description": "Slack tools that act as you in Pi Roam, ported from @estebanforge/pi-slack-me.",
 	"license": "MIT",
 	"repository": {
 		"type": "git",
 		"url": "git+https://github.com/EstebanForge/pi-roam-plugins.git",
-		"directory": "plugins/atlassian"
+		"directory": "plugins/slack-me"
 	},
 	"type": "module",
 	"exports": {

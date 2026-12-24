@@ -22,13 +22,13 @@ Set `SLACK_USER_TOKEN` in the environment of the machine Pi Roam's server runs o
 ## Install
 
 ```sh
-pi-roam plugin install npm:@estebanforge/pi-roam-slack
+pi-roam plugin install npm:@estebanforge/pi-roam-slack-me
 ```
 
 Or install a local checkout during development:
 
 ```sh
-pi-roam plugin install ./plugins/slack
+pi-roam plugin install ./plugins/slack-me
 ```
 
 ## Development

@@ -5,13 +5,13 @@ Plugins for [Pi Roam](https://github.com/earendil-works/pi/tree/main/apps/roam).
 | Plugin | What it does |
 | --- | --- |
 | [Agents MD](plugins/agents-md/README.md) | Reads `~/.agents/AGENTS.md` into the agents' prompt and injects nested `AGENTS.md` files on `read` |
-| [Antigravity](plugins/antigravity/README.md) | Gemini and Claude models in Pi Roam through the `agy` CLI (`agy acp`), with that command's own Google login |
-| [Asana](plugins/asana/README.md) | Asana Work Graph tools that act as you |
-| [Atlassian](plugins/atlassian/README.md) | Jira and Confluence tools that act as you |
-| [Claude](plugins/claude/README.md) | Claude models through Claude Code's ACP adapter and your Claude Code login |
+| [Antigravity](plugins/antigravity-provider/README.md) | Gemini and Claude models in Pi Roam through the `agy` CLI (`agy acp`), with that command's own Google login |
+| [Asana](plugins/asana-me/README.md) | Asana Work Graph tools that act as you |
+| [Atlassian](plugins/atlassian-me/README.md) | Jira and Confluence tools that act as you |
+| [Claude](plugins/claude-provider/README.md) | Claude models through Claude Code's ACP adapter and your Claude Code login |
 | [Git Me](plugins/git-me/README.md) | Git and GitHub tools that act as you |
-| [Slack](plugins/slack/README.md) | Slack tools that act as you |
-| [Zendesk](plugins/zendesk/README.md) | Zendesk Support read tools |
+| [Slack](plugins/slack-me/README.md) | Slack tools that act as you |
+| [Zendesk](plugins/zendesk-me/README.md) | Zendesk Support read tools |
 
 ## Install
 
@@ -19,13 +19,13 @@ Requires Pi Roam 1.10 or newer. On the machine your Pi runs on, while it runs:
 
 ```sh
 # Install one plugin from npm
-pi-roam plugin install npm:@estebanforge/pi-roam-antigravity
+pi-roam plugin install npm:@estebanforge/pi-roam-antigravity-provider
 ```
 
 Or install a local checkout during development:
 
 ```sh
-pi-roam plugin install ./plugins/antigravity
+pi-roam plugin install ./plugins/antigravity-provider
 ```
 
 ## Development

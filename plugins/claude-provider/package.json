@@ -1,12 +1,12 @@
 {
-	"name": "@estebanforge/pi-roam-asana",
+	"name": "@estebanforge/pi-roam-claude-provider",
 	"version": "0.1.0",
-	"description": "Asana Work Graph tools in Pi Roam, ported from @estebanforge/pi-asana-me.",
+	"description": "Claude as a model provider of Pi Roam: requests go through Claude Code's ACP adapter and your Claude Code login.",
 	"license": "MIT",
 	"repository": {
 		"type": "git",
 		"url": "git+https://github.com/EstebanForge/pi-roam-plugins.git",
-		"directory": "plugins/asana"
+		"directory": "plugins/claude-provider"
 	},
 	"type": "module",
 	"exports": {
@@ -16,7 +16,8 @@
 	"files": [
 		"*.ts",
 		"*.tsx",
-		"lib",
+		"*.css",
+		"acp",
 		"plugin.json",
 		"CHANGELOG.md"
 	],

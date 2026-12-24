@@ -16,7 +16,7 @@ Claude models in Pi Roam through Claude Code's ACP adapter (`@agentclientprotoco
 1. Install this plugin on the machine running Pi Roam:
 
    ```sh
-   pi-roam plugin install npm:@estebanforge/pi-roam-claude
+   pi-roam plugin install npm:@estebanforge/pi-roam-claude-provider
    ```
 
 2. Sign in to Claude Code on that machine if you have not: run `claude` in a terminal once (or `claude auth login`).
