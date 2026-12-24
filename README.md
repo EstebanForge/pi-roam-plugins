@@ -8,6 +8,7 @@ Plugins for [Pi Roam](https://github.com/earendil-works/pi/tree/main/apps/roam).
 | [Antigravity](plugins/antigravity/README.md) | Gemini and Claude models in Pi Roam through the `agy` CLI (`agy acp`), with that command's own Google login |
 | [Asana](plugins/asana/README.md) | Asana Work Graph tools that act as you |
 | [Atlassian](plugins/atlassian/README.md) | Jira and Confluence tools that act as you |
+| [Claude](plugins/claude/README.md) | Claude models through Claude Code's ACP adapter and your Claude Code login |
 | [Git Me](plugins/git-me/README.md) | Git and GitHub tools that act as you |
 | [Slack](plugins/slack/README.md) | Slack tools that act as you |
 | [Zendesk](plugins/zendesk/README.md) | Zendesk Support read tools |
