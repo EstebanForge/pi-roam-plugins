@@ -18,6 +18,7 @@ Plugins for [Pi Roam](https://github.com/earendil-works/pi/tree/main/apps/roam).
 | [RTK Optimizer](plugins/rtk-optimizer/README.md) | Rewrites bash commands to their rtk equivalents and compacts noisy tool output |
 | [Slack](plugins/slack-me/README.md) | Slack tools that act as you |
 | [Todos](plugins/todos/README.md) | Session-owned task lists with open-task reinjection |
+| [Web Providers](plugins/web-providers/README.md) | Web search, contents, grounded answers and research routed per tool through Exa and Brave |
 | [Zendesk](plugins/zendesk-me/README.md) | Zendesk Support read tools |
 
 ## Install

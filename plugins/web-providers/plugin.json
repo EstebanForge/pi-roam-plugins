@@ -1,0 +1,8 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "estebanforge.webproviders",
+	"version": "0.1.0",
+	"title": "Web Providers",
+	"description": "Routes web_search, web_contents, web_answer and web_research through configurable per-tool providers (Exa and Brave), ported from pi-web-providers.",
+	"icon": "public"
+}
