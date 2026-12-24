@@ -1,0 +1,92 @@
+import assert from "node:assert/strict";
+import { afterEach, describe, it } from "node:test";
+import { _resetAuthCache } from "../lib/auth.ts";
+import { approved, questionFor } from "../gate.ts";
+import { slackTools } from "../tools.ts";
+
+const tools = new Map(slackTools().map((tool) => [tool.name, tool]));
+const context = { abortSignal: undefined } as never;
+const api = {} as never;
+
+function textOf(result: { output?: readonly { type: string; text?: string }[] }): string {
+	return (result.output ?? []).map((item) => item.text ?? "").join("");
+}
+
+type FetchCall = { url: string; body?: string };
+
+function stubFetch(response: unknown, calls: FetchCall[] = []): () => void {
+	const original = globalThis.fetch;
+	globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+		calls.push({ url: String(input), body: typeof init?.body === "string" ? init.body : undefined });
+		return new Response(JSON.stringify(response), { status: 200, headers: { "content-type": "application/json" } });
+	}) as typeof fetch;
+	return () => {
+		globalThis.fetch = original;
+	};
+}
+
+const savedToken = process.env.SLACK_USER_TOKEN;
+
+afterEach(() => {
+	_resetAuthCache();
+	if (savedToken === undefined) delete process.env.SLACK_USER_TOKEN;
+	else process.env.SLACK_USER_TOKEN = savedToken;
+});
+
+describe("slack tools", () => {
+	it("lists the conversations the user is in", async () => {
+		process.env.SLACK_USER_TOKEN = "xoxp-test";
+		const calls: FetchCall[] = [];
+		const restore = stubFetch(
+			{
+				ok: true,
+				channels: [{ id: "C123", name: "general", is_channel: true, is_im: false, is_private: false }],
+			},
+			calls,
+		);
+		try {
+			const result = await tools.get("slack_list_channels")?.execute({}, api, context);
+			const text = textOf(result as never);
+			assert.match(text, /C123/);
+			assert.match(calls[0]?.url ?? "", /users\.conversations/);
+		} finally {
+			restore();
+		}
+	});
+
+	it("asks a person about the write tools, not the read tools", () => {
+		assert.equal(questionFor("slack_list_channels", {}), undefined);
+		const ask = questionFor("slack_post_message", { channel: "C123", text: "hello" });
+		assert.match(ask?.title ?? "", /Send message to C123/);
+		assert.match(ask?.summary ?? "", /hello/);
+		assert.match(questionFor("slack_delete_message", { channel: "C123", ts: "1.2" })?.title ?? "", /Delete message 1\.2/);
+		assert.equal(approved({ status: "resolved", result: { allow: true } }), true);
+		assert.equal(approved({ status: "resolved", result: { allow: false } }), false);
+		assert.equal(approved({ status: "expired" }), false);
+	});
+
+	it("posts the message", async () => {
+		process.env.SLACK_USER_TOKEN = "xoxp-test";
+		const calls: FetchCall[] = [];
+		const restore = stubFetch({ ok: true, channel: "C123", ts: "1700.0001" }, calls);
+		try {
+			const result = await tools.get("slack_post_message")?.execute(
+				{ channel: "C123", text: "hello" },
+				api,
+				context,
+			);
+			assert.match(textOf(result as never), /message sent to C123 \(ts: 1700\.0001\)/);
+			assert.match(calls[0]?.url ?? "", /chat\.postMessage/);
+			assert.match(calls[0]?.body ?? "", /"text":"hello"/);
+		} finally {
+			restore();
+		}
+	});
+
+	it("explains a missing token", async () => {
+		delete process.env.SLACK_USER_TOKEN;
+		_resetAuthCache();
+		const result = await tools.get("slack_list_channels")?.execute({}, api, context);
+		assert.match(textOf(result as never), /SLACK_USER_TOKEN env var is not set/);
+	});
+});
