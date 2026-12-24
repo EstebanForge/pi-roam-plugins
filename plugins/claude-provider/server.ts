@@ -191,7 +191,9 @@ function serveCli(host: FacetHost): void {
 		return {
 			status: self.derive([found], ([state]) => state.status),
 			rows,
-			refreshedAt: self.derive([found], ([state]) => state.at),
+			refreshedAt: self.derive([found], ([state]) =>
+				state.at === 0 ? ({ kind: "never" } as const) : ({ kind: "refreshed", at: state.at } as const),
+			),
 			about: self.derive([found], ([state]) => ({ version: state.version, checkedAt: state.checkedAt })),
 			command: self.derive([found], ([state]) => state.command),
 			definition: async ({ model }) => {
