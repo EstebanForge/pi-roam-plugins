@@ -1,6 +1,6 @@
 {
 	"name": "@estebanforge/pi-roam-git-me",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"description": "Git and GitHub tools in Pi Roam, ported from @estebanforge/pi-git-me.",
 	"license": "MIT",
 	"repository": {

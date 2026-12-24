@@ -1,7 +1,7 @@
 {
 	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
 	"name": "estebanforge.gitme",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"title": "Git Me",
 	"description": "Git and GitHub tools that act as you: status, diff, log, commits, pull requests, reviews, issues and discussions, through git and the gh CLI.",
 	"icon": "call_split"
