@@ -1,7 +1,7 @@
 {
 	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
 	"name": "estebanforge.zendeskme",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"title": "Zendesk",
 	"description": "Zendesk Support read tools: tickets, comments, search, users, organizations, saved views and attachments, over an OAuth client (ZENDESK_SUBDOMAIN, ZENDESK_CLIENT_ID, ZENDESK_CLIENT_SECRET).",
 	"icon": "inbox"

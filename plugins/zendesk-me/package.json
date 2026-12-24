@@ -1,6 +1,6 @@
 {
 	"name": "@estebanforge/pi-roam-zendesk-me",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"description": "Zendesk Support read tools in Pi Roam, ported from @estebanforge/pi-zendesk-me.",
 	"license": "MIT",
 	"repository": {
