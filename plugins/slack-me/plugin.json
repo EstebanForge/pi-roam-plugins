@@ -1,7 +1,7 @@
 {
 	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
 	"name": "estebanforge.slackme",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"title": "Slack",
 	"description": "Slack tools that act as you: read channels, threads and DMs, search, post, edit and delete messages, using a user token (SLACK_USER_TOKEN).",
 	"icon": "forum"
