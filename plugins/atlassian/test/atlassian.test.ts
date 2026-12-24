@@ -1,0 +1,53 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { approved, questionFor, WRITE_TOOLS } from "../gate.ts";
+import { atlassianTools } from "../tools.ts";
+
+describe("atlassian tools", () => {
+	it("registers the Jira and Confluence tools", () => {
+		const names = atlassianTools().map((tool) => tool.name);
+		assert.ok(names.length >= 50, `expected 50+ tools, got ${names.length}`);
+		assert.ok(names.includes("jira_get_issue"));
+		assert.ok(names.includes("confluence_get_page"));
+		assert.ok(names.includes("story_context"));
+	});
+
+	it("asks a person about the write tools, not the read tools", () => {
+		assert.equal(questionFor("jira_get_issue", {}), undefined);
+		assert.equal(questionFor("confluence_get_page", {}), undefined);
+		assert.equal(questionFor("jira_create_issue", { fields: { summary: "x" } })?.title, "jira create issue");
+		assert.ok(WRITE_TOOLS.includes("confluence_update_page"));
+		assert.equal(approved({ status: "resolved", result: { allow: true } }), true);
+		assert.equal(approved({ status: "resolved", result: { allow: false } }), false);
+	});
+
+	it("explains missing credentials", async () => {
+		const saved = {
+			base: process.env.ATLASSIAN_BASE_URL,
+			domain: process.env.ATLASSIAN_DOMAIN,
+			email: process.env.ATLASSIAN_EMAIL,
+			token: process.env.ATLASSIAN_API_TOKEN,
+		};
+		delete process.env.ATLASSIAN_BASE_URL;
+		delete process.env.ATLASSIAN_DOMAIN;
+		delete process.env.ATLASSIAN_EMAIL;
+		delete process.env.ATLASSIAN_API_TOKEN;
+		try {
+			const tool = atlassianTools().find((t) => t.name === "jira_list_projects");
+			await assert.rejects(
+				() => tool?.execute({}, {} as never, { abortSignal: undefined } as never) ?? Promise.resolve(),
+				/ATLASSIAN_BASE_URL/,
+			);
+		} finally {
+			for (const [key, value] of Object.entries({
+				ATLASSIAN_BASE_URL: saved.base,
+				ATLASSIAN_DOMAIN: saved.domain,
+				ATLASSIAN_EMAIL: saved.email,
+				ATLASSIAN_API_TOKEN: saved.token,
+			})) {
+				if (value === undefined) delete process.env[key];
+				else process.env[key] = value;
+			}
+		}
+	});
+});
