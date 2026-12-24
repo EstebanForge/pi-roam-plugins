@@ -8,12 +8,15 @@ Plugins for [Pi Roam](https://github.com/earendil-works/pi/tree/main/apps/roam).
 | [Antigravity](plugins/antigravity-provider/README.md) | Gemini and Claude models in Pi Roam through the `agy` CLI (`agy acp`), with that command's own Google login |
 | [Asana](plugins/asana-me/README.md) | Asana Work Graph tools that act as you |
 | [Ask Peer](plugins/ask-peer/README.md) | Delegates a task to the Claude Code, Codex or Antigravity CLI |
+| [Ask User Question](plugins/ask-user-question/README.md) | A structured questionnaire the model puts to a person instead of guessing |
 | [Atlassian](plugins/atlassian-me/README.md) | Jira and Confluence tools that act as you |
 | [Claude](plugins/claude-provider/README.md) | Claude models through Claude Code's ACP adapter and your Claude Code login |
 | [Git Me](plugins/git-me/README.md) | Git and GitHub tools that act as you |
 | [Observational Memory](plugins/observational-memory/README.md) | Background observations and reflections; compaction summarizes from them |
 | [Redact Secrets](plugins/redact-secrets/README.md) | Redacts secrets, certificates, PII and connection strings from tool output before the model sees them |
+| [RTK Optimizer](plugins/rtk-optimizer/README.md) | Rewrites bash commands to their rtk equivalents and compacts noisy tool output |
 | [Slack](plugins/slack-me/README.md) | Slack tools that act as you |
+| [Todos](plugins/todos/README.md) | Session-owned task lists with open-task reinjection |
 | [Zendesk](plugins/zendesk-me/README.md) | Zendesk Support read tools |
 
 ## Install

@@ -1,0 +1,8 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "estebanforge.todos",
+	"version": "0.1.0",
+	"title": "Todos",
+	"description": "Session-owned task lists with blockedBy links, open-task reinjection into the prompt and a todo tool, ported from @thoth-agents/pi-todo.",
+	"icon": "task_alt"
+}

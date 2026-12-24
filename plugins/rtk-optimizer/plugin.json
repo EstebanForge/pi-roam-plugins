@@ -1,0 +1,8 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "estebanforge.rtkoptimizer",
+	"version": "0.1.0",
+	"title": "RTK Optimizer",
+	"description": "Rewrites bash commands to their rtk equivalents and compacts noisy tool output, ported from pi-rtk-optimizer.",
+	"icon": "compress"
+}
