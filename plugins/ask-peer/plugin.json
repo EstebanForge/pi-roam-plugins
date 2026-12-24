@@ -1,0 +1,8 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "estebanforge.askpeer",
+	"version": "0.1.0",
+	"title": "Ask Peer",
+	"description": "Delegates a self-contained task to another agent CLI: ask_claude (Claude Code), ask_codex (Codex) and ask_antigravity (Antigravity), each running its own tool loop in the workspace.",
+	"icon": "forum"
+}

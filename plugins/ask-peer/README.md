@@ -1,0 +1,48 @@
+# Ask Peer
+
+Delegates a self-contained task to another agent CLI, ported from the `@estebanforge/pi-ask-*` extensions to Pi Roam.
+
+## Tools
+
+- `ask_claude`: runs `claude -p --output-format stream-json` (Claude Code). Parameters: `prompt`, `cwd`, `model` (alias `sonnet`, `opus`, `haiku`, `fable` or full id), `mode` (`full` default, `read`, `none`), `thinking` (`default`, `low`, `medium`, `high`, `xhigh`), `sessionId` (continue a Claude session), `timeoutMinutes`, `systemPrompt`, `appendSystemPrompt`.
+- `ask_codex`: runs `codex exec --json`. Parameters: `prompt`, `cwd`, `model`, `reasoningEffort` (`low`..`ultra`), `sandbox` (`danger-full-access` default, `workspace-write`, `read-only`), `sessionId` (continue a Codex session), `timeoutMinutes`.
+- `ask_antigravity`: runs `agy ... -p` (Antigravity). Parameters: `prompt`, `cwd`, `model` (alias `flash`, `pro`, `gemini`, `sonnet`, `opus` or exact agy model name), `thinking` (`low`..`xhigh`), `conversationId` (continue a conversation), `timeoutMinutes`.
+
+Each runs the peer in the session's working folder on the machine Pi Roam's server runs on (a session on another machine is refused), with the peer's own tool loop. The result is the final answer plus a footer with the session or conversation id (for follow-ups), model, thinking, duration, cost and tokens. The peer gets a `[TIME BUDGET]` notice matching the timeout.
+
+Binaries: `claude`, `codex`, `agy` on PATH, or `CLAUDE_BIN`, `CODEX_BIN`, `AGY_BIN`. Extra arguments: `CLAUDE_EXTRA_ARGS`, `CODEX_EXTRA_ARGS`, `AGY_EXTRA_ARGS` (shell-like split).
+
+## Configuration
+
+Optional `~/.config/pi/ask.json` (`$XDG_CONFIG_HOME/pi/ask.json`) overrides the defaults:
+
+```json
+{
+  "claude": { "defaultModel": "sonnet", "defaultEffort": "default", "defaultMode": "full", "allowFullMode": true, "timeoutMinutes": 30 },
+  "codex": { "defaultModel": "default", "defaultReasoning": "medium", "defaultSandbox": "danger-full-access", "timeoutMinutes": 30 },
+  "antigravity": { "defaultModel": "gemini-helium", "defaultThinking": "medium", "timeoutMinutes": 30 }
+}
+```
+
+## Not carried from the pi extensions
+
+Background runs with wake messages and `/claude-stop`-style commands, `includeContext` conversation export, agy plan mode with its staged reviewer agent (only `accept-edits` runs), digest mode, TUI rendering and slash commands.
+
+## Install
+
+```sh
+pi-roam plugin install npm:@estebanforge/pi-roam-ask-peer
+```
+
+Or install a local checkout during development:
+
+```sh
+pi-roam plugin install ./plugins/ask-peer
+```
+
+## Development
+
+```sh
+npm run check
+npm test
+```
