@@ -134,14 +134,16 @@ function fromStoredModel(m: Static<typeof Discovered>): DiscoveredAgyModel {
 }
 
 function serveCli(host: FacetHost): void {
-	host.serve(Cli, (_params, _principal, _admitted, self) => {
-		const found = self.state(Found);
+	host.serve(Cli, (_params, self) => {
+		const found = self.document(Found);
 		const schedule = new CheckSchedule();
-		const env: Record<string, string> = { ...found.value.env };
+		// Read lazily: the document is not readable at activation; the first check or a shell variable starts it.
+		let env: Record<string, string> | undefined;
 		let checking: Promise<void> | undefined;
 		let recheckNeeded = false;
 
 		const runCheck = async (ctx: Ctx<PiRoamPrincipal>): Promise<void> => {
+			env ??= { ...found.value.env };
 			if (checking) {
 				recheckNeeded = true;
 				return checking;
@@ -191,8 +193,11 @@ function serveCli(host: FacetHost): void {
 			return checking;
 		};
 
-		const rows = self.derive([found], ([state]): ModelInfo[] =>
-			state.models.map((raw) => modelInfo(modelFromDiscovery(fromStoredModel(raw)))),
+		const rows = modelRows(
+			self,
+			self.derive([found], ([state]): ModelInfo[] =>
+				state.models.map((raw) => modelInfo(modelFromDiscovery(fromStoredModel(raw)))),
+			),
 		);
 
 		self.contribute(ShellVariableFollowers, [
@@ -200,6 +205,7 @@ function serveCli(host: FacetHost): void {
 				follower: antigravityPlugin.id("variables"),
 				names: constant(VARIABLES),
 				changed: async (name, value, ctx) => {
+					env ??= { ...found.value.env };
 					if (value === undefined) delete env[name];
 					else env[name] = value;
 					await runCheck(ctx);
@@ -217,7 +223,7 @@ function serveCli(host: FacetHost): void {
 
 		return {
 			status: self.derive([found], ([state]) => state.status),
-			rows: self.derive([rows], ([list]) => modelRows(list)),
+			rows,
 			refreshedAt: self.derive([found], ([state]) => state.at),
 			env: self.derive([found], ([state]) => state.env),
 			about: self.derive([found], ([state]) => ({ version: state.version, checkedAt: state.checkedAt })),

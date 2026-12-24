@@ -1,0 +1,466 @@
+// The bridged stream: a Pi Roam model provider over `agy acp` with tool use. Pi Roam's current tools are exposed to
+// agy through the loopback MCP server (`bridge.ts`). When agy calls one, the stream ends with a `toolCall` block and
+// `stopReason: "toolUse"`; Pi Roam runs the tool and calls the provider again with the `toolResult`, which answers the
+// parked MCP call and lets agy continue. State is kept per `options.sessionId` (stable per conversation).
+
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import {
+	type Api,
+	type AssistantMessage,
+	type AssistantMessageEventStream,
+	type Model,
+	type SimpleStreamOptions,
+	type Tool,
+	type ToolCall,
+	type ToolResultMessage,
+	type TranscriptContext,
+	calculateCost,
+	createAssistantMessageEventStream,
+	getCurrentTools,
+	registerSessionResourceCleanup,
+} from "@earendil-works/pi-roam/v1/worker";
+import {
+	type AgySession,
+	type McpContent,
+	type McpToolResult,
+	dropAllSessions,
+	dropSession,
+	ensureMcpServer,
+	getSession,
+	mcpServerEntry,
+	newSessionRecord,
+	rejectCall,
+	resolveCall,
+} from "./bridge.ts";
+import { AcpClient, type AcpConfigOption, type AcpPromptResult } from "./client.ts";
+import { resolveAgyBinaryWithReason } from "./cli.ts";
+import { type DiscoveredAgyModel, toAgyEffort } from "./models.ts";
+import { buildPromptText, emptyUsage, lastUserText, mapStopReason, supportsConfigOption } from "./prompt-text.ts";
+import { redactText } from "./redact.ts";
+import { synthesizeUsage } from "./usage-estimate.ts";
+
+export interface BridgedStreamOptions extends SimpleStreamOptions {
+	discovered?: DiscoveredAgyModel;
+	env?: Record<string, string>;
+	cwd?: string;
+}
+
+/** How long a parked session waits for Pi Roam's tool result before agy is closed. */
+const PARK_TTL_MS = 10 * 60 * 1000;
+
+/** How long parallel MCP tools/call requests are collected into one toolUse turn. */
+const PARALLEL_WINDOW_MS = 50;
+
+/** Told to agy when tools are bridged: use the MCP tools, not its native ones. */
+const TOOLS_NOTE =
+	"\n\nTools: use only the MCP tools listed by the pi_roam server (your native file and shell tools are disabled; calls to them are refused). Call the tools you need, wait for their results, then continue.";
+
+registerSessionResourceCleanup((sessionId) => {
+	if (sessionId === undefined) {
+		dropAllSessions();
+		return;
+	}
+	void closeSession(sessionId);
+});
+
+/** Closes the agy session of `sessionId` and forgets it. */
+async function closeSession(sessionId: string): Promise<void> {
+	const session = getSession(sessionId);
+	if (session === undefined) return;
+	dropSession(session);
+	try {
+		await session.client.cancel(session.acpSessionId);
+	} catch {
+		// The session may already be gone.
+	}
+	await session.client.close().catch(() => {});
+	if (session.tempCwd !== undefined) {
+		try {
+			fs.rmSync(session.tempCwd, { recursive: true, force: true });
+		} catch {
+			// Best-effort temp directory cleanup.
+		}
+	}
+}
+
+/** Only agy's MCP bridge tool (`call_mcp_tool`) is allowed; every native tool is refused. */
+function permissionOutcome(params: unknown): { outcome: { outcome: "selected"; optionId: string } | { outcome: "cancelled" } } {
+	const p = params as { toolCall?: { name?: unknown }; options?: Array<{ optionId?: unknown; kind?: unknown }> } | null;
+	const name = typeof p?.toolCall?.name === "string" ? p.toolCall.name : "";
+	const options = Array.isArray(p?.options) ? p.options : [];
+	const allow = options.find(
+		(option) => typeof option?.kind === "string" && option.kind.startsWith("allow") && typeof option.optionId === "string",
+	);
+	if (name === "call_mcp_tool" && allow !== undefined) {
+		return { outcome: { outcome: "selected", optionId: allow.optionId as string } };
+	}
+	return { outcome: { outcome: "cancelled" } };
+}
+
+async function openSession(
+	sessionId: string,
+	model: Model<Api>,
+	options: BridgedStreamOptions,
+	tools: readonly Tool[],
+): Promise<AgySession> {
+	const env = options.env ?? {};
+	const resolved = resolveAgyBinaryWithReason(env);
+	if (!resolved.command) throw new Error(resolved.error ?? "Antigravity CLI (agy) was not found on PATH.");
+	const port = await ensureMcpServer();
+	const tempCwd = fs.mkdtempSync(path.join(os.tmpdir(), "agy-roam-"));
+	const cwd = options.cwd ?? tempCwd;
+	let created: AgySession | undefined;
+	const client = new AcpClient({
+		binary: resolved.command,
+		cwd,
+		env,
+		mcpServers: () => (created === undefined ? [] : [mcpServerEntry(created, port)]),
+		onUpdate: (_sid, update) => created?.onUpdate?.(update),
+		onPermission: async (params) => permissionOutcome(params),
+	});
+	await client.initialize();
+	// Registered before session/new: agy may list the tools as soon as the session opens.
+	const session = newSessionRecord(sessionId, client, tempCwd);
+	session.tools = [...tools];
+	created = session;
+	const newSession = await client.newSession(cwd);
+	session.acpSessionId = newSession.sessionId;
+	await applyModelOptions(client, newSession.sessionId, newSession.configOptions, model, options);
+	return session;
+}
+
+async function applyModelOptions(
+	client: AcpClient,
+	acpSessionId: string,
+	configOptions: AcpConfigOption[],
+	model: Model<Api>,
+	options: BridgedStreamOptions,
+): Promise<void> {
+	if (supportsConfigOption(configOptions, "model", model.id)) {
+		await client.setConfigOption(acpSessionId, "model", model.id);
+	}
+	const effort = toAgyEffort(options.reasoning, options.discovered?.efforts ?? [], options.discovered?.defaultEffort);
+	if (effort && supportsConfigOption(configOptions, "thought_level", effort)) {
+		await client.setConfigOption(acpSessionId, "thought_level", effort);
+	}
+}
+
+function mcpResultOf(msg: ToolResultMessage): McpToolResult {
+	const content: McpContent[] = [];
+	for (const item of msg.content) {
+		if (item.type === "text") content.push({ type: "text", text: item.text });
+		else if (item.type === "image") content.push({ type: "image", data: item.data, mimeType: item.mimeType });
+	}
+	return msg.isError ? { content, isError: true } : { content };
+}
+
+/** Arms the parked-session TTL: a session Pi Roam never continues is closed after PARK_TTL_MS. */
+function armTtl(session: AgySession): void {
+	if (session.ttl !== undefined) clearTimeout(session.ttl);
+	session.ttl = setTimeout(() => {
+		void closeSession(session.sessionId);
+	}, PARK_TTL_MS);
+	session.ttl.unref?.();
+}
+
+export function streamAntigravityBridged(
+	model: Model<Api>,
+	context: TranscriptContext,
+	options: BridgedStreamOptions,
+): AssistantMessageEventStream {
+	const stream = createAssistantMessageEventStream();
+	const sessionId = options.sessionId;
+	if (sessionId === undefined) {
+		queueMicrotask(() => {
+			stream.end();
+		});
+		return stream;
+	}
+
+	void (async () => {
+		const output: AssistantMessage = {
+			role: "assistant",
+			content: [],
+			api: model.api,
+			provider: model.provider,
+			model: model.id,
+			usage: emptyUsage(),
+			stopReason: "stop",
+			timestamp: Date.now(),
+		};
+		let started = false;
+		let activeKind: "thinking" | "text" | undefined;
+		let activeIndex: number | undefined;
+		let textBuf = "";
+		let thoughtBuf = "";
+
+		const ensureStart = () => {
+			if (started) return;
+			started = true;
+			stream.push({ type: "start", partial: output });
+		};
+		const closeActiveBlock = () => {
+			if (activeIndex === undefined || !activeKind) return;
+			const block = output.content[activeIndex];
+			if (activeKind === "thinking" && block?.type === "thinking") {
+				stream.push({ type: "thinking_end", contentIndex: activeIndex, content: block.thinking, partial: output });
+			} else if (activeKind === "text" && block?.type === "text") {
+				stream.push({ type: "text_end", contentIndex: activeIndex, content: block.text, partial: output });
+			}
+			activeIndex = undefined;
+			activeKind = undefined;
+		};
+		const appendDelta = (kind: "thinking" | "text", delta: string) => {
+			if (!delta) return;
+			ensureStart();
+			if (activeKind !== kind) {
+				closeActiveBlock();
+				activeKind = kind;
+				activeIndex = output.content.length;
+				if (kind === "thinking") {
+					output.content.push({ type: "thinking", thinking: "" });
+					stream.push({ type: "thinking_start", contentIndex: activeIndex, partial: output });
+				} else {
+					output.content.push({ type: "text", text: "" });
+					stream.push({ type: "text_start", contentIndex: activeIndex, partial: output });
+				}
+			}
+			const block = activeIndex !== undefined ? output.content[activeIndex] : undefined;
+			if (kind === "thinking" && block?.type === "thinking") {
+				thoughtBuf += delta;
+				block.thinking += delta;
+				stream.push({ type: "thinking_delta", contentIndex: activeIndex!, delta, partial: output });
+			} else if (kind === "text" && block?.type === "text") {
+				textBuf += delta;
+				block.text += delta;
+				stream.push({ type: "text_delta", contentIndex: activeIndex!, delta, partial: output });
+			}
+		};
+		const finishError = (message: string) => {
+			closeActiveBlock();
+			output.stopReason = "error";
+			output.errorMessage = message;
+			stream.push({ type: "error", reason: "error", error: output });
+			stream.end(output);
+		};
+		const finishAborted = () => {
+			closeActiveBlock();
+			output.stopReason = "aborted";
+			stream.push({ type: "error", reason: "aborted", error: output });
+			stream.end(output);
+		};
+		const onAbort = () => {
+			const session = getSession(sessionId);
+			if (session !== undefined) session.client.cancel(session.acpSessionId);
+		};
+		options.signal?.addEventListener("abort", onAbort, { once: true });
+
+		// Text is held briefly so the transient agy startup error (its model catalog not loaded yet: IPv6 fetch
+		// failure) can be detected, dropped, and retried on a fresh session instead of reaching Pi Roam as an answer.
+		let pendingText = "";
+		let transient = false;
+		const noteTransient = (text: string) => {
+			if (text.includes("plan model not specified") || text.includes("failed to construct executor")) transient = true;
+		};
+		const flushText = () => {
+			if (pendingText === "") return;
+			const text = pendingText;
+			pendingText = "";
+			noteTransient(text);
+			if (!transient) appendDelta("text", text);
+		};
+
+		try {
+			if (options.signal?.aborted) {
+				finishAborted();
+				return;
+			}
+			const tools = getCurrentTools(context.messages);
+			const toolResults = context.messages.filter((msg): msg is ToolResultMessage => msg.role === "toolResult");
+
+			for (let attempt = 1; ; attempt++) {
+				let session = getSession(sessionId);
+				if (session?.ttl !== undefined) {
+					clearTimeout(session.ttl);
+					session.ttl = undefined;
+				}
+
+				// Answer the parked MCP calls with the tool results of this context.
+				if (session !== undefined && session.pending.size > 0) {
+					const byId = new Map(toolResults.map((msg) => [msg.toolCallId, msg]));
+					let matched = 0;
+					for (const toolCallId of [...session.pending.keys()]) {
+						const result = byId.get(toolCallId);
+						if (result !== undefined) {
+							resolveCall(session, toolCallId, mcpResultOf(result));
+							matched++;
+						}
+					}
+					if (matched === 0) {
+						// No result for any parked call: the park was lost. Start a fresh agy session.
+						await closeSession(sessionId);
+						session = undefined;
+					} else {
+						for (const toolCallId of [...session.pending.keys()]) {
+							rejectCall(session, toolCallId, "No tool result arrived for this call.");
+						}
+					}
+				}
+
+				if (session === undefined) session = await openSession(sessionId, model, options, tools);
+				session.tools = tools;
+
+				// A parked turn resumes agy; a new user turn sends the new message (or the full transcript on a fresh session).
+				if (session.turn !== undefined && session.turn.done) session.turn = undefined;
+				if (session.turn === undefined) {
+					const fresh = !session.started;
+					const base = fresh ? buildPromptText(context) : (lastUserText(context) ?? buildPromptText(context));
+					const text = tools.length > 0 ? `${base}${TOOLS_NOTE}` : base;
+					session.started = true;
+					const turn: { promise: Promise<AcpPromptResult>; done: boolean } = {
+						promise: session.client.prompt(session.acpSessionId, [{ type: "text", text }]),
+						done: false,
+					};
+					session.turn = turn;
+					void turn.promise.then(
+						() => {
+							turn.done = true;
+						},
+						() => {
+							turn.done = true;
+						},
+					);
+				}
+
+				const turn = session.turn;
+				let settled = false;
+				let releaseRun: (() => void) | undefined;
+				const runDone = new Promise<void>((resolve) => {
+					releaseRun = resolve;
+				});
+				const release = () => {
+					if (settled) return;
+					settled = true;
+					releaseRun?.();
+				};
+				session.onUpdate = (update) => {
+					if (update.kind === "text") {
+						pendingText += update.delta;
+						noteTransient(pendingText);
+						if (!transient && pendingText.length >= 120) flushText();
+					} else if (update.kind === "thought") appendDelta("thinking", update.delta);
+				};
+				session.onToolCall = () => {
+					// Collect parallel tools/call requests that arrive together, then park.
+					setTimeout(release, PARALLEL_WINDOW_MS);
+				};
+				session.onTurnEnd = release;
+				turn.promise.then(release, release);
+				await runDone;
+				session.onUpdate = undefined;
+				session.onToolCall = undefined;
+				session.onTurnEnd = undefined;
+				flushText();
+
+				if (options.signal?.aborted) {
+					finishAborted();
+					return;
+				}
+
+				if (session.pending.size > 0) {
+					// Park: the toolCall blocks go to Pi Roam, which runs the tools and calls us again with their results.
+					ensureStart();
+					closeActiveBlock();
+					for (const call of [...session.pending.values()]) {
+						const index = output.content.length;
+						const toolCall: ToolCall = {
+							type: "toolCall",
+							id: call.toolCallId,
+							name: call.name,
+							arguments: call.args as ToolCall["arguments"],
+						};
+						output.content.push(toolCall);
+						stream.push({ type: "toolcall_start", contentIndex: index, partial: output });
+						stream.push({
+							type: "toolcall_delta",
+							contentIndex: index,
+							delta: JSON.stringify(call.args),
+							partial: output,
+						});
+						stream.push({ type: "toolcall_end", contentIndex: index, toolCall, partial: output });
+					}
+					const est = synthesizeUsage("", textBuf, thoughtBuf);
+					output.usage.output = est.outputTokens;
+					output.usage.reasoning = est.reasoningTokens;
+					output.usage.totalTokens = est.totalTokens;
+					calculateCost(model, output.usage);
+					output.stopReason = "toolUse";
+					stream.push({ type: "done", reason: "toolUse", message: output });
+					stream.end(output);
+					armTtl(session);
+					return;
+				}
+
+				let result: AcpPromptResult;
+				try {
+					result = await turn.promise;
+				} catch (error) {
+					const message = error instanceof Error ? error.message : String(error);
+					finishError(redactText(message));
+					return;
+				}
+				if (transient && attempt < 3) {
+					// agy could not load its model catalog (network hiccup): retry on a fresh session after a pause.
+					session.turn = undefined;
+					await closeSession(sessionId);
+					await new Promise((resolve) => setTimeout(resolve, 2000));
+					activeKind = undefined;
+					activeIndex = undefined;
+					textBuf = "";
+					thoughtBuf = "";
+					pendingText = "";
+					transient = false;
+					continue;
+				}
+				session.turn = undefined;
+				ensureStart();
+				closeActiveBlock();
+				if (result.usage) {
+					output.usage.input = result.usage.inputTokens ?? 0;
+					output.usage.output = result.usage.outputTokens ?? 0;
+					output.usage.cacheRead = result.usage.cacheReadTokens ?? 0;
+					output.usage.cacheWrite = result.usage.cacheWriteTokens ?? 0;
+					if (result.usage.reasoningTokens !== undefined) output.usage.reasoning = result.usage.reasoningTokens;
+					output.usage.totalTokens =
+						result.usage.totalTokens ??
+						output.usage.input + output.usage.output + output.usage.cacheRead + output.usage.cacheWrite;
+				} else {
+					const est = synthesizeUsage("", textBuf, thoughtBuf);
+					output.usage.output = est.outputTokens;
+					output.usage.reasoning = est.reasoningTokens;
+					output.usage.totalTokens = est.totalTokens;
+				}
+				calculateCost(model, output.usage);
+				const mapped = mapStopReason(result.stopReason);
+				output.stopReason = mapped.stopReason;
+				if (mapped.errorMessage) output.errorMessage = mapped.errorMessage;
+				if (mapped.stopReason === "aborted" || mapped.stopReason === "error") {
+					stream.push({ type: "error", reason: mapped.stopReason, error: output });
+				} else {
+					stream.push({ type: "done", reason: mapped.stopReason, message: output });
+				}
+				stream.end(output);
+				return;
+			}
+		} catch (error) {
+			const message = error instanceof Error ? error.message : String(error);
+			finishError(redactText(message));
+		} finally {
+			options.signal?.removeEventListener("abort", onAbort);
+		}
+	})();
+
+	return stream;
+}
