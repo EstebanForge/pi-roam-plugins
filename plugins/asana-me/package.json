@@ -1,6 +1,6 @@
 {
 	"name": "@estebanforge/pi-roam-asana-me",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"description": "Asana Work Graph tools in Pi Roam, ported from @estebanforge/pi-asana-me.",
 	"license": "MIT",
 	"repository": {
