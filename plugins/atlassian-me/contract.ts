@@ -1,21 +1,30 @@
 // The Atlassian approval request: a person in the session answers a write tool's call on its card (or in the Inbox)
 // before the call runs. Raised by the gate from the call it parks (`notice: false`: its settlement wakes the call).
 
-import { admin, bool, editor, method, obj, opt, participant, str, viewer } from "@earendil-works/pi-roam/v1";
+import { admin, bool, editor, method, obj, opt, participant, str, viewer, type Static } from "@earendil-works/pi-roam/v1";
 import { messages } from "./messages.ts";
 import { atlassianPlugin } from "./plugin.ts";
 
+const ApprovalInput = obj({
+	tool: str({ max: 100 }),
+	title: str({ max: 400 }),
+	summary: str({ max: 20_000 }),
+	draft: opt(str({ max: 20_000 })),
+	draftLabel: opt(str({ max: 100 })),
+	field: opt(str({ max: 100 })),
+	});
+
+const ApprovalAnswer = obj({ allow: bool(), text: opt(str({ max: 20_000 })) });
+
 export const AtlassianApproval = atlassianPlugin.request("approval", {
-	version: 1,
-	input: obj({
-		tool: str({ max: 100 }),
-		title: str({ max: 400 }),
-		summary: str({ max: 20_000 }),
-		draft: opt(str({ max: 20_000 })),
-		draftLabel: opt(str({ max: 100 })),
-		field: opt(str({ max: 100 })),
-	}),
-	answer: obj({ allow: bool(), text: opt(str({ max: 20_000 })) }),
+	version: 2,
+	input: ApprovalInput,
+	answer: ApprovalAnswer,
+	// Version 1 was { tool, title, summary } answered with { allow }: both carry over as they are.
+	migrate: {
+	input: (old) => old as Static<typeof ApprovalInput>,
+	answer: (old) => old as Static<typeof ApprovalAnswer>,
+	},
 	answeredBy: { atLeast: participant },
 	raisedBy: "agents",
 	workerRaise: true,
@@ -55,11 +64,11 @@ export const AtlassianToolsKind = atlassianPlugin.thing("tools", {
 	state: TOOL_SWITCHES,
 	methods: {
 		/** Sets the switches given; the others stay. */
-		set: method(SomeToolSwitches),
+	set: method(SomeToolSwitches),
 	},
 	ticks: {
-		read: { label: messages.message("tickRead"), gives: ["jira", "jiraSoftware", "confluence"], atLeast: viewer },
-		edit: { label: messages.message("tickEdit"), gives: ["read", "set"], atLeast: { people: editor, agents: admin } },
+	read: { label: messages.message("tickRead"), gives: ["jira", "jiraSoftware", "confluence"], atLeast: viewer },
+	edit: { label: messages.message("tickEdit"), gives: ["read", "set"], atLeast: { people: editor, agents: admin } },
 	},
 	input: SomeToolSwitches,
 	seed: { name: "Atlassian tools", input: {} },
