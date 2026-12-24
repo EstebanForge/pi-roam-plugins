@@ -1,6 +1,6 @@
 {
 	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
-	"name": "estebanforge.atlassian",
+	"name": "estebanforge.atlassianme",
 	"version": "0.1.0",
 	"title": "Atlassian",
 	"description": "Jira and Confluence tools: issues, sprints, boards, versions, comments, links, pages and spaces, over basic auth (ATLASSIAN_BASE_URL, ATLASSIAN_EMAIL, ATLASSIAN_API_TOKEN).",

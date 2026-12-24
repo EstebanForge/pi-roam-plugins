@@ -1,6 +1,6 @@
 {
 	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
-	"name": "estebanforge.antigravity",
+	"name": "estebanforge.antigravityprovider",
 	"version": "0.1.1",
 	"title": "Antigravity",
 	"description": "A model provider that sends requests through the agy command (agy acp) installed on the Pi's machine, with that command's own Google login.",

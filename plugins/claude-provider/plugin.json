@@ -1,6 +1,6 @@
 {
 	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
-	"name": "estebanforge.claude",
+	"name": "estebanforge.claudeprovider",
 	"version": "0.1.0",
 	"title": "Claude",
 	"description": "Claude models in Pi Roam through Claude Code's ACP adapter (claude-agent-acp), using your Claude Code login.",

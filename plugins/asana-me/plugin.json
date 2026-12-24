@@ -1,6 +1,6 @@
 {
 	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
-	"name": "estebanforge.asana",
+	"name": "estebanforge.asaname",
 	"version": "0.1.0",
 	"title": "Asana",
 	"description": "Asana Work Graph tools that act as you: search, tasks, projects, comments, custom fields and attachments, over a personal access token (ASANA_ACCESS_TOKEN).",

@@ -1,4 +1,4 @@
-// The Claude plugin on the server: the model provider kind (`estebanforge.claude.models`), whose models and status
+// The Claude plugin on the server: the model provider kind (`estebanforge.claudeprovider.models`), whose models and status
 // come from a check of the Claude Code ACP adapter (`claude-agent-acp`).
 
 import {

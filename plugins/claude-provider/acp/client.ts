@@ -193,7 +193,7 @@ export class AcpClient {
 					fs: { readTextFile: false, writeTextFile: false },
 					terminal: false,
 				},
-				clientInfo: { name: "estebanforge.antigravity", version: "0.1.0" },
+				clientInfo: { name: "estebanforge.claudeprovider", version: "0.1.0" },
 			},
 			INIT_TIMEOUT_MS,
 		);
