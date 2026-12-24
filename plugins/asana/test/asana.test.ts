@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
 import { _resetAuthCache } from "../lib/auth.ts";
-import { approved, questionFor } from "../gate.ts";
+import { applyEdit, approved, decisionOf, questionFor } from "../gate.ts";
 import { asanaTools } from "../tools.ts";
 
 const tools = new Map(asanaTools().map((tool) => [tool.name, tool]));
@@ -30,6 +30,9 @@ describe("asana tools", () => {
 	it("asks a person about the write tools, not the read tools", () => {
 		assert.equal(questionFor("asana_get_me", {}), undefined);
 		assert.equal(questionFor("asana_add_comment", { task_gid: "1", text: "hi" })?.title, "Comment on task 1");
+		assert.equal(questionFor("asana_add_comment", { task_gid: "1", text: "hi" })?.draft, "hi");
+		assert.deepEqual(applyEdit({ task_gid: "1", text: "hi" }, "edited"), { task_gid: "1", text: "edited" });
+		assert.equal(decisionOf({ status: "resolved", result: { allow: true, text: "edited" } }).text, "edited");
 		assert.equal(questionFor("asana_create_tasks", { tasks: [{}, {}] })?.title, "Create 2 tasks");
 		assert.equal(approved({ status: "resolved", result: { allow: true } }), true);
 		assert.equal(approved({ status: "resolved", result: { allow: false } }), false);

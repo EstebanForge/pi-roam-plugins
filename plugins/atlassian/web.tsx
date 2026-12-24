@@ -1,11 +1,12 @@
 import { defineFacet, Translations } from "@earendil-works/pi-roam/v1";
 import { DescriptionIcon, requestForm, thingPage } from "@earendil-works/pi-roam/v1/web";
+import { ApprovalForm } from "./approval-form.tsx";
 import { AtlassianApproval, AtlassianToolsKind } from "./contract.ts";
 import { messages } from "./messages.ts";
 import { TOOLS_READ, ToolsMake, ToolsSettings } from "./tools-form.tsx";
 
 export default defineFacet((_host, self) => {
-	requestForm(self, AtlassianApproval);
+	requestForm(self, AtlassianApproval, ApprovalForm, { keepDraft: true });
 	thingPage(self, AtlassianToolsKind, {
 		title: messages.message("toolsTitle"),
 		icon: DescriptionIcon,

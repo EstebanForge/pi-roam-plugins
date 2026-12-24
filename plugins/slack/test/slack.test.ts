@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
 import { _resetAuthCache } from "../lib/auth.ts";
-import { approved, questionFor } from "../gate.ts";
+import { applyEdit, approved, decisionOf, questionFor } from "../gate.ts";
 import { slackTools } from "../tools.ts";
 
 const tools = new Map(slackTools().map((tool) => [tool.name, tool]));
@@ -58,7 +58,9 @@ describe("slack tools", () => {
 		assert.equal(questionFor("slack_list_channels", {}), undefined);
 		const ask = questionFor("slack_post_message", { channel: "C123", text: "hello" });
 		assert.match(ask?.title ?? "", /Send message to C123/);
-		assert.match(ask?.summary ?? "", /hello/);
+		assert.match(ask?.draft ?? "", /hello/);
+		assert.deepEqual(applyEdit({ channel: "C123", text: "hello" }, "hello, edited"), { channel: "C123", text: "hello, edited" });
+		assert.equal(decisionOf({ status: "resolved", result: { allow: true, text: "edited" } }).text, "edited");
 		assert.match(questionFor("slack_delete_message", { channel: "C123", ts: "1.2" })?.title ?? "", /Delete message 1\.2/);
 		assert.equal(approved({ status: "resolved", result: { allow: true } }), true);
 		assert.equal(approved({ status: "resolved", result: { allow: false } }), false);

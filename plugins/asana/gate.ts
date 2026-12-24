@@ -1,9 +1,10 @@
 // The gate on the Asana write tools, on Pi Roam's native approval request: a write tool's call raises a request from
 // the call (its card shows under the call) and parks until a person answers; the answer wakes the call, which runs or
 // is refused. A call whose arguments changed since it was asked about is refused: an approval is for what the person
-// read. The hook reruns on every wake, so the request id and the arguments asked about are memoized in the call's task.
+// read. A comment's text, edited in the card, is written into the call's arguments on approval. The hook reruns on
+// every wake, so the request id and the arguments asked about are memoized in the call's task.
 
-import type { RequestId } from "@earendil-works/pi-roam/v1";
+import type { JsonObject, RequestId } from "@earendil-works/pi-roam/v1";
 import {
 	hook,
 	RequestSettled,
@@ -31,11 +32,18 @@ export const WRITE_TOOLS: readonly string[] = [
 	"asana_batch_set_custom_fields",
 ];
 
-/** What a person is asked about `name` with `args`: its title and preview; `undefined`: not a gated write tool. */
-export function questionFor(
-	name: string,
-	args: Record<string, unknown>,
-): { tool: string; title: string; summary: string } | undefined {
+/** What a person is asked about `name` with `args`: its title, the details and the editable comment text. */
+export type ApprovalQuestion = {
+	readonly tool: string;
+	readonly title: string;
+	readonly summary: string;
+	readonly draft?: string;
+	readonly draftLabel?: string;
+	readonly field?: "text";
+};
+
+/** What a person is asked about `name` with `args`; `undefined`: not a gated write tool. */
+export function questionFor(name: string, args: Record<string, unknown>): ApprovalQuestion | undefined {
 	if (!WRITE_TOOLS.includes(name)) return undefined;
 	const tasks = Array.isArray(args.tasks) ? args.tasks : [];
 	const title = (() => {
@@ -54,8 +62,29 @@ export function questionFor(
 				return `Set custom fields on ${tasks.length} task${tasks.length === 1 ? "" : "s"}`;
 		}
 	})();
-	const summary = typeof args.text === "string" ? args.text : JSON.stringify(args, null, 2);
+	if (name === "asana_add_comment" || name === "asana_update_comment") {
+		const text = typeof args.text === "string" ? args.text : "";
+		const details = [
+			name === "asana_add_comment" ? `task: ${String(args.task_gid ?? "")}` : `comment: ${String(args.story_gid ?? "")}`,
+			args.html === true ? "HTML formatting" : undefined,
+			Array.isArray(args.images) && args.images.length > 0 ? `images: ${args.images.length}` : undefined,
+		].filter((line): line is string => line !== undefined);
+		return {
+			tool: name,
+			title,
+			summary: details.join("\n"),
+			draft: text,
+			draftLabel: "Comment",
+			field: "text",
+		};
+	}
+	const summary = JSON.stringify(args, null, 2);
 	return { tool: name, title, summary: summary.slice(0, 20_000) };
+}
+
+/** `args` with the person's edited comment text written into `text`. */
+export function applyEdit(args: Record<string, unknown>, text: string): Record<string, unknown> {
+	return { ...args, text };
 }
 
 /** The gate on the Asana write tools. */
@@ -69,7 +98,14 @@ export function approvalGate() {
 			if (asked !== undefined && asked.args !== args)
 				return { block: "The request changed after a person was asked about it." };
 			const settled = asked === undefined ? undefined : await api.readSignal(RequestSettled, asked.request, context);
-			if (settled?.kind === "value") return approved(settled.value) ? undefined : { block: refusal(settled.value) };
+			if (settled?.kind === "value") {
+				const decision = decisionOf(settled.value);
+				if (!decision.allow) return { block: refusal(settled.value) };
+				if (question.draft !== undefined && decision.text !== undefined && decision.text !== question.draft) {
+					return { arguments: applyEdit(call.arguments, decision.text) as JsonObject };
+				}
+				return undefined;
+			}
 			const gated = { conversationId: api.conversationId, callId: call.id, taskId: api.taskId };
 			let receipt: Awaited<ReturnType<typeof raiseAsAgents>>;
 			try {
@@ -90,9 +126,22 @@ export function approvalGate() {
 	});
 }
 
+/** The person's decision: allow, and the edited text when they changed it. */
+export function decisionOf({ status, result }: Pick<RequestSettledValue, "status" | "result">): {
+	readonly allow: boolean;
+	readonly text?: string;
+} {
+	if (status !== "resolved" || typeof result !== "object" || result === null) return { allow: false };
+	const record = result as { allow?: unknown; text?: unknown };
+	return {
+		allow: record.allow === true,
+		...(typeof record.text === "string" ? { text: record.text } : {}),
+	};
+}
+
 /** Whether a settlement says run it: resolved with a yes. */
-export function approved({ status, result }: Pick<RequestSettledValue, "status" | "result">): boolean {
-	return status === "resolved" && typeof result === "object" && result !== null && "allow" in result && result.allow === true;
+export function approved(settlement: Pick<RequestSettledValue, "status" | "result">): boolean {
+	return decisionOf(settlement).allow;
 }
 
 /** What the agent is told when its call won't run. */
