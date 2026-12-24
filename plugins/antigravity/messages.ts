@@ -1,8 +1,9 @@
-import { defineMessages, formatTime, type TimeFormat } from "@earendil-works/pi-roam/v1";
+import { formatTime } from "@earendil-works/pi-roam/v1";
+import { antigravityPlugin } from "./plugin.ts";
 
-const MOMENT: TimeFormat = { dateStyle: "medium", timeStyle: "short" };
+const MOMENT: Intl.DateTimeFormatOptions = { dateStyle: "medium", timeStyle: "short" };
 
-export const messages = defineMessages("estebanforge.antigravity", {
+export const messages = antigravityPlugin.messages({
 	en: {
 		kindTitle: "Antigravity",
 		tickInspect: "See where the agy command is",

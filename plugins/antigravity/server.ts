@@ -13,12 +13,14 @@ import {
 	map,
 	method,
 	NO_TIME,
+	nul,
 	obj,
 	type PiRoamPrincipal,
 	PluginError,
 	reportError,
 	type Static,
 	str,
+	unknown,
 } from "@earendil-works/pi-roam/v1";
 import {
 	DEFAULT_PROMPT_CACHE,
@@ -86,10 +88,10 @@ const Found = antigravityPlugin.document("found", {
 	checkpointWhen: () => true,
 });
 
-const PromptCacheValue = antigravityPlugin.value("prompt-cache", {
+const PromptCacheValue = antigravityPlugin.thingValue(AntigravityModels, "prompt-cache", {
 	version: 1,
 	schema: PromptCache,
-	initial: () => DEFAULT_PROMPT_CACHE,
+	empty: DEFAULT_PROMPT_CACHE,
 });
 
 const Cli = antigravityPlugin.local("cli", {
@@ -102,8 +104,8 @@ const Cli = antigravityPlugin.local("cli", {
 		env: map(str()),
 		about: About,
 		command: str(),
-		definition: method(obj({ model: ModelId }), obj({ value: str() }).nullable()),
-		check: method(obj({}), obj({}).nullable()),
+		definition: method(obj({ model: ModelId }), unknown()),
+		check: method(obj({}), nul()),
 	},
 });
 
