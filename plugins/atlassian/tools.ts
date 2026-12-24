@@ -24,6 +24,40 @@ function collect(): readonly ToolDefinition[] {
 
 const TOOLS = collect();
 
+/** The tool groups: each switch in the Atlassian tools thing turns one group on or off. */
+export type ToolGroup = "jira" | "jiraSoftware" | "confluence";
+
+/** Jira Software's tools (boards, sprints, backlog, epics, ranking): the jira_ tools of the software client. */
+const JIRA_SOFTWARE_TOOLS = new Set([
+	"jira_get_agile_boards",
+	"jira_create_board",
+	"jira_update_board",
+	"jira_delete_board",
+	"jira_get_board_issues",
+	"jira_get_sprints_from_board",
+	"jira_get_sprint_issues",
+	"jira_link_to_epic",
+	"jira_create_sprint",
+	"jira_update_sprint",
+	"jira_delete_sprint",
+	"jira_move_issues_to_sprint",
+	"jira_get_backlog_issues",
+	"jira_rank_backlog_issues",
+	"jira_get_epic_issues",
+]);
+
+/** The group a tool belongs to: Confluence's tools, Jira Software's, and everything else is Jira. */
+export function groupOf(name: string): ToolGroup {
+	if (name.startsWith("confluence_")) return "confluence";
+	if (JIRA_SOFTWARE_TOOLS.has(name)) return "jiraSoftware";
+	return "jira";
+}
+
+/** The tools the switches turn on, in their order. */
+export function enabledTools(switches: { readonly jira: boolean; readonly jiraSoftware: boolean; readonly confluence: boolean }) {
+	return TOOLS.filter((tool) => switches[groupOf(tool.name)]);
+}
+
 /** What the agent is told before the tools' descriptions. */
 export const GUIDANCE = [
 	"Atlassian tools act as you on Jira and Confluence, over ATLASSIAN_BASE_URL, ATLASSIAN_EMAIL and ATLASSIAN_API_TOKEN.",
@@ -33,21 +67,24 @@ export const GUIDANCE = [
 	"Figma context is not part of this port: Figma links are listed as inaccessible.",
 ].join(" ");
 
+/** One collected Atlassian tool as a Pi Roam direct tool. */
+export function toTool(def: ToolDefinition) {
+	return defineTool({
+		name: def.name,
+		direct: true,
+		description: def.description,
+		parameters: def.parameters as Record<string, unknown>,
+		execute: async (args, _api, context) => {
+			const result = await def.execute("", args, context.abortSignal);
+			return {
+				output: result.content,
+				...(result.details === undefined ? {} : { details: result.details as never }),
+			};
+		},
+	});
+}
+
 /** The Atlassian tools as Pi Roam tools: the model calls them directly. */
 export function atlassianTools() {
-	return TOOLS.map((def) =>
-		defineTool({
-			name: def.name,
-			direct: true,
-			description: def.description,
-			parameters: def.parameters as Record<string, unknown>,
-			execute: async (args, _api, context) => {
-				const result = await def.execute("", args, context.abortSignal);
-				return {
-					output: result.content,
-					...(result.details === undefined ? {} : { details: result.details as never }),
-				};
-			},
-		}),
-	);
+	return TOOLS.map(toTool);
 }
