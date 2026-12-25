@@ -76,13 +76,15 @@ describe("agentmemory recall hook", () => {
 			const first = await hook.handlers.beforeRequest({ messages: [user] }, api, {});
 			assert.equal(calls, 1);
 			assert.equal(first?.messages?.length, 2);
-			assert.equal(first?.messages?.[1]?.role, "user");
-			assert.ok(String(first?.messages?.[1]?.content).startsWith(RECALL_PREFIX));
+			assert.equal(first?.messages?.[0]?.role, "user");
+			assert.ok(String(first?.messages?.[0]?.content).startsWith(RECALL_PREFIX));
+			assert.equal(first?.messages?.[1]?.content, "where is the plugin monorepo?");
 			// A later request of the same run (ending in a tool result) reuses the cached block without another search.
 			const second = await hook.handlers.beforeRequest({ messages: [user, { role: "assistant", content: "..." }, { role: "toolResult", content: "x" }] }, api, {});
 			assert.equal(calls, 1);
 			assert.equal(second?.messages?.length, 4);
-			assert.ok(String(second?.messages?.[1]?.content).startsWith(RECALL_PREFIX));
+			assert.ok(String(second?.messages?.[0]?.content).startsWith(RECALL_PREFIX));
+			assert.equal(second?.messages?.[1]?.content, "where is the plugin monorepo?");
 		} finally {
 			globalThis.fetch = originalFetch;
 		}

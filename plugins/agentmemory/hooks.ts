@@ -67,7 +67,8 @@ export function agentMemoryHooks(settings: AgentMemorySettings, harness: { reado
 					}
 				}
 				if (entry.block === undefined) return undefined;
-				const messages = [...request.messages.slice(0, userIndex + 1), { role: "user" as const, content: entry.block }, ...request.messages.slice(userIndex + 1)];
+				// Before the user message: a provider that sends only the last user message still sees the real prompt.
+				const messages = [...request.messages.slice(0, userIndex), { role: "user" as const, content: entry.block }, ...request.messages.slice(userIndex)];
 				return { messages };
 			},
 			afterRun: async (run, api, context) => {

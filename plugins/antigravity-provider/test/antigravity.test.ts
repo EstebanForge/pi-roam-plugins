@@ -255,3 +255,18 @@ describe("agy child env", () => {
 		}
 	});
 });
+
+describe("lastUserText", () => {
+	it("joins consecutive trailing user messages so an injected block never hides the prompt", async () => {
+		const { lastUserText } = await import("../acp/prompt-text.ts");
+		const context = {
+			messages: [
+				{ role: "user", content: "first" },
+				{ role: "assistant", content: [{ type: "text", text: "answer" }] },
+				{ role: "user", content: "Relevant long-term memory: ..." },
+				{ role: "user", content: "Run it yourself: agent-browser install" },
+			],
+		} as never;
+		assert.equal(lastUserText(context), "Relevant long-term memory: ...\n\nRun it yourself: agent-browser install");
+	});
+});

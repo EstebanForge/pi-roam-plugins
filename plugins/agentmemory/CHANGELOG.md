@@ -4,6 +4,10 @@
 
 ### Fixed
 
+- the recall block is inserted before the user message, so ACP providers that send only the last user message still get the real prompt.
+
+### Fixed
+
 - search results honor the requested limit; the recall block stays for the whole run next to the user message; the HTTPS guard failure returns null instead of throwing in hooks; the delete card lists observation ids only for kind=observations.
 
 ## [0.1.0] - 2026-12-24

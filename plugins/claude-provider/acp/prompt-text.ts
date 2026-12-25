@@ -53,8 +53,21 @@ export function buildPromptText(context: TranscriptContext): string {
 	return sections.join("\n\n");
 }
 
-/** The text of the last user message in `context`: what a new turn sends to a session that already has the history. */
+/**
+ * The text of the last user message in `context`: what a new turn sends to a session that already has the history.
+ * Consecutive trailing user messages (a prompt plus an injected block such as agentmemory's recall) go together.
+ */
 export function lastUserText(context: TranscriptContext): string | undefined {
+	const parts: string[] = [];
+	let index = context.messages.length - 1;
+	while (index >= 0) {
+		const msg = context.messages[index];
+		if (msg?.role !== "user") break;
+		const text = formatMessageContent(msg.content);
+		if (text) parts.unshift(text);
+		index--;
+	}
+	if (parts.length > 0) return parts.join("\n\n");
 	for (let i = context.messages.length - 1; i >= 0; i--) {
 		const msg = context.messages[i];
 		if (msg?.role === "user") {
