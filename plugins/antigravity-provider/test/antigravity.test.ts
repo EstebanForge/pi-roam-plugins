@@ -233,3 +233,25 @@ describe("cli and AcpClient integration with fake-agy", () => {
 		}
 	});
 });
+
+describe("agy child env", () => {
+	it("drops the SSH session variables so agy uses the keyring login", async () => {
+		const { agyEnv } = await import("../acp/cli.ts");
+		const previous = { connection: process.env.SSH_CONNECTION, client: process.env.SSH_CLIENT, tty: process.env.SSH_TTY };
+		process.env.SSH_CONNECTION = "1.2.3.4 1 5.6.7.8 22";
+		process.env.SSH_CLIENT = "1.2.3.4 1 22";
+		process.env.SSH_TTY = "/dev/pts/1";
+		try {
+			const env = agyEnv({ PATH: "/bin" });
+			assert.equal(env.SSH_CONNECTION, undefined);
+			assert.equal(env.SSH_CLIENT, undefined);
+			assert.equal(env.SSH_TTY, undefined);
+			assert.equal(env.PATH, "/bin");
+		} finally {
+			for (const [key, value] of [["SSH_CONNECTION", previous.connection], ["SSH_CLIENT", previous.client], ["SSH_TTY", previous.tty]] as const) {
+				if (value === undefined) delete process.env[key];
+				else process.env[key] = value;
+			}
+		}
+	});
+});

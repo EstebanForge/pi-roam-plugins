@@ -100,9 +100,18 @@ function textOut(text: string) {
 	return { output: [{ type: "text" as const, text }] };
 }
 
+/** The env for an agy child without the SSH session variables: agy treats SSH as headless and ignores the keyring login. */
+function agyEnv(): NodeJS.ProcessEnv {
+	const env: NodeJS.ProcessEnv = { ...process.env };
+	delete env.SSH_CONNECTION;
+	delete env.SSH_CLIENT;
+	delete env.SSH_TTY;
+	return env;
+}
+
 async function discoverAgyModels(binary: string): Promise<ModelEntry[]> {
 	try {
-		const outcome = await runProcess({ binary, args: ["models"], timeoutMs: DISCOVERY_TIMEOUT_MS });
+		const outcome = await runProcess({ binary, args: ["models"], timeoutMs: DISCOVERY_TIMEOUT_MS, env: agyEnv() });
 		if (outcome.exitCode !== 0) return [];
 		return filterHiddenModels(
 			outcome.stdoutRaw
@@ -357,6 +366,7 @@ export function askTools(harness: { readonly value: OpenHarness | undefined }) {
 					cwd: workdir,
 					timeoutMs: timeoutMin * 60_000,
 					signal: context.abortSignal,
+					env: agyEnv(),
 					onSpawn: (_kill, proc) => {
 						pid = proc.pid;
 					},

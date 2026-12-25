@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- agy children run without SSH_CONNECTION, SSH_CLIENT and SSH_TTY: agy treated the SSH-started server as headless, switched to empty file-based token storage and reported logged out despite the desktop keyring login.
+
 ## [0.1.1] - 2026-12-24
 
 ### Fixed

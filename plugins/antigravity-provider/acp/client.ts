@@ -1,5 +1,6 @@
 import { type ChildProcess, spawn } from "node:child_process";
 import { agySpawnDetached, killAgyTree } from "./agy-spawn.ts";
+import { agyEnv } from "./cli.ts";
 import { type AcpPromptUsage, extractPromptUsage, type MappedUpdate, mapUpdate } from "./events.ts";
 import { JsonRpcSession } from "./jsonrpc.ts";
 import { redactText } from "./redact.ts";
@@ -114,7 +115,7 @@ export class AcpClient {
 		this.#child = spawn(opts.binary, ["acp"], {
 			cwd: opts.cwd,
 			stdio: ["pipe", "pipe", "pipe"],
-			env: opts.env ? { ...process.env, ...opts.env } : process.env,
+			env: agyEnv(opts.env),
 			detached: agySpawnDetached,
 			windowsHide: true,
 		});

@@ -64,6 +64,16 @@ export function resolveAgyBinary(env: Record<string, string> = {}): string | und
 	return resolveAgyBinaryWithReason(env).command;
 }
 
+/** The env for an agy child: the inherited environment plus `extra`, without the SSH session variables. agy treats an
+ * SSH session as headless and switches to empty file-based token storage, ignoring the desktop keyring login. */
+export function agyEnv(extra: Record<string, string> = {}): NodeJS.ProcessEnv {
+	const env: NodeJS.ProcessEnv = { ...process.env, ...extra };
+	delete env.SSH_CONNECTION;
+	delete env.SSH_CLIENT;
+	delete env.SSH_TTY;
+	return env;
+}
+
 export function captureAgy(
 	binary: string,
 	args: string[],
@@ -73,7 +83,7 @@ export function captureAgy(
 	return new Promise((resolve, reject) => {
 		const child = spawn(binary, args, {
 			stdio: ["ignore", "pipe", "pipe"],
-			env: opts.env ? { ...process.env, ...opts.env } : process.env,
+			env: agyEnv(opts.env),
 			detached: agySpawnDetached,
 			windowsHide: true,
 		});
