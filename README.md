@@ -23,21 +23,6 @@ Plugins for [Pi Roam](https://github.com/earendil-works/pi/tree/main/apps/roam).
 | [Web Providers](plugins/web-providers/README.md) | Web search, contents, grounded answers and research routed per tool through Exa and Brave |
 | [Zendesk](plugins/zendesk-me/README.md) | Zendesk Support read tools |
 
-## Install
-
-Requires Pi Roam 1.10 or newer. On the machine your Pi runs on, while it runs:
-
-```sh
-# Install one plugin from npm
-pi-roam plugin install npm:@estebanforge/pi-roam-antigravity-provider
-```
-
-Or install a local checkout during development:
-
-```sh
-pi-roam plugin install ./plugins/antigravity-provider
-```
-
 ## Development
 
 ```sh
