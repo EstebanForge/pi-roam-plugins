@@ -2,6 +2,11 @@
 
 Plugins for [Pi Roam](https://github.com/earendil-works/pi/tree/main/apps/roam). Each folder in `plugins/` is a standalone npm package and Pi Roam plugin.
 
+> **Want to connect to your Pi Roam safely and privately?** The official Pi Roam apps reach your server through Radius, which terminates TLS at its servers and relays your pages and prompts in plaintext inside them. These shells embed a Tailscale node instead, so traffic stays end to end between you and your Pi:
+>
+> - [Pi Roam Desktop](https://github.com/EstebanForge/pi-roam-desktop): desktop shell (Tauri) with an embedded Tailscale node, no VPN app needed.
+> - [Pi Roam Android](https://github.com/EstebanForge/pi-roam-android): Android shell with an embedded Tailscale node, no VPN app needed.
+
 | Plugin | What it does |
 | --- | --- |
 | [Agent Memory](plugins/agentmemory/README.md) | Cross-session memory through the agentmemory REST API: recall before requests, observe at run end, save and search tools |
