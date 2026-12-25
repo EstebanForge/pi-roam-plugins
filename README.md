@@ -6,12 +6,12 @@ Plugins for [Pi Roam](https://github.com/earendil-works/pi/tree/main/apps/roam).
 | --- | --- |
 | [Agent Memory](plugins/agentmemory/README.md) | Cross-session memory through the agentmemory REST API: recall before requests, observe at run end, save and search tools |
 | [Agents MD](plugins/agents-md/README.md) | Reads `~/.agents/AGENTS.md` into the agents' prompt and injects nested `AGENTS.md` files on `read` |
-| [Antigravity](plugins/antigravity-provider/README.md) | Gemini and Claude models in Pi Roam through the `agy` CLI (`agy acp`), with that command's own Google login |
+| [Antigravity Provider](plugins/antigravity-provider/README.md) | Gemini and Claude models in Pi Roam through the `agy` CLI (`agy acp`), with that command's own Google login |
 | [Asana](plugins/asana-me/README.md) | Asana Work Graph tools that act as you |
 | [Ask Peer](plugins/ask-peer/README.md) | Delegates a task to the Claude Code, Codex or Antigravity CLI |
 | [Ask User Question](plugins/ask-user-question/README.md) | A structured questionnaire the model puts to a person instead of guessing |
 | [Atlassian](plugins/atlassian-me/README.md) | Jira and Confluence tools that act as you |
-| [Claude](plugins/claude-provider/README.md) | Claude models through Claude Code's ACP adapter and your Claude Code login |
+| [Claude Provider](plugins/claude-provider/README.md) | Claude models through Claude Code's ACP adapter and your Claude Code login |
 | [Git Me](plugins/git-me/README.md) | Git and GitHub tools that act as you |
 | [Observational Memory](plugins/observational-memory/README.md) | Background observations and reflections; compaction summarizes from them |
 | [Redact Secrets](plugins/redact-secrets/README.md) | Redacts secrets, certificates, PII and connection strings from tool output before the model sees them |
