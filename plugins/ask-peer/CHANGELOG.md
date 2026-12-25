@@ -1,13 +1,10 @@
 # Changelog
 
-## [Unreleased]
+## [0.1.1] - 2026-12-25
 
 ### Fixed
 
 - ask_antigravity runs agy without the SSH session variables, so agy uses the keyring login instead of empty file-based token storage.
-
-### Fixed
-
 - resumed Codex runs keep the requested sandbox (-c sandbox_mode); unknown mode, sandbox, thinking and reasoning values are rejected; relative cwd resolves against the session folder; antigravity skipPermissions is configurable; a signal-killed child counts as a failure.
 
 ## [0.1.0] - 2026-12-24
