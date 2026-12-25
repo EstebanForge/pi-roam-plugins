@@ -1,12 +1,10 @@
 # Changelog
 
-## [Unreleased]
+## [0.1.0] - 2026-12-24
 
 ### Fixed
 
 - single-select option clicks clear typed custom text (and typing clears the option); a note on a blank question is kept.
-
-## [0.1.0] - 2026-12-24
 
 ### Added
 

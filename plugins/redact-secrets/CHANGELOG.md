@@ -1,12 +1,10 @@
 # Changelog
 
-## [Unreleased]
+## [0.1.0] - 2026-12-24
 
 ### Fixed
 
 - split private key tail chunks, short text (path and key=value layers), and nested read path protection are redacted; tests added.
-
-## [0.1.0] - 2026-12-24
 
 ### Added
 

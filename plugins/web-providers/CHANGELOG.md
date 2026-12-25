@@ -1,12 +1,10 @@
 # Changelog
 
-## [Unreleased]
+## [0.1.0] - 2026-12-24
 
 ### Fixed
 
 - Brave research uses the research timeout and is not retried; Exa contents match results by URL; !command credentials time out and failures are not cached; research create is not retried; a single line over 50 KB is byte-sliced.
-
-## [0.1.0] - 2026-12-24
 
 ### Added
 

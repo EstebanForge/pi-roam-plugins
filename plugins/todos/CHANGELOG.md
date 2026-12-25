@@ -1,12 +1,10 @@
 # Changelog
 
-## [Unreleased]
+## [0.1.0] - 2026-12-24
 
 ### Fixed
 
 - read, apply and write happen in one commit so parallel calls do not lose updates or reuse ids.
-
-## [0.1.0] - 2026-12-24
 
 ### Added
 
