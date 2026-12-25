@@ -1,7 +1,7 @@
 {
 	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
 	"name": "estebanforge.observationalmemory",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"title": "Observational Memory",
 	"description": "Keeps long sessions coherent: background observers record timestamped observations, a reflector distills durable facts, and compaction summarizes from them instead of re-summarizing raw history. Ported from pi-observational-memory.",
 	"icon": "memory"
