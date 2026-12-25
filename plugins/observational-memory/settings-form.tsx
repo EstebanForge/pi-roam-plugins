@@ -214,6 +214,7 @@ function PassiveRow({
 			<SwitchRow
 				checked={checked}
 				label="Passive"
+				description="No background memory agents after runs: nothing new is observed or reflected and no model calls are made; compaction still summarizes from what is already recorded."
 				disabled={action.pending}
 				onChange={save === undefined ? undefined : (on) => action.run((ctx) => save(on, ctx))}
 			/>

@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- the Passive switch on the Settings page now carries its description (no background memory agents; compaction still summarizes from what is recorded).
+
 ## [0.1.0] - 2026-12-24
 
 ### Added
