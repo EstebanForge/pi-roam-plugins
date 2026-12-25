@@ -1,0 +1,8 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "estebanforge.backgroundbash",
+	"version": "0.1.0",
+	"title": "Background Bash",
+	"description": "Runs shell commands detached in the background, reads and waits on their output, kills them, and wakes the agent with the exit state when they finish, ported from pi-bg-bash.",
+	"icon": "terminal"
+}

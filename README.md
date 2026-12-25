@@ -11,6 +11,7 @@ Plugins for [Pi Roam](https://github.com/earendil-works/pi/tree/main/apps/roam).
 | [Ask Peer](plugins/ask-peer/README.md) | Delegates a task to the Claude Code, Codex or Antigravity CLI |
 | [Ask User Question](plugins/ask-user-question/README.md) | A structured questionnaire the model puts to a person instead of guessing |
 | [Atlassian](plugins/atlassian-me/README.md) | Jira and Confluence tools that act as you |
+| [Background Bash](plugins/background-bash/README.md) | Runs shell commands detached in the background, reads output, waits, kills, and wakes the agent on exit |
 | [Claude Provider](plugins/claude-provider/README.md) | Claude models through Claude Code's ACP adapter and your Claude Code login |
 | [Git Me](plugins/git-me/README.md) | Git and GitHub tools that act as you |
 | [Observational Memory](plugins/observational-memory/README.md) | Background observations and reflections; compaction summarizes from them |
