@@ -1,6 +1,6 @@
 {
 	"name": "@estebanforge/pi-roam-agentmemory",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"description": "Cross-session agentmemory tools and recall/observe hooks for Pi Roam, ported from @estebanforge/pi-agentmemory.",
 	"license": "MIT",
 	"repository": {
