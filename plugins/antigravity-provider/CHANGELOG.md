@@ -1,17 +1,11 @@
 # Changelog
 
-## [Unreleased]
+## [0.1.2] - 2026-12-25
 
 ### Fixed
 
 - a refused native tool call now selects agy's reject option instead of ACP cancelled (which cancelled the whole cascade and ended the turn with only thoughts), and a stop with no text and no tool call is reported as an error instead of a silent empty answer.
-
-### Fixed
-
 - lastUserText joins consecutive trailing user messages, so an injected block (agentmemory recall) never hides the user's prompt on continuation turns.
-
-### Fixed
-
 - agy children run without SSH_CONNECTION, SSH_CLIENT and SSH_TTY: agy treated the SSH-started server as headless, switched to empty file-based token storage and reported logged out despite the desktop keyring login.
 
 ## [0.1.1] - 2026-12-24
