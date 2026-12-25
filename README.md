@@ -13,6 +13,7 @@ Plugins for [Pi Roam](https://github.com/earendil-works/pi/tree/main/apps/roam).
 | [Atlassian](plugins/atlassian-me/README.md) | Jira and Confluence tools that act as you |
 | [Background Bash](plugins/background-bash/README.md) | Runs shell commands detached in the background, reads output, waits, kills, and wakes the agent on exit |
 | [Claude Provider](plugins/claude-provider/README.md) | Claude models through Claude Code's ACP adapter and your Claude Code login |
+| [CodeGraph](plugins/codegraph/README.md) | Structural code tools over the local CodeGraph index, with automatic index maintenance |
 | [Git Me](plugins/git-me/README.md) | Git and GitHub tools that act as you |
 | [Observational Memory](plugins/observational-memory/README.md) | Background observations and reflections; compaction summarizes from them |
 | [Redact Secrets](plugins/redact-secrets/README.md) | Redacts secrets, certificates, PII and connection strings from tool output before the model sees them |

@@ -1,0 +1,8 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "estebanforge.codegraph",
+	"version": "0.1.0",
+	"title": "CodeGraph",
+	"description": "Structural code tools over the local CodeGraph index (search, node, files, callers, callees, impact, explore, status) with automatic index maintenance, ported from @estebanforge/pi-codegraph-enhanced.",
+	"icon": "lan"
+}
