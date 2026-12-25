@@ -2,6 +2,12 @@
 
 Structural code tools over the local CodeGraph index (the `codegraph` CLI), ported from `@estebanforge/pi-codegraph-enhanced` (a fork of `@vndv/pi-codegraph`).
 
+## Install
+
+```sh
+pi-roam plugin install npm:@estebanforge/pi-roam-codegraph
+```
+
 ## Tools
 
 Each tool proxies one request to `codegraph serve --mcp --path <project>` over stdio JSON-RPC (one session per call, 20 s timeout, killed on abort or timeout, stderr sanitized; a failed call is marked as an error). `projectPath` is optional and defaults to the session's working folder; a relative path resolves against it. A project outside the session's working folder is only touched when it already has a `.codegraph` index. Runs on the machine Pi Roam's server runs on; a session working on another machine is refused.
@@ -28,12 +34,6 @@ The settings thing `CodeGraph settings` (`estebanforge.codegraph.settings`, seed
 ## Not carried from the pi extension
 
 The footer status chip, the `/codegraph` command and its TUI settings modal, the flags file (`pi-codegraph-enhanced.json`), the Windows PowerShell shim (Pi Roam's server runs on Linux or macOS), the `resources_discover` hook (replaced by the first-request gate), and the pi-specific guidance wording about the status chip.
-
-## Install
-
-```sh
-pi-roam plugin install npm:@estebanforge/pi-roam-codegraph
-```
 
 ## Development
 

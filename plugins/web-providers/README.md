@@ -2,6 +2,12 @@
 
 Configurable web access tools with per-tool provider routing, ported from `pi-web-providers`. Reads the same config file: `~/.pi/agent/web-providers.json` (`$PI_CODING_AGENT_DIR/web-providers.json` when the folder is overridden).
 
+## Install
+
+```sh
+pi-roam plugin install npm:@estebanforge/pi-roam-web-providers
+```
+
 ## Tools
 
 Each tool is offered only when `tools.<capability>` maps it to a provider that supports it and whose credential resolves.
@@ -40,12 +46,6 @@ The tools read the config on every call, so credential and option changes apply 
 ## Not carried from the pi extension
 
 The `/web-providers` TUI settings modal, the other providers (Claude, Codex, Cloudflare, Firecrawl, Gemini, Linkup, Ollama, OpenAI, Parallel, Perplexity, Serper, Tavily, Valyu, custom wrappers), Brave `places` mode, background contents prefetch and the contents cache, and async research dispatch with a saved report message.
-
-## Install
-
-```sh
-pi-roam plugin install npm:@estebanforge/pi-roam-web-providers
-```
 
 ## Development
 

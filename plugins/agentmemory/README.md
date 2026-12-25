@@ -2,6 +2,12 @@
 
 Cross-session memory for Pi Roam through the agentmemory REST API, ported from `@estebanforge/pi-agentmemory` (the Pi coding-agent extension). No MCP server in the loop: the plugin talks directly to the agentmemory server (`AGENTMEMORY_URL`, default `http://localhost:3111`; `AGENTMEMORY_SECRET` for the bearer token).
 
+## Install
+
+```sh
+pi-roam plugin install npm:@estebanforge/pi-roam-agentmemory
+```
+
 ## Tools
 
 - `memory_health`: check whether the server is reachable and healthy.
@@ -11,7 +17,7 @@ Cross-session memory for Pi Roam through the agentmemory REST API, ported from `
 
 ## Hooks
 
-- Recall: before each request whose last message is a user message, the plugin runs `search` for that message (up to the recall limit) and prepends the hits as a user message starting with `Relevant long-term memory from agentmemory:`. A request ending in tool results, a repeated recall block or an empty prompt is skipped.
+- Recall: before each request whose last message is a user message, the plugin runs `search` for that message (up to the recall limit) and inserts the hits as a user message starting with `Relevant long-term memory from agentmemory:` right before the user message. A request ending in tool results, a repeated recall block or an empty prompt is skipped.
 - Observe: after a run answers, the user prompt (up to 500 chars) and the final assistant text (up to 4000 chars) are posted to `observe` with the conversation id and the session's working folder. Failed posts queue in memory (cap 50, oldest dropped) and flush oldest-first on the next successful call.
 - Prompt guidance: an `agentmemory` prompt section carries the tool guidance.
 
@@ -34,12 +40,6 @@ A native Pi Roam settings thing (`Agent memory`, seeded at the Root workspace, `
 ## Not carried from the pi extension
 
 The footer status chip, the background health watchdog, the `/agentmemory` command, settings modal and Pi flags (`~/.pi/agent/pi-agentmemory.json`), and the TUI confirmation dialog (replaced by the approval request).
-
-## Install
-
-```sh
-pi-roam plugin install npm:@estebanforge/pi-roam-agentmemory
-```
 
 ## Development
 

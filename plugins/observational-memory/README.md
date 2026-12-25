@@ -12,6 +12,18 @@ Instead of summarizing the raw history again at every compaction (a summary of a
 
 The ledger is a Durable conversation document (`estebanforge.observationalmemory.ledger`), so it survives restarts and forks start clean.
 
+## Install
+
+```sh
+pi-roam plugin install npm:@estebanforge/pi-roam-observational-memory
+```
+
+Or install a local checkout during development:
+
+```sh
+pi-roam plugin install ./plugins/observational-memory
+```
+
 ## Settings
 
 An **Observational memory** thing in Settings (seeded in Pi with the defaults; a nearer one overrides it for its subtree) holds every knob:
@@ -31,18 +43,6 @@ An **Observational memory** thing in Settings (seeded in Pi with the defaults; a
 - The memory agents reply with one JSON object instead of calling tools (`record_observations`, `record_reflections`, `drop_observations`); the observer and reflector run one call each per consolidation.
 - Compaction is triggered by Pi Roam's own compaction policy (automatic thresholds or manual compaction); the plugin does not force it at `compactAfterTokens`. The summary it supplies comes from the ledger.
 - When the observer reviews a chunk and records nothing, coverage still advances (the pi extension leaves it and backs off), so the same chunk is not re-read every run.
-
-## Install
-
-```sh
-pi-roam plugin install npm:@estebanforge/pi-roam-observational-memory
-```
-
-Or install a local checkout during development:
-
-```sh
-pi-roam plugin install ./plugins/observational-memory
-```
 
 ## Development
 

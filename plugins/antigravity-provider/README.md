@@ -2,6 +2,12 @@
 
 Gemini and Claude models in Pi Roam through the `agy` CLI (`agy acp`), using that command's own Google sign-in.
 
+## Install
+
+```sh
+pi-roam plugin install npm:@estebanforge/pi-roam-antigravity-provider
+```
+
 ## How it works
 
 - `agy acp` runs as a streaming model backend. The session's tools are served to `agy` over a loopback MCP server (`acp/bridge.ts`), passed in `session/new`'s `mcpServers`.
@@ -14,11 +20,7 @@ Gemini and Claude models in Pi Roam through the `agy` CLI (`agy acp`), using tha
 
 ## Set it up
 
-1. Install this plugin on the machine running Pi Roam:
-
-   ```sh
-   pi-roam plugin install npm:@estebanforge/pi-roam-antigravity-provider
-   ```
+1. Install this plugin on the machine running Pi Roam (see Install above).
 
    (Or install the entire monorepo from git with `pi-roam plugin install git:github.com/EstebanForge/pi-roam-plugins`.)
 

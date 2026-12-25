@@ -2,6 +2,12 @@
 
 Session-owned task lists with `blockedBy` links, open-task reinjection into the prompt and a `todo` tool, ported from `@thoth-agents/pi-todo` (a fork of `@juicesharp/rpiv-todo`).
 
+## Install
+
+```sh
+pi-roam plugin install npm:@estebanforge/pi-roam-todos
+```
+
 ## Tool
 
 `todo` with `action` one of `create`, `update`, `list`, `get`, `delete`, `clear`, `batch`:
@@ -23,12 +29,6 @@ Before each request the `todos` section lists the conversation's open tasks (`pe
 ## Not carried from the pi extension
 
 The `/todos` TUI command and panel, the shared Work panel provider, pi-core `thoth:todo:state` events, theme rendering, and the `archive` action.
-
-## Install
-
-```sh
-pi-roam plugin install npm:@estebanforge/pi-roam-todos
-```
 
 ## Development
 

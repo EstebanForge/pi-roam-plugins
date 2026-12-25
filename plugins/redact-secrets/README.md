@@ -2,6 +2,18 @@
 
 Global tool-output redaction for Pi Roam, ported from `pi-redact-all`: secrets, certificates (X.509), PII and connection strings are masked in tool output before they reach the model, and in user messages before a request.
 
+## Install
+
+```sh
+pi-roam plugin install npm:@estebanforge/pi-roam-redact-secrets
+```
+
+Or install a local checkout during development:
+
+```sh
+pi-roam plugin install ./plugins/redact-secrets
+```
+
 ## What it does
 
 - Ten detection layers from `pi-redact-all` (`lib/`): vendor API-key patterns (`ghp_*`, `xoxb-*`, `AKIA*`, `npm_*`, `sk-*`, JWTs, ...), PEM/X.509/PGP blocks, vendor prefixes, Shannon entropy, ASN.1 DER sequences, context-anchored fields, sensitive file paths (`*.pem`, `id_rsa`, `.env`, `.aws/credentials`, ...), opt-in PII, and connection strings / URL credentials.
@@ -26,18 +38,6 @@ Optional `~/.config/pi/redact-all.json` (`$XDG_CONFIG_HOME/pi/redact-all.json`),
 ```
 
 Matched spans become `[REDACTED:<type>]`; the rest of the text is unchanged.
-
-## Install
-
-```sh
-pi-roam plugin install npm:@estebanforge/pi-roam-redact-secrets
-```
-
-Or install a local checkout during development:
-
-```sh
-pi-roam plugin install ./plugins/redact-secrets
-```
 
 ## Development
 

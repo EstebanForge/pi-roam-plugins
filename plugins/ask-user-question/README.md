@@ -2,6 +2,12 @@
 
 A structured questionnaire the model puts to a person when it would otherwise guess, ported from `@juicesharp/rpiv-ask-user-question`.
 
+## Install
+
+```sh
+pi-roam plugin install npm:@estebanforge/pi-roam-ask-user-question
+```
+
 ## Tool
 
 `ask_user_question(questions)` with 1-4 questions, each carrying:
@@ -18,12 +24,6 @@ Validation follows upstream: `no_questions`, `too_many_questions`, `duplicate_qu
 ## Not carried from the pi extension
 
 The terminal dialog and its keys (`n`, `Ctrl+G`, `Ctrl+]`, `PageUp`/`PageDown`), locales other than English, RPC/ACP host fallbacks, the terminal BEL, the `rpiv:ask-user:*` event bus, and the blocked program status.
-
-## Install
-
-```sh
-pi-roam plugin install npm:@estebanforge/pi-roam-ask-user-question
-```
 
 ## Development
 

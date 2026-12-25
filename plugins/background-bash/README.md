@@ -2,6 +2,12 @@
 
 Runs shell commands detached in the background on the session's machine, reads and waits on their output, kills them, and wakes the agent with the exit state when they finish. Ported from `pi-bg-bash`.
 
+## Install
+
+```sh
+pi-roam plugin install npm:@estebanforge/pi-roam-background-bash
+```
+
 ## Tools
 
 - `bash_background({ command, cwd?, waitFor?, waitForTimeout? })`: starts `command` detached in its own process group (stdout and stderr to a per-job log), returns a task id `bg-1`, `bg-2`, ... at once. With `waitFor` (text or JavaScript regex) it returns as soon as the output matches while the command keeps running, or when the command exits first (exit code and output).
@@ -21,12 +27,6 @@ Runs shell commands detached in the background on the session's machine, reads a
 ## Not carried from the pi extension
 
 The `/bg` picker, footer count and widget, `ctrl+shift+b` promotion of a foreground call, the log viewer, permission annotations, deferred tool loading, `bash_watch` output events, the `hold` parameter, and the 7-day log cleanup. The built-in `bash` tool is left unchanged; background runs use `bash_background` (not a `background` flag on `bash`).
-
-## Install
-
-```sh
-pi-roam plugin install npm:@estebanforge/pi-roam-background-bash
-```
 
 ## Development
 

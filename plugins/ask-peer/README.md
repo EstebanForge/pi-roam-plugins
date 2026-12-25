@@ -2,6 +2,18 @@
 
 Delegates a self-contained task to another agent CLI, ported from the `@estebanforge/pi-ask-*` extensions to Pi Roam.
 
+## Install
+
+```sh
+pi-roam plugin install npm:@estebanforge/pi-roam-ask-peer
+```
+
+Or install a local checkout during development:
+
+```sh
+pi-roam plugin install ./plugins/ask-peer
+```
+
 ## Tools
 
 - `ask_claude`: runs `claude -p --output-format stream-json` (Claude Code). Parameters: `prompt`, `cwd`, `model` (alias `sonnet`, `opus`, `haiku`, `fable` or full id), `mode` (`full` default, `read`, `none`), `thinking` (`default`, `low`, `medium`, `high`, `xhigh`), `sessionId` (continue a Claude session), `timeoutMinutes`, `systemPrompt`, `appendSystemPrompt`.
@@ -29,18 +41,6 @@ Optional `~/.config/pi/ask.json` (`$XDG_CONFIG_HOME/pi/ask.json`) overrides the 
 ## Not carried from the pi extensions
 
 Background runs with wake messages and `/claude-stop`-style commands, `includeContext` conversation export, agy plan mode with its staged reviewer agent (only `accept-edits` runs), digest mode, TUI rendering and slash commands.
-
-## Install
-
-```sh
-pi-roam plugin install npm:@estebanforge/pi-roam-ask-peer
-```
-
-Or install a local checkout during development:
-
-```sh
-pi-roam plugin install ./plugins/ask-peer
-```
 
 ## Development
 

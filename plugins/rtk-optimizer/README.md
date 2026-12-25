@@ -2,6 +2,12 @@
 
 Rewrites `bash` commands to their `rtk` equivalents and compacts noisy tool output, ported from `@estebanforge/pi-rtk-optimizer` (itself a fork of MasuRii's `pi-rtk-optimizer`, MIT).
 
+## Install
+
+```sh
+pi-roam plugin install npm:@estebanforge/pi-roam-rtk-optimizer
+```
+
 ## Hooks
 
 - `beforeTool` on `bash`: asks `rtk rewrite <command>` for the equivalent and replaces the command when `rtk` changes it (exit 0 or 3). Commands that already call `rtk`, empty commands and commands `rtk` does not know stay as they are. When the `rtk` binary is missing, commands run unchanged (guarded, re-probed every 30s). `mode: "suggest"` does nothing here because Pi Roam has no terminal notice to show the suggestion.
@@ -41,12 +47,6 @@ Optional `~/.config/pi/rtk-optimizer/config.json` (`$XDG_CONFIG_HOME/pi/rtk-opti
 ## Not carried from the pi extension
 
 The `/rtk` settings modal and subcommands, command completions, terminal rewrite notifications, session metrics display, streaming bash partial-result sanitization and the Windows command fixups (Pi Roam's server runs on Linux or macOS).
-
-## Install
-
-```sh
-pi-roam plugin install npm:@estebanforge/pi-roam-rtk-optimizer
-```
 
 ## Development
 
