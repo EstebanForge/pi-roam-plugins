@@ -85,16 +85,25 @@ async function closeSession(sessionId: string): Promise<void> {
 	}
 }
 
-/** Only agy's MCP bridge tool (`call_mcp_tool`) is allowed; every native tool is refused. */
-function permissionOutcome(params: unknown): { outcome: { outcome: "selected"; optionId: string } | { outcome: "cancelled" } } {
+/**
+ * Only agy's MCP bridge tool (`call_mcp_tool`) is allowed; every native tool is refused. A refused native call picks
+ * the reject option when agy offers one: ACP "cancelled" cancels agy's whole cascade and ends the turn with only the
+ * model's thoughts and no answer, while a rejected call reaches the model as a denied tool result and it continues.
+ */
+export function permissionOutcome(params: unknown): { outcome: { outcome: "selected"; optionId: string } | { outcome: "cancelled" } } {
 	const p = params as { toolCall?: { name?: unknown }; options?: Array<{ optionId?: unknown; kind?: unknown }> } | null;
 	const name = typeof p?.toolCall?.name === "string" ? p.toolCall.name : "";
 	const options = Array.isArray(p?.options) ? p.options : [];
-	const allow = options.find(
-		(option) => typeof option?.kind === "string" && option.kind.startsWith("allow") && typeof option.optionId === "string",
-	);
-	if (name === "call_mcp_tool" && allow !== undefined) {
+	const pick = (test: (kind: string) => boolean) =>
+		options.find((option) => typeof option?.kind === "string" && test(option.kind) && typeof option.optionId === "string");
+	const allow = pick((kind) => kind.startsWith("allow"));
+	const isBridge = name === "call_mcp_tool" || name.startsWith("mcp__pi_roam__") || name.endsWith("__call_mcp_tool");
+	if (isBridge && allow !== undefined) {
 		return { outcome: { outcome: "selected", optionId: allow.optionId as string } };
+	}
+	const reject = pick((kind) => kind === "reject_once") ?? pick((kind) => kind.startsWith("reject")) ?? pick((kind) => kind.startsWith("deny"));
+	if (reject !== undefined) {
+		return { outcome: { outcome: "selected", optionId: reject.optionId as string } };
 	}
 	return { outcome: { outcome: "cancelled" } };
 }
@@ -444,6 +453,13 @@ export function streamAntigravityBridged(
 				}
 				calculateCost(model, output.usage);
 				const mapped = mapStopReason(result.stopReason);
+				const answered = output.content.some((block) => (block.type === "text" && block.text.trim() !== "") || block.type === "toolCall");
+				if (mapped.stopReason === "stop" && !answered) {
+					// agy ended the turn with only thoughts (for example after it cancelled its cascade on a refused native
+					// tool): report it as a failure instead of a silent empty answer.
+					finishError("Antigravity ended the turn without an answer (only reasoning was returned). Retry the message.");
+					return;
+				}
 				output.stopReason = mapped.stopReason;
 				if (mapped.errorMessage) output.errorMessage = mapped.errorMessage;
 				if (mapped.stopReason === "aborted" || mapped.stopReason === "error") {

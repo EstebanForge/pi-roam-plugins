@@ -270,3 +270,17 @@ describe("lastUserText", () => {
 		assert.equal(lastUserText(context), "Relevant long-term memory: ...\n\nRun it yourself: agent-browser install");
 	});
 });
+
+describe("permissionOutcome", () => {
+	const options = [
+		{ optionId: "allow-once", kind: "allow_once" },
+		{ optionId: "reject-once", kind: "reject_once" },
+		{ optionId: "reject-always", kind: "reject_always" },
+	];
+	it("allows the MCP bridge tool and rejects native tools without cancelling the turn", async () => {
+		const { permissionOutcome } = await import("../acp/bridged-stream.ts");
+		assert.deepEqual(permissionOutcome({ toolCall: { name: "call_mcp_tool" }, options }), { outcome: { outcome: "selected", optionId: "allow-once" } });
+		assert.deepEqual(permissionOutcome({ toolCall: { name: "read_file" }, options }), { outcome: { outcome: "selected", optionId: "reject-once" } });
+		assert.deepEqual(permissionOutcome({ toolCall: { name: "run_command" }, options: [{ optionId: "x", kind: "allow_once" }] }), { outcome: { outcome: "cancelled" } });
+	});
+});

@@ -4,6 +4,10 @@
 
 ### Fixed
 
+- a refused native tool call now selects agy's reject option instead of ACP cancelled (which cancelled the whole cascade and ended the turn with only thoughts), and a stop with no text and no tool call is reported as an error instead of a silent empty answer.
+
+### Fixed
+
 - lastUserText joins consecutive trailing user messages, so an injected block (agentmemory recall) never hides the user's prompt on continuation turns.
 
 ### Fixed
