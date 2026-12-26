@@ -1,4 +1,4 @@
-import { Button, Text } from "@earendil-works/elanor-react";
+import { Button, IconButton, Text } from "@earendil-works/elanor-react";
 import { PI_WORKSPACE, type RequestView, type WorkspaceId } from "@earendil-works/pi-roam/v1";
 import {
 	AddIcon,
@@ -6,8 +6,10 @@ import {
 	ChevronRightIcon,
 	CloseIcon,
 	CloseSmallIcon,
+	DockToRightIcon,
 	ErrorLine,
 	InboxIcon,
+	MenuIcon,
 	navigate,
 	NotAvailable,
 	SearchIcon,
@@ -17,13 +19,17 @@ import {
 	useLinks,
 	useMe,
 	useMessages,
+	useNarrowViewport,
 	useSelection,
+	useSheet,
 	useWorkspace,
 } from "@earendil-works/pi-roam/v1/web";
-import { StartComposer } from "@earendil-works/pi-roam/v1/web/coding";
+import { TitleBarItem, usePhoneNavigation, useSharedPhoneBar } from "@earendil-works/pi-roam/v1/web/chrome";
+import { StartComposer, useDrawerSwipe } from "@earendil-works/pi-roam/v1/web/coding";
 import { markOf, reasonOf, SessionMark, TimeAgo } from "@earendil-works/pi-roam/v1/web/sessions";
-import { type ReactNode, useMemo, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import styles from "./attention-home.module.css";
+import { CodingRailDrawer } from "./coding-rail-drawer.tsx";
 import { ActiveSessions, RecentSessions, UnreadSessions } from "./contract.ts";
 import { type InboxState, useAttentionInbox } from "./inbox-state.ts";
 import { messages } from "./messages.ts";
@@ -60,6 +66,45 @@ function AttentionHomeContent({ pi }: { readonly pi: WorkspaceId }) {
 	const Composer = useComponent(StartComposer);
 	const [query, setQuery] = useState("");
 	const [composerOpen, setComposerOpen] = useState(false);
+
+	const narrow = useNarrowViewport();
+	const shared = useSharedPhoneBar();
+	const sheet = useSheet();
+	const drawerOpen = sheet.isOpen("sessions");
+	const { open: openSheet, close: closeSheet } = sheet;
+	const openDrawer = useCallback(() => openSheet("sessions"), [openSheet]);
+	const pageRef = useRef<HTMLElement>(null);
+	const swipe = useDrawerSwipe({
+		side: "start",
+		within: pageRef,
+		enabled: narrow,
+		open: drawerOpen,
+		onOpen: openDrawer,
+	});
+	const drawerShown = drawerOpen || swipe.swiping;
+
+	useEffect(() => {
+		const focused = document.activeElement;
+		if (drawerShown && focused instanceof HTMLElement && pageRef.current?.contains(focused)) {
+			focused.blur();
+		}
+	}, [drawerShown]);
+
+	const drawerButton = useMemo(
+		() => (
+			<IconButton
+				aria-label={t("openSessions")}
+				className={shared ? undefined : styles.menuBtn}
+				data-attention-home-menu=""
+				density={shared ? "default" : "compact"}
+				hierarchy="tertiary"
+				onClick={openDrawer}
+			>
+				{shared ? <DockToRightIcon /> : <MenuIcon />}
+			</IconButton>
+		),
+		[openDrawer, shared, t],
+	);
 
 	const grouped = useMemo(
 		() =>
@@ -99,13 +144,22 @@ function AttentionHomeContent({ pi }: { readonly pi: WorkspaceId }) {
 		grouped.unread.length === 0;
 
 	return (
-		<section className={styles.page} data-attention-home="" aria-label={t("app")}>
+		<section className={styles.page} data-attention-home="" aria-label={t("app")} ref={pageRef}>
+			{shared ? (
+				<SharedSessionsNav button={drawerButton} />
+			) : narrow ? (
+				<TitleBarItem id="estebanforge.attentionhome.rail-open">{drawerButton}</TitleBarItem>
+			) : null}
+
 			<div className={styles.content}>
 				<header className={styles.header}>
 					<div className={styles.headerTop}>
-						<div className={styles.titleGroup}>
-							<h1 className={styles.title}>{t("app")}</h1>
-							<p className={styles.subtitle}>{t("subtitle")}</p>
+						<div className={styles.titleLeading}>
+							{!narrow && drawerButton}
+							<div className={styles.titleGroup}>
+								<h1 className={styles.title}>{t("app")}</h1>
+								<p className={styles.subtitle}>{t("subtitle")}</p>
+							</div>
 						</div>
 						{Composer !== undefined && (
 							<Button
@@ -277,8 +331,23 @@ function AttentionHomeContent({ pi }: { readonly pi: WorkspaceId }) {
 					/>
 				)}
 			</div>
+
+			<CodingRailDrawer
+				needsYouCount={needsYouCount}
+				onClose={closeSheet}
+				onNewSession={Composer !== undefined ? () => setComposerOpen(true) : undefined}
+				open={drawerShown}
+				pi={pi}
+				shared={shared}
+				swipe={swipe}
+			/>
 		</section>
 	);
+}
+
+function SharedSessionsNav({ button }: { readonly button: ReactNode }) {
+	usePhoneNavigation({ rail: button, row: undefined, notice: undefined });
+	return null;
 }
 
 function NeedsYouSection({

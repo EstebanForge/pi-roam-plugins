@@ -30,6 +30,19 @@
 	gap: var(--semantic-dimension-space-gap-medium);
 }
 
+.titleLeading {
+	min-inline-size: 0;
+	display: flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-small);
+}
+
+.menuBtn {
+	flex: none;
+	inline-size: var(--semantic-dimension-size-x-large);
+	block-size: var(--semantic-dimension-size-x-large);
+}
+
 .titleGroup {
 	min-inline-size: 0;
 	display: flex;
