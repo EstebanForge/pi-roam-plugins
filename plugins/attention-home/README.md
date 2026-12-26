@@ -2,6 +2,12 @@
 
 A global home app for Pi Roam that brings pending Inbox requests and cross-project sessions onto one startup screen.
 
+## Install
+
+```sh
+pi-roam plugin install npm:@estebanforge/pi-roam-attention-home
+```
+
 ## What it shows
 
 - **New session**: toggles Pi Roam's `StartComposer` inline so you can start a quick chat in any place without leaving home.
