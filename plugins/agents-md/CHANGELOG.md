@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Removed
+
+- The `agents_home` prompt section that read `~/.agents/AGENTS.md` into the agents' prompt. The plugin now only injects nested `AGENTS.md` files on `read`.
+
 ## [0.1.1] - 2026-12-24
 
 ### Fixed

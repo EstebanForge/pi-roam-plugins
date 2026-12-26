@@ -3,6 +3,6 @@
 	"name": "estebanforge.agentsmd",
 	"version": "0.1.1",
 	"title": "Agents MD",
-	"description": "Reads the agent-home AGENTS.md (~/.agents/AGENTS.md) into the agents' prompt, and appends nested AGENTS.md files to read results like the pi nested-agents extension.",
+	"description": "Appends nested AGENTS.md files to read results like the pi nested-agents extension.",
 	"icon": "home"
 }

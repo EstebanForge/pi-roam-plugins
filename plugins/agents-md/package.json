@@ -1,7 +1,7 @@
 {
 	"name": "@estebanforge/pi-roam-agents-md",
 	"version": "0.1.1",
-	"description": "Reads the agent-home AGENTS.md (~/.agents/AGENTS.md) into the agents' prompt of Pi Roam.",
+	"description": "Appends nested AGENTS.md files to read results in Pi Roam, like the pi nested-agents extension.",
 	"license": "MIT",
 	"repository": {
 		"type": "git",

@@ -1,8 +1,8 @@
 # Agents MD
 
-Reads the agent-home `AGENTS.md` (`~/.agents/AGENTS.md`) into the agents' prompt of Pi Roam, and injects nested `AGENTS.md` files into read results.
+Injects nested `AGENTS.md` files into read results of Pi Roam.
 
-Pi Roam reads `AGENTS.md` files from `~/.config/pi` and from the working folder and its parents. Files in `~/.agents` are not read (only `~/.agents/skills` is), and files in folders below the working folder are not read either. This plugin fills both gaps.
+Pi Roam reads `AGENTS.md` files from `~/.config/pi` and from the working folder and its parents. Files in folders below the working folder are not read. This plugin fills that gap.
 
 ## Install
 
@@ -17,15 +17,6 @@ Or install a local checkout during development:
 ```sh
 pi-roam plugin install ./plugins/agents-md
 ```
-
-## Agent-home file
-
-An always-installed prompt section, `agents_home`, reads `~/.agents/AGENTS.md` on the server's machine and on the machine the session works on, at each request, so an edit reaches the next request.
-
-- Folder: `~/.agents`, on the server's machine and on the session's machine (an identical file is kept once).
-- Name: the first readable one of `AGENTS.override.md`, `AGENTS.md`, `AGENTS.MD`, `CLAUDE.md`, `CLAUDE.MD` (Pi's own order).
-- Format: tagged `<project_instructions path="...">` inside `<agents_home>`, the same shape Pi uses for its own AGENTS.md sections.
-- No file: the section is left out.
 
 ## Nested AGENTS.md on read
 

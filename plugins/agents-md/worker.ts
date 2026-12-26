@@ -2,7 +2,6 @@ import { contribute, defineFacet } from "@earendil-works/pi-roam/v1";
 import { conversationKey } from "@earendil-works/pi-roam/v1/harness";
 import { CompactionTask, defineExtension, hook, ToolTask } from "@earendil-works/pi-roam/v1/worker";
 import { HarnessPlugins, SessionHarness } from "@earendil-works/pi-roam/v1/worker/harness";
-import { agentsHomeSection } from "./agents-md.ts";
 import { injectNestedAgents, NestedCache } from "./nested.ts";
 import { agentsMdPlugin } from "./plugin.ts";
 
@@ -17,7 +16,6 @@ export default defineFacet((host) => {
 		part.contribute(HarnessPlugins, [
 			defineExtension({
 				name: agentsMdPlugin.id("agent"),
-				sections: [agentsHomeSection()],
 				hooks: [
 					hook(ToolTask, {
 						afterTool: async (call, result, api, context) => {
