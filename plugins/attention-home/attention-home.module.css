@@ -1,0 +1,494 @@
+.page {
+	inline-size: 100%;
+	min-block-size: 100%;
+	overflow-y: auto;
+	background: var(--semantic-color-background-canvas);
+}
+
+.content {
+	inline-size: 100%;
+	max-inline-size: 46rem;
+	margin-inline: auto;
+	padding: var(--semantic-dimension-space-padding-large) var(--semantic-dimension-space-padding-medium)
+		var(--semantic-dimension-space-padding-xx-large);
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-large);
+}
+
+/* Header */
+.header {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-medium);
+}
+
+.headerTop {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--semantic-dimension-space-gap-medium);
+}
+
+.titleGroup {
+	min-inline-size: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 0.125rem;
+}
+
+.title {
+	margin: 0;
+	color: var(--semantic-color-text-primary);
+	font-size: 1.375rem;
+	line-height: 1.2;
+	font-weight: var(--semantic-font-weight-ui-emphasis);
+	letter-spacing: -0.02em;
+}
+
+.subtitle {
+	margin: 0;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+	letter-spacing: var(--semantic-typography-ui-secondary-letter-spacing);
+}
+
+.newBtn {
+	flex: none;
+	border-radius: var(--semantic-dimension-radius-full);
+}
+
+/* Search */
+.searchWrap {
+	position: relative;
+	display: flex;
+	align-items: center;
+}
+
+.searchIcon {
+	position: absolute;
+	inset-inline-start: var(--semantic-dimension-space-padding-medium);
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	inline-size: var(--semantic-dimension-size-icon-small);
+	block-size: var(--semantic-dimension-size-icon-small);
+	color: var(--semantic-color-icon-secondary);
+	pointer-events: none;
+}
+
+.searchInput {
+	inline-size: 100%;
+	block-size: 2.5rem;
+	padding-inline-start: 2.375rem;
+	padding-inline-end: 2.25rem;
+	border: var(--semantic-dimension-border-width-small) solid var(--semantic-color-border-secondary);
+	border-radius: var(--semantic-dimension-radius-medium);
+	background: var(--semantic-color-background-surface);
+	color: var(--semantic-color-text-primary);
+	font: var(--semantic-typography-ui-primary);
+	letter-spacing: var(--semantic-typography-ui-primary-letter-spacing);
+	transition: border-color 120ms ease, background-color 120ms ease;
+}
+
+.searchInput::placeholder {
+	color: var(--semantic-color-text-secondary);
+}
+
+.searchInput:hover {
+	border-color: var(--semantic-color-border-primary);
+}
+
+.searchInput:focus-visible {
+	outline: var(--semantic-dimension-border-width-focus-halo) solid var(--semantic-color-focus-halo);
+	outline-offset: 0;
+	border-color: var(--semantic-color-focus-ring);
+}
+
+/* Hide native WebKit clear icon when we render our own. */
+.searchInput::-webkit-search-cancel-button {
+	display: none;
+}
+
+.searchClear {
+	position: absolute;
+	inset-inline-end: var(--semantic-dimension-space-padding-x-small);
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	inline-size: 1.75rem;
+	block-size: 1.75rem;
+	padding: 0;
+	border: 0;
+	border-radius: var(--semantic-dimension-radius-full);
+	background: transparent;
+	color: var(--semantic-color-icon-secondary);
+	cursor: pointer;
+}
+
+.searchClear:hover {
+	background: var(--semantic-color-background-fill-ghost-neutral-hover);
+	color: var(--semantic-color-text-primary);
+}
+
+.searchClear:focus-visible {
+	outline: var(--semantic-dimension-border-width-focus-halo) solid var(--semantic-color-focus-halo);
+	outline-offset: -1px;
+}
+
+/* Summary pills */
+.summaryRow {
+	display: flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-x-small);
+	flex-wrap: wrap;
+}
+
+.summaryPill {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.375rem;
+	block-size: 1.625rem;
+	padding-inline: 0.625rem;
+	border: var(--semantic-dimension-border-width-small) solid var(--semantic-color-border-secondary);
+	border-radius: var(--semantic-dimension-radius-full);
+	background: var(--semantic-color-background-surface);
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+	letter-spacing: var(--semantic-typography-ui-secondary-letter-spacing);
+	font-variant-numeric: tabular-nums;
+	text-decoration: none;
+	white-space: nowrap;
+}
+
+.summaryPill[data-active="true"] {
+	border-color: var(--semantic-color-border-primary);
+	color: var(--semantic-color-text-primary);
+	font-weight: var(--semantic-font-weight-ui-selected);
+}
+
+.summaryDot {
+	inline-size: 0.375rem;
+	block-size: 0.375rem;
+	border-radius: var(--semantic-dimension-radius-full);
+	background: var(--semantic-color-border-primary);
+}
+
+.summaryPill[data-tone="needs-you"][data-active="true"] .summaryDot,
+.summaryPill[data-tone="active"][data-active="true"] .summaryDot,
+.summaryPill[data-tone="unread"][data-active="true"] .summaryDot {
+	background: var(--semantic-color-icon-information);
+}
+
+.summaryPill[data-tone="failed"][data-active="true"] .summaryDot {
+	background: var(--semantic-color-text-negative);
+}
+
+/* All caught up card */
+.caughtUp {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--semantic-dimension-space-gap-small);
+	padding: var(--semantic-dimension-space-padding-small) var(--semantic-dimension-space-padding-medium);
+	border: var(--semantic-dimension-border-width-small) solid var(--semantic-color-border-secondary);
+	border-radius: var(--semantic-dimension-radius-medium);
+	background: var(--semantic-color-background-surface);
+}
+
+.caughtUpLead {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-small);
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-primary);
+	letter-spacing: var(--semantic-typography-ui-primary-letter-spacing);
+}
+
+.caughtUpIcon {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	inline-size: var(--semantic-dimension-size-icon);
+	block-size: var(--semantic-dimension-size-icon);
+	color: var(--semantic-color-icon-secondary);
+}
+
+/* Composer card */
+.composerCard {
+	border: var(--semantic-dimension-border-width-small) solid var(--semantic-color-border-primary);
+	border-radius: var(--semantic-dimension-radius-medium);
+	background: var(--semantic-color-background-surface);
+	padding: var(--semantic-dimension-space-padding-medium);
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-small);
+}
+
+.composerCard :global([data-onboarding-show-around]) {
+	display: none;
+}
+
+.composerCard :global([data-composer-below]):not(:has(> :not([data-onboarding-show-around]))) {
+	display: none;
+}
+
+/* Sections */
+.section {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-x-small);
+}
+
+.sectionHeader {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--semantic-dimension-space-gap-small);
+	padding-inline: var(--semantic-dimension-space-padding-x-small);
+}
+
+.sectionTitle {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.375rem;
+	margin: 0;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+	font-weight: var(--semantic-font-weight-ui-selected);
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+}
+
+.badge {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-inline-size: 1.25rem;
+	block-size: 1.125rem;
+	padding-inline: 0.375rem;
+	border-radius: var(--semantic-dimension-radius-full);
+	background: var(--semantic-color-background-fill-ghost-neutral-active);
+	color: var(--semantic-color-text-primary);
+	font: var(--semantic-typography-ui-secondary);
+	font-size: 0.6875rem;
+	font-weight: var(--semantic-font-weight-ui-selected);
+	font-variant-numeric: tabular-nums;
+	letter-spacing: 0;
+	text-transform: none;
+}
+
+.badgeAlert {
+	background: var(--semantic-color-background-fill-primary-information);
+	color: var(--semantic-color-text-on-primary-fill);
+}
+
+.actionLink {
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+	letter-spacing: var(--semantic-typography-ui-secondary-letter-spacing);
+	text-decoration: none;
+	white-space: nowrap;
+	padding-block: 0.125rem;
+	padding-inline: 0.25rem;
+	border-radius: var(--semantic-dimension-radius-small);
+}
+
+.actionLink:hover {
+	color: var(--semantic-color-text-primary);
+	background: var(--semantic-color-background-fill-ghost-neutral-hover);
+}
+
+.actionLink:focus-visible {
+	outline: var(--semantic-dimension-border-width-focus-halo) solid var(--semantic-color-focus-halo);
+	outline-offset: 1px;
+}
+
+/* Grouped list card */
+.card {
+	border: var(--semantic-dimension-border-width-small) solid var(--semantic-color-border-secondary);
+	border-radius: var(--semantic-dimension-radius-medium);
+	background: var(--semantic-color-background-surface);
+	overflow: hidden;
+}
+
+.list {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+
+.listItem + .listItem {
+	border-block-start: var(--semantic-dimension-border-width-small) solid var(--semantic-color-border-secondary);
+}
+
+/* Row */
+.rowLink {
+	display: flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-small);
+	inline-size: 100%;
+	min-inline-size: 0;
+	min-block-size: 3.5rem;
+	padding: var(--semantic-dimension-space-padding-small) var(--semantic-dimension-space-padding-medium);
+	color: var(--semantic-color-text-primary);
+	text-decoration: none;
+	font: var(--semantic-typography-ui-primary);
+	letter-spacing: var(--semantic-typography-ui-primary-letter-spacing);
+	transition: background-color 100ms ease;
+}
+
+.rowLink:hover {
+	background: var(--semantic-color-background-fill-ghost-neutral-hover);
+}
+
+.rowLink:active {
+	background: var(--semantic-color-background-fill-ghost-neutral-active);
+}
+
+.rowLink:focus-visible {
+	outline: var(--semantic-dimension-border-width-focus-halo) solid var(--semantic-color-focus-halo);
+	outline-offset: -2px;
+}
+
+.rowIcon {
+	flex: none;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	inline-size: 2rem;
+	block-size: 2rem;
+	border-radius: var(--semantic-dimension-radius-small);
+	background: var(--semantic-color-background-fill-secondary);
+	color: var(--semantic-color-icon-secondary);
+}
+
+.rowLink[data-attention-home-status="failed"] .rowIcon {
+	color: var(--semantic-color-text-negative);
+}
+
+.rowLink[data-attention-home-status="working"] .rowIcon,
+.rowLink[data-attention-home-status="unread"] .rowIcon {
+	color: var(--semantic-color-icon-information);
+}
+
+.rowBody {
+	flex: 1 1 auto;
+	min-inline-size: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 0.125rem;
+}
+
+.rowTitle {
+	color: var(--semantic-color-text-primary);
+	font-weight: var(--semantic-font-weight-ui-selected);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.rowMeta {
+	display: flex;
+	align-items: center;
+	gap: 0.375rem;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+	letter-spacing: var(--semantic-typography-ui-secondary-letter-spacing);
+	min-inline-size: 0;
+}
+
+.rowPlace {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.statusDot {
+	flex: none;
+	color: var(--semantic-color-text-secondary);
+}
+
+.statusText {
+	flex: none;
+	font-weight: var(--semantic-font-weight-ui-selected);
+}
+
+.statusText[data-tone="failed"] {
+	color: var(--semantic-color-text-negative);
+}
+
+.statusText[data-tone="working"],
+.statusText[data-tone="unread"] {
+	color: var(--semantic-color-icon-information);
+}
+
+.rowEnd {
+	flex: none;
+	display: inline-flex;
+	align-items: center;
+	gap: 0.25rem;
+	color: var(--semantic-color-text-secondary);
+}
+
+.rowTime {
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+	letter-spacing: var(--semantic-typography-ui-secondary-letter-spacing);
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+.rowChevron {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	inline-size: 1rem;
+	block-size: 1rem;
+	color: var(--semantic-color-icon-secondary);
+	opacity: 0.55;
+}
+
+.rowLink:hover .rowChevron {
+	opacity: 1;
+}
+
+.emptyLine {
+	margin: 0;
+	padding: var(--semantic-dimension-space-padding-medium);
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+	letter-spacing: var(--semantic-typography-ui-secondary-letter-spacing);
+}
+
+.emptyCard {
+	border: var(--semantic-dimension-border-width-small) solid var(--semantic-color-border-secondary);
+	border-radius: var(--semantic-dimension-radius-medium);
+	background: var(--semantic-color-background-surface);
+	text-align: center;
+}
+
+.moreRow {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: var(--semantic-dimension-space-gap-small);
+	padding-block-start: var(--semantic-dimension-space-padding-x-small);
+}
+
+@media (width < 48rem) {
+	.content {
+		padding: var(--semantic-dimension-space-padding-medium) var(--semantic-dimension-space-padding-small)
+			var(--semantic-dimension-space-padding-xx-large);
+		gap: var(--semantic-dimension-space-gap-medium);
+	}
+
+	.title {
+		font-size: 1.25rem;
+	}
+
+	.rowLink {
+		padding-inline: var(--semantic-dimension-space-padding-small);
+		min-block-size: 3.75rem;
+	}
+}

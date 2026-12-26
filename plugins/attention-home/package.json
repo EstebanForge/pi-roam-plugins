@@ -1,0 +1,38 @@
+{
+	"name": "@estebanforge/pi-roam-attention-home",
+	"version": "0.1.0",
+	"description": "Attention home app for Pi Roam: pending Inbox requests, active, unread, and recent sessions, plus the quick-chat composer.",
+	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/EstebanForge/pi-roam-plugins.git",
+		"directory": "plugins/attention-home"
+	},
+	"type": "module",
+	"exports": {
+		"./contract": "./contract.ts",
+		"./package.json": "./package.json"
+	},
+	"files": [
+		"*.ts",
+		"*.tsx",
+		"*.css",
+		"plugin.json",
+		"CHANGELOG.md"
+	],
+	"engines": {
+		"node": ">=26.15.1"
+	},
+	"peerDependencies": {
+		"@earendil-works/pi-roam": "^1.10.0"
+	},
+	"devDependencies": {
+		"@earendil-works/pi-roam": "^1.10.0"
+	},
+	"scripts": {
+		"format": "biome check --write .",
+		"check": "pi-roam plugin check .",
+		"test": "node --disable-warning=ExperimentalWarning --import @earendil-works/pi-roam/v1/testing/register --test --test-timeout=120000 \"test/*.test.ts\"",
+		"test:page": "node --disable-warning=ExperimentalWarning --import @earendil-works/pi-roam/v1/testing/page --test --test-timeout=120000 --test-force-exit \"test/*.test.tsx\""
+	}
+}

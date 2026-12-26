@@ -1,0 +1,9 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "estebanforge.attentionhome",
+	"version": "0.1.0",
+	"title": "Attention home",
+	"description": "Home app showing pending Inbox requests, active, unread, and recent sessions across projects, plus the quick-chat composer.",
+	"icon": "inbox",
+	"requires": ["pi.sessions", "pi.coding"]
+}
