@@ -1,6 +1,6 @@
 {
 	"name": "@estebanforge/pi-roam-agents-md",
-	"version": "0.1.1",
+	"version": "0.1.2",
 	"description": "Appends nested AGENTS.md files to read results in Pi Roam, like the pi nested-agents extension.",
 	"license": "MIT",
 	"repository": {
