@@ -23,6 +23,7 @@ Plugins for [Pi Roam](https://github.com/earendil-works/pi/tree/main/apps/roam).
 | [Observational Memory](plugins/observational-memory/README.md) | Background observations and reflections; compaction summarizes from them |
 | [Redact Secrets](plugins/redact-secrets/README.md) | Redacts secrets, certificates, PII and connection strings from tool output before the model sees them |
 | [RTK Optimizer](plugins/rtk-optimizer/README.md) | Rewrites bash commands to their rtk equivalents and compacts noisy tool output |
+| [Session Auto Name](plugins/session-auto-name/README.md) | Names a session from its first message with a small model call |
 | [Slack](plugins/slack-me/README.md) | Slack tools that act as you |
 | [Todos](plugins/todos/README.md) | Session-owned task lists with open-task reinjection |
 | [Web Providers](plugins/web-providers/README.md) | Web search, contents, grounded answers and research routed per tool through Exa and Brave |
