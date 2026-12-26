@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 import { DEFAULTS, parseModel } from "../config.ts";
 import { nameFromFirstMessage, sanitizeName, systemPromptFor, truncateToMax, userPromptFor } from "../lib/naming.ts";
 import { nameCommandOfMessage, parseNameCommand } from "../lib/session.ts";
-import { personSaid } from "../task.ts";
+import { personSaid, standaloneCommand } from "../task.ts";
 
 describe("session-auto-name", () => {
 	it("computes Pi Roam's mechanical first-message name", () => {
@@ -82,6 +82,13 @@ describe("session-auto-name", () => {
 		);
 		assert.equal(nameCommandOfMessage([{ type: "text", text: '<sender kind="plugin" plugin="x" name="y"/>' }, { type: "text", text: "/name nope" }]), undefined);
 		assert.equal(nameCommandOfMessage([{ type: "text", text: '<sender kind="person" person="p1" name="E"/>' }, { type: "text", text: "/names other" }]), undefined);
+	});
+
+	it("tells a standalone /name from one steering into a run under way", () => {
+		assert.equal(standaloneCommand([{ role: "user" }]), true);
+		assert.equal(standaloneCommand([{ role: "user" }, { role: "assistant", stopReason: "stop" }, { role: "user" }]), true);
+		assert.equal(standaloneCommand([{ role: "user" }, { role: "assistant", stopReason: "toolUse" }, { role: "toolResult" }, { role: "user" }]), false);
+		assert.equal(standaloneCommand([{ role: "user" }, { role: "user" }]), false);
 	});
 
 	it("parses model overrides and exposes the default settings", () => {

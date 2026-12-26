@@ -11,7 +11,7 @@ import { DEFAULTS, type SessionAutoNameSettings } from "./config.ts";
 import { SessionAutoNameSettingsKind } from "./contract.ts";
 import { sessionAutoNamePlugin } from "./plugin.ts";
 import { nameCommandOfMessage, renameSession } from "./lib/session.ts";
-import { AutoNameTask, type AutoNameInput } from "./task.ts";
+import { AutoNameTask, standaloneCommand, type AutoNameInput } from "./task.ts";
 
 /** The session's working folder name (for the topic-project style), or undefined. */
 async function projectNameOf(harness: { readonly value: OpenHarness | undefined }, api: HookApi, context: Context): Promise<string | undefined> {
@@ -77,16 +77,27 @@ export default defineFacet((host) => {
 							if (name === undefined) return undefined;
 							const key = sessionAutoNamePlugin.id("name-command");
 							const marker = `${name}`;
+							const standalone = standaloneCommand(request.messages);
 							const prior = await api.memo<{ readonly command: string; readonly note: string }>(key, context);
+							let renamed: boolean;
 							if (prior !== undefined && prior.command === marker) {
-								return { messages: [...request.messages.slice(0, -1), { role: "user" as const, content: [{ type: "text" as const, text: prior.note }], timestamp: last.timestamp }] };
+								renamed = !prior.note.includes("refused");
+							} else {
+								renamed = await renameSession(runtime.value.session, name, context);
 							}
-							const renamed = await renameSession(runtime.value.session, name, context);
-							const note = renamed
-								? `The user renamed this session to "${name}". Reply with one short confirmation.`
-								: `The user asked to rename this session to "${name}", but the rename was refused. Reply with one short note saying so.`;
-							await api.memo(key, { command: marker, note }, context);
-							return { messages: [...request.messages.slice(0, -1), { role: "user" as const, content: [{ type: "text" as const, text: note }], timestamp: last.timestamp }] };
+							// A standalone command costs a few tokens: the request carries only the note (no system prompt, no
+							// history). A command steering into a run under way (a tool loop, or queued beside a message) keeps the
+							// history so the model continues its work; only the command message is replaced.
+							const note = standalone
+								? renamed
+									? `The user renamed this session to "${name}". Reply with one short confirmation.`
+									: `The user asked to rename this session to "${name}", but the rename was refused. Reply with one short note saying so.`
+								: renamed
+									? `The user renamed this session to "${name}" (a chat command, not a task). Continue your current work; mention the rename only if asked.`
+									: `The user asked to rename this session to "${name}", but the rename was refused. Continue your current work.`;
+							if (prior === undefined || prior.command !== marker) await api.memo(key, { command: marker, note }, context);
+							const replacement = { role: "user" as const, content: [{ type: "text" as const, text: note }], timestamp: last.timestamp };
+							return { messages: standalone ? [replacement] : [...request.messages.slice(0, -1), replacement] };
 						},
 						// After each answered run: the task counts the turn and names the session when due.
 						afterRun: async (_run, api, context) => {

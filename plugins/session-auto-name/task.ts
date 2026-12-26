@@ -69,6 +69,18 @@ export function personSaid(content: unknown, entry: { readonly kind: string; rea
 	return said;
 }
 
+/**
+ * Whether a `/name` command is the only pending input: nothing before it, or an assistant answer that ended its run.
+ * When the command steers into a run under way (a tool loop, or queued beside another message), the history must stay
+ * so the model keeps working.
+ */
+export function standaloneCommand(messages: readonly { readonly role?: unknown; readonly stopReason?: unknown }[]): boolean {
+	const before = messages
+		.slice(0, -1)
+		.findLast((message) => message.role === "user" || message.role === "assistant" || message.role === "toolResult");
+	return before === undefined || (before.role === "assistant" && before.stopReason === "stop");
+}
+
 function assistantText(content: unknown): string {
 	return textBlocks(content).trim();
 }
