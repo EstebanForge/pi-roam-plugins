@@ -41,10 +41,10 @@ export function getDenyShellCommitEnabled(): boolean {
 }
 
 export const SHELL_COMMIT_BLOCK_REASON =
-  "Shell git commit is blocked (git-deny-shell-commit is on). Use the git_commit tool instead: your draft goes through the editable preview dialog before anything touches git. Toggle: /git deny-commit off.";
+  "Shell git commit is blocked (git-deny-shell-commit is on). Use the git_commit tool instead: your draft goes through the approval card before anything touches git.";
 
-const SHELL_TOOL_NAMES = ["bash", "exec_command", "write_stdin"] as const;
-const WRAPPERS = new Set(["sudo", "command", "builtin", "noglob", "env"]);
+const SHELL_TOOL_NAMES = ["bash", "exec_command", "write_stdin", "bash_background"] as const;
+const WRAPPERS = new Set(["sudo", "command", "builtin", "noglob", "env", "rtk"]);
 // Wrappers that take their own flags before the command. Only value-taking
 // flags are listed; boolean wrapper flags are skipped without a value.
 const WRAPPER_VALUE_FLAGS: Record<string, Set<string>> = {

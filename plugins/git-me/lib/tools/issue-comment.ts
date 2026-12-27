@@ -2,8 +2,7 @@ import { resolve } from "node:path";
 import { Type, type Static } from "../type.ts";
 import type { AgentToolResult, ToolDefinition } from "../tool-types.ts";
 import { runGh, requireGitRepo, requireGh, GitMeEnvError } from "../auth.ts";
-import { describeReviewPayload, repoContextLabel, gateRepoSuffix } from "../format.ts";
-import { extractUrl } from "../git.ts";
+import { extractUrl, resolveCwd } from "../git.ts";
 import { ghRepoView } from "../github.ts";
 import { parseRepoParam, repoParamConflict } from "../repo-target.ts";
 import {
@@ -58,7 +57,7 @@ export const issueCommentTool: ToolDefinition<typeof Params, GitDetails> = {
     _onUpdate,
     ctx,
   ): Promise<AgentToolResult<GitDetails>> {
-    const cwd = params.cwd ?? ctx.cwd;
+    const cwd = resolveCwd(params.cwd, ctx.cwd);
     const conflict = repoParamConflict(params);
     if (conflict) return toToolResult(conflict);
     const repoInput = parseRepoParam(params.repo);

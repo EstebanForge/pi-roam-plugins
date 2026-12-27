@@ -94,7 +94,7 @@ describe("Claude provider adapter", () => {
 		const discovered = parseClaudeCatalog(configOptions).models[2];
 		assert.deepEqual(claudeAdapter.modelOption({ id: "opus" } as never, { discovered }), { id: "model", value: "opus[1m]" });
 		assert.deepEqual(claudeAdapter.effortOption({ reasoning: "high", discovered }), { id: "effort", value: "high" });
-		assert.equal(claudeAdapter.effortOption({ reasoning: "off" }), undefined);
+		assert.equal(claudeAdapter.effortOption({}), undefined);
 	});
 
 	it("spawns the configured binary with the environment merged", () => {

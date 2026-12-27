@@ -55,20 +55,20 @@ export interface ApprovalGatePolicy {
 /** What the gate asked about in a call's task: the request, and the arguments a person read. */
 type Asked = { readonly request: RequestId; readonly args: string; readonly state?: string };
 
-/** The session's working folder, where the write tools run. */
+/** The session's working folder, where the write tools run; `undefined` when it cannot be resolved. */
 async function gateCwd(
 	harness: { readonly value: OpenHarness | undefined } | undefined,
-	conversationId: string,
+	conversationId: unknown,
 	context: never,
-): Promise<string> {
+): Promise<string | undefined> {
 	try {
 		const open = harness?.value;
-		if (open === undefined) return process.cwd();
+		if (open === undefined) return undefined;
 		const location = await open.location(conversationKey(conversationId as never), context);
 		const env = location === undefined ? undefined : await open.env(location, context);
-		return env?.cwd ?? process.cwd();
+		return env?.cwd;
 	} catch {
-		return process.cwd();
+		return undefined;
 	}
 }
 
@@ -77,15 +77,28 @@ export function approvalGate(policy: ApprovalGatePolicy, harness?: { readonly va
 	return hook(ToolTask, {
 		beforeTool: async (call, api, context) => {
 			const cwd = await gateCwd(harness, api.conversationId, context as never);
-			const question = policy.questionFor(call.name, call.arguments, cwd);
+			// A fingerprinted write must know the session's folder: the server's folder would fingerprint another repo.
+			if (policy.stateFingerprint !== undefined && cwd === undefined) {
+				return { block: `${policy.plugin}: could not resolve the session folder to fingerprint the write; nothing was done.` };
+			}
+			const question = policy.questionFor(call.name, call.arguments, cwd ?? process.cwd());
 			if (question === undefined) return undefined;
-			// The card must show the whole call: an oversized one is refused instead of cut.
-			if (question.summary.length > MAX_SUMMARY_CHARS) {
+			const state = cwd === undefined ? undefined : policy.stateFingerprint?.(call.name, call.arguments, cwd);
+			const summary =
+				state === undefined
+					? question.summary
+					: question.summary === ""
+						? `state at approval: ${state}`
+						: `${question.summary}\n\nstate at approval: ${state}`;
+			// The card must show the whole call and draft: an oversized one is refused instead of cut or failing the schema.
+			const draft = question.draft;
+			if (summary.length > MAX_SUMMARY_CHARS || (draft !== undefined && draft.length > MAX_SUMMARY_CHARS)) {
+				const parts = [`summary ${summary.length} characters`];
+				if (draft !== undefined) parts.push(`draft ${draft.length} characters`);
 				return {
-					block: `${policy.plugin}: the call is ${question.summary.length} characters, over the ${MAX_SUMMARY_CHARS}-character approval card limit. ${policy.tooLargeHint ?? "Split it into smaller calls."}`,
+					block: `${policy.plugin}: the approval card is too large (${parts.join(", ")}; limit ${MAX_SUMMARY_CHARS}). ${policy.tooLargeHint ?? "Split it into smaller calls."}`,
 				};
 			}
-			const state = policy.stateFingerprint?.(call.name, call.arguments, cwd);
 			const asked = await api.memo<Asked>(policy.asked, context);
 			const args = JSON.stringify(call.arguments);
 			if (asked !== undefined && asked.args !== args)
@@ -104,12 +117,6 @@ export function approvalGate(policy: ApprovalGatePolicy, harness?: { readonly va
 				return undefined;
 			}
 			const gated = { conversationId: api.conversationId, callId: call.id, taskId: api.taskId };
-			const summary =
-				state === undefined
-					? question.summary
-					: question.summary === ""
-						? `state at approval: ${state}`
-						: `${question.summary}\n\nstate at approval: ${state}`;
 			let receipt: Awaited<ReturnType<typeof raiseAsAgents>>;
 			try {
 				receipt = await raiseAsAgents(

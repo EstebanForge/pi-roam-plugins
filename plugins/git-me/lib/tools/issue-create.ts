@@ -1,7 +1,8 @@
 import { Type, type Static } from "../type.ts";
+import { resolveCwd } from "../git.ts";
 import type { AgentToolResult, ToolDefinition } from "../tool-types.ts";
 import { runGh, requireGitRepo, requireGh, GitMeEnvError } from "../auth.ts";
-import { describeTitleBodyPayload, repoContextLabel, gateRepoSuffix, toTitleBodyPrefill, fromTitleBodyPrefill } from "../format.ts";
+import { toTitleBodyPrefill, fromTitleBodyPrefill } from "../format.ts";
 import { ghRepoView } from "../github.ts";
 import { parseRepoParam, repoParamConflict } from "../repo-target.ts";
 import { toToolResult, errorText, type GitDetails } from "../result.ts";
@@ -42,7 +43,7 @@ export const issueCreateTool: ToolDefinition<typeof Params, GitDetails> = {
     _onUpdate,
     ctx,
   ): Promise<AgentToolResult<GitDetails>> {
-    const cwd = params.cwd ?? ctx.cwd;
+    const cwd = resolveCwd(params.cwd, ctx.cwd);
     const conflict = repoParamConflict(params);
     if (conflict) return toToolResult(conflict);
     const repoInput = parseRepoParam(params.repo);
@@ -58,9 +59,8 @@ export const issueCreateTool: ToolDefinition<typeof Params, GitDetails> = {
     const targetRepo = repoInput.kind === "ok" ? repoInput.slug : ghRepoView(cwd)?.nameWithOwner ?? null;
 
     const prefill = toTitleBodyPrefill(params.title, params.body);
-    const summary = describeTitleBodyPayload(params.title, params.body);
 
-    const { title, body } = fromTitleBodyPrefill(prefill);
+    const { title, body } = fromTitleBodyPrefill(prefill, params.title);
     if (!title || !body) {
       return toToolResult(
         "git-me: issue title and body are both required. Edit left one empty; nothing was created.",

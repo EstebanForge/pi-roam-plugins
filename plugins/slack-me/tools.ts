@@ -35,7 +35,7 @@ export const GUIDANCE = [
 
 /** The Slack tools as Pi Roam tools: the model calls them directly, as it does in the pi extension. */
 /** The session's working folder, so relative image paths resolve against it, not the server's folder. */
-async function sessionCwd(harness: { readonly value: OpenHarness | undefined } | undefined, conversationId: string, context: never): Promise<string> {
+async function sessionCwd(harness: { readonly value: OpenHarness | undefined } | undefined, conversationId: unknown, context: never): Promise<string> {
 	try {
 		const open = harness?.value;
 		if (open === undefined) return process.cwd();

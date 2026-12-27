@@ -58,7 +58,7 @@ export const GUIDANCE = [
 ].join(" ");
 
 /** The Asana tools as Pi Roam tools: the model calls them directly. */
-async function sessionCwd(harness: { readonly value: OpenHarness | undefined } | undefined, conversationId: string, context: never): Promise<string> {
+async function sessionCwd(harness: { readonly value: OpenHarness | undefined } | undefined, conversationId: unknown, context: never): Promise<string> {
 	try {
 		const open = harness?.value;
 		if (open === undefined) return process.cwd();

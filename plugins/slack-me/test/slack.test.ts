@@ -103,3 +103,16 @@ describe("slack approval question", () => {
 		assert.equal(MAX_SUMMARY_CHARS, 20_000);
 	});
 });
+
+describe("slack gate drafts with blocks", () => {
+	it("leaves the draft read-only when blocks carry the visible message", async () => {
+		const { questionFor } = await import("../gate.ts");
+		const withBlocks = questionFor("slack_post_message", { channel: "C1", text: "fallback", blocks: [{ type: "section" }] });
+		assert.equal(withBlocks?.draft, undefined);
+		assert.equal(withBlocks?.field, undefined);
+		const withoutBlocks = questionFor("slack_post_message", { channel: "C1", text: "hello" });
+		assert.equal(withoutBlocks?.draft, "hello");
+		const updateWithBlocks = questionFor("slack_update_message", { channel: "C1", ts: "1.2", text: "fallback", blocks: [{ type: "section" }] });
+		assert.equal(updateWithBlocks?.draft, undefined);
+	});
+});

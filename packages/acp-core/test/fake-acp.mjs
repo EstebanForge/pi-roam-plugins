@@ -34,6 +34,8 @@ rl.on("line", (line) => {
 		return;
 	}
 	if (msg.method === "session/new") {
+		const sessionLog = process.env.FAKE_ACP_SESSION_LOG;
+		if (sessionLog) fs.appendFileSync(sessionLog, "new\n");
 		meta = msg.params?._meta;
 		mcpCount = Array.isArray(msg.params?.mcpServers) ? msg.params.mcpServers.length : 0;
 		if (process.env.FAKE_ACP_NOISE === "1") process.stdout.write("Opening in existing browser session.\n");
@@ -41,6 +43,8 @@ rl.on("line", (line) => {
 		return;
 	}
 	if (msg.method === "session/set_config_option") {
+		const configLog = process.env.FAKE_ACP_CONFIG_LOG;
+		if (configLog) fs.appendFileSync(configLog, `${JSON.stringify({ configId: msg.params.configId, value: msg.params.value })}\n`);
 		if (msg.params.configId === "model") {
 			model = msg.params.value;
 			// A model without effort (haiku) drops the effort option, as the real Claude adapter does.

@@ -18,25 +18,26 @@ export function ensureDir(state: BgState, randomId: () => string): string {
 	return state.dir;
 }
 
-/** Adds a job that has not started yet (pid 0) and answers it. */
+/** Adds a job that has not started yet (pid 0) and answers it: the id is allocated here and the job's paths come from it. */
 export function addJob(
 	state: BgState,
 	input: {
 		readonly command: string;
 		readonly cwd: string;
-		readonly logPath: string;
-		readonly exitPath: string;
 		readonly startedAt: number;
 		readonly waiting: boolean;
+		paths(id: string): { readonly logPath: string; readonly exitPath: string };
 	},
 ): BgJob {
+	const id = nextJobId(state);
+	const { logPath, exitPath } = input.paths(id);
 	const job: BgJob = {
-		id: nextJobId(state),
+		id,
 		command: input.command,
 		cwd: input.cwd,
 		pid: 0,
-		logPath: input.logPath,
-		exitPath: input.exitPath,
+		logPath,
+		exitPath,
 		startedAt: input.startedAt,
 		status: "running",
 		...(input.waiting ? { waiting: true } : {}),

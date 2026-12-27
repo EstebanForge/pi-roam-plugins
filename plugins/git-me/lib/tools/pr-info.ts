@@ -1,7 +1,7 @@
 import { Type } from "../type.ts";
 import type { AgentToolResult, ToolDefinition } from "../tool-types.ts";
 import { requireGitRepo, requireGh, GitMeEnvError } from "../auth.ts";
-import { ghPrViewCurrentBranch } from "../git.ts";
+import { ghPrViewCurrentBranch, resolveCwd } from "../git.ts";
 import { toToolResult, type GitDetails } from "../result.ts";
 import {
   GIT_PR_INFO_TITLE,
@@ -25,7 +25,7 @@ export const prInfoTool: ToolDefinition<typeof Params, GitDetails> = {
     _onUpdate,
     ctx,
   ): Promise<AgentToolResult<GitDetails>> {
-    const cwd = params.cwd ?? ctx.cwd;
+    const cwd = resolveCwd(params.cwd, ctx.cwd);
     // Preflight env so a missing repo or missing/unauthed `gh` surfaces one
     // actionable error instead of a generic "no PR" that hides the cause.
     try {

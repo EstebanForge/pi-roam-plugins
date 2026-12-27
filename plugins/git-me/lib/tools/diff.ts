@@ -1,6 +1,6 @@
 import { Type, type Static } from "../type.ts";
 import type { AgentToolResult, ToolDefinition } from "../tool-types.ts";
-import { gitDiff } from "../git.ts";
+import { gitDiff, resolveCwd } from "../git.ts";
 import { toToolResult, type GitDetails } from "../result.ts";
 import {
   GIT_DIFF_TITLE,
@@ -52,7 +52,7 @@ export const diffTool: ToolDefinition<typeof Params, GitDetails> = {
     _onUpdate,
     ctx,
   ): Promise<AgentToolResult<GitDetails>> {
-    const cwd = params.cwd ?? ctx.cwd;
+    const cwd = resolveCwd(params.cwd, ctx.cwd);
     const text = gitDiff(
       parseDiffTarget(params.target),
       cwd,

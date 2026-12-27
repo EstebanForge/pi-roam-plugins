@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- file reads refuse when the session folder or local machine cannot be resolved instead of falling back to the server's folder; missing paths are refused before the session lookup.
+- the Send to Agent labels are exported from `messages.ts` so the shared component's `t` type checks.
+
 ## [0.1.2] - 2026-12-27
 
 ### Changed

@@ -48,3 +48,8 @@ Background runs with wake messages and `/claude-stop`-style commands, `includeCo
 npm run check
 npm test
 ```
+
+## Permissions
+
+The peers run with their own permissive defaults: `ask_claude` uses `mode: "full"` by default, `ask_codex` uses `sandbox: "danger-full-access"` by default, and `ask_antigravity` passes `--dangerously-skip-permissions` unless `antigravity.skipPermissions` is false. These runs do not pass through Pi Roam's approval gates (unlike `git-me`, Asana, Slack and Atlassian write tools): a delegated peer can edit files, commit or post as you. Pass a narrower `mode`/`sandbox` or set `skipPermissions: false` where you need a gate.
+

@@ -35,3 +35,8 @@ npm test
 ```
 
 Tests run against `test/fake-agy.mjs` and need no login or network access.
+
+## Tool permissions
+
+Pi Roam's tools reach agy through the loopback MCP server named `pi_roam` passed at `session/new`; every native agy tool is refused. agy's permission requests for its `call_mcp_tool` bridge are allowed by name: if agy also loads its own MCP configuration (servers other than `pi_roam`), those calls would pass this check too. Keep agy's own MCP configuration empty when running it through this provider.
+

@@ -78,7 +78,7 @@ export function lastUserText(context: TranscriptContext): string | undefined {
 	return undefined;
 }
 
-export function mapStopReason(reason: string): { stopReason: StopReason; errorMessage?: string } {
+export function mapStopReason(reason: string): { stopReason: "stop" | "length" | "aborted" | "error"; errorMessage?: string } {
 	switch (reason) {
 		case "end_turn":
 		case "stop_sequence":

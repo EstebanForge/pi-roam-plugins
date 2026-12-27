@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- `addJob` allocates the job id and derives its paths from it; the tool no longer repeats the id logic.
+
 ## [0.1.1] - 2026-12-27
 
 ### Changed

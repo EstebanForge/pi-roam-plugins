@@ -25,9 +25,9 @@
 // the NEW body -> PATCH only after the user accepts.
 
 import { Type, type Static } from "../type.ts";
+import { resolveCwd } from "../git.ts";
 import type { AgentToolResult, ToolDefinition } from "../tool-types.ts";
 import { runGh, requireGitRepo, requireGh, GitMeEnvError } from "../auth.ts";
-import { describeReviewPayload, repoContextLabel } from "../format.ts";
 import { resolvePrForBranch, branchPrRefusal } from "../pr-target.ts";
 import type { GhPullRequest } from "../types.ts";
 import { ghRepoView } from "../github.ts";
@@ -216,7 +216,7 @@ export function buildCommentEditTool(
       ctx,
     ): Promise<AgentToolResult<GitDetails>> {
       const p = params as unknown as CommentEditParams;
-      const cwd = p.cwd ?? ctx.cwd;
+      const cwd = resolveCwd(p.cwd, ctx.cwd);
       const conflict = repoParamConflict(p);
       if (conflict) return toToolResult(conflict);
       const repoInput = parseRepoParam(p.repo);

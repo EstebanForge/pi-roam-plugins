@@ -1,7 +1,8 @@
 import { Type, type Static } from "../type.ts";
+import { resolveCwd } from "../git.ts";
 import type { AgentToolResult, ToolDefinition } from "../tool-types.ts";
 import { runGh, requireGitRepo, requireGh, GitMeEnvError } from "../auth.ts";
-import { describeTitleBodyPayload, repoContextLabel, gateRepoSuffix, toTitleBodyPrefill, fromTitleBodyPrefill } from "../format.ts";
+import { toTitleBodyPrefill, fromTitleBodyPrefill } from "../format.ts";
 import { ghRepoView } from "../github.ts";
 import { resolvePrForBranch, branchPrRefusal, verifyPrTarget, prTargetLabel, branchLabel } from "../pr-target.ts";
 import { toToolResult, errorText, type GitDetails } from "../result.ts";
@@ -46,7 +47,7 @@ export const prUpsertTool: ToolDefinition<typeof Params, GitDetails> = {
     _onUpdate,
     ctx,
   ): Promise<AgentToolResult<GitDetails>> {
-    const cwd = params.cwd ?? ctx.cwd;
+    const cwd = resolveCwd(params.cwd, ctx.cwd);
     try {
       requireGitRepo(cwd);
       requireGh();
@@ -81,9 +82,8 @@ export const prUpsertTool: ToolDefinition<typeof Params, GitDetails> = {
     const targetRepo = ghRepoView(cwd)?.nameWithOwner ?? null;
 
     const prefill = toTitleBodyPrefill(params.title, params.body);
-    const summary = describeTitleBodyPayload(params.title, params.body);
 
-    const { title, body } = fromTitleBodyPrefill(prefill);
+    const { title, body } = fromTitleBodyPrefill(prefill, params.title);
     if (!title || !body) {
       return toToolResult(
         "git-me: PR title and body are both required. Edit left one empty; nothing was applied.",

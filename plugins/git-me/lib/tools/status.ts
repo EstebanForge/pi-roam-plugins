@@ -1,6 +1,6 @@
 import { Type, type Static } from "../type.ts";
 import type { AgentToolResult, ToolDefinition } from "../tool-types.ts";
-import { gitStatus } from "../git.ts";
+import { gitStatus, resolveCwd } from "../git.ts";
 import { toToolResult, type GitDetails } from "../result.ts";
 import {
   GIT_STATUS_TITLE,
@@ -32,7 +32,7 @@ export const statusTool: ToolDefinition<typeof Params, GitDetails> = {
     _onUpdate,
     ctx,
   ): Promise<AgentToolResult<GitDetails>> {
-    const cwd = params.cwd ?? ctx.cwd;
+    const cwd = resolveCwd(params.cwd, ctx.cwd);
     const text = gitStatus(cwd, params.max_lines ?? 200);
     return toToolResult(text);
   },

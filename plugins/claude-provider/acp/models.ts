@@ -1,7 +1,10 @@
 // Model catalog for the Claude provider: read from the adapter's `session/new` config options (the `model` and
 // `effort` selects) and mapped to Pi Roam's model list.
 
-import type { Api, Model, ThinkingLevel } from "@earendil-works/pi-roam/v1";
+import type { Api, Model } from "@earendil-works/pi-roam/v1";
+
+/** Pi Roam's thinking levels (the reasoning option of a model call). */
+type ThinkingLevel = "off" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max";
 import type { AcpConfigOption } from "@estebanforge/pi-roam-acp-core/client";
 
 export const PROVIDER_ID = "claude";

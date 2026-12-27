@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- custom field values are typed for `resolveField`, and the tool result import path is corrected.
+
 ## [0.1.2] - 2026-12-27
 
 ### Changed

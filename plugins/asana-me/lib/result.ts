@@ -1,4 +1,4 @@
-import type { AgentToolResult } from "tool-types.ts";
+import type { AgentToolResult } from "./tool-types.ts";
 
 export type AsanaDetails = undefined;
 

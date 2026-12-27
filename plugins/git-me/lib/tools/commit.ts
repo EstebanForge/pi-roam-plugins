@@ -2,8 +2,8 @@ import { Type, type Static } from "../type.ts";
 import type { AgentToolResult, ToolDefinition } from "../tool-types.ts";
 import { spawn } from "node:child_process";
 import { runGit, requireGitRepo, GitMeEnvError } from "../auth.ts";
-import { gitCommitWebUrl, gitToplevel, stagedDiffDigest } from "../git.ts";
-import { formatCommitMessage, oneLine, repoContextLabel } from "../format.ts";
+import { gitCommitWebUrl, stagedDiffDigest, resolveCwd } from "../git.ts";
+import { formatCommitMessage } from "../format.ts";
 import { toToolResult, errorText, type GitDetails } from "../result.ts";
 import {
   COMMIT_TITLE,
@@ -47,7 +47,7 @@ export const commitTool: ToolDefinition<typeof Params, GitDetails> = {
     _onUpdate,
     ctx,
   ): Promise<AgentToolResult<GitDetails>> {
-    const cwd = params.cwd ?? ctx.cwd;
+    const cwd = resolveCwd(params.cwd, ctx.cwd);
     try {
       requireGitRepo(cwd);
     } catch (err) {
@@ -93,12 +93,6 @@ export const commitTool: ToolDefinition<typeof Params, GitDetails> = {
     }
 
     const prefill = formatCommitMessage(params.subject, params.body);
-    const summary = `commit message:\n${oneLine(prefill)}`;
-
-    // The gate must name the repo the commit lands in, even when cwd is the
-    // session default: wrong-checkout commits are invisible otherwise.
-    const toplevel = gitToplevel(cwd);
-    const repoLabel = toplevel ? ` (repo: ${toplevel})` : repoContextLabel(cwd, ctx.cwd);
 
     const message = (prefill).trimEnd() + "\n";
     if (!message.trim()) {

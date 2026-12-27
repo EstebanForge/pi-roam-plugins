@@ -1,7 +1,7 @@
 import { Type, type Static } from "../type.ts";
+import { resolveCwd } from "../git.ts";
 import type { AgentToolResult, ToolDefinition } from "../tool-types.ts";
 import { runGh, requireGitRepo, requireGh, GitMeEnvError } from "../auth.ts";
-import { describeReviewPayload, repoContextLabel, gateRepoSuffix } from "../format.ts";
 import { resolvePrForBranch, branchPrRefusal, ghPrByNumber, verifyPrTarget, prTargetLabel, branchLabel } from "../pr-target.ts";
 import type { GhPullRequest } from "../types.ts";
 import { ghRepoView } from "../github.ts";
@@ -68,7 +68,7 @@ export const prReviewTool: ToolDefinition<typeof Params, GitDetails> = {
     _onUpdate,
     ctx,
   ): Promise<AgentToolResult<GitDetails>> {
-    const cwd = params.cwd ?? ctx.cwd;
+    const cwd = resolveCwd(params.cwd, ctx.cwd);
     const conflict = repoParamConflict(params);
     if (conflict) return toToolResult(conflict);
     const repoInput = parseRepoParam(params.repo);
@@ -121,13 +121,6 @@ export const prReviewTool: ToolDefinition<typeof Params, GitDetails> = {
       // identity), even though the number is the binding.
       branch = repoInput.kind === "ok" ? null : branchLabel(cwd);
     }
-
-    const eventLabel =
-      (event === "APPROVE"
-        ? `Approve ${prTargetLabel(resolved, branch)}`
-        : event === "REQUEST_CHANGES"
-          ? `Request changes on ${prTargetLabel(resolved, branch)}`
-          : `Post this review comment on ${prTargetLabel(resolved, branch)}`) + gateRepoSuffix(targetRepo) + "?" + repoContextLabel(cwd, ctx.cwd);
 
     const body = (params.body).trimEnd();
     if (!body) {

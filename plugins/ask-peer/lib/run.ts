@@ -264,6 +264,7 @@ export function runProcess(opts: RunProcessOptions): Promise<RunProcessOutcome> 
 		}
 		const proc = spawn(target.file, args, {
 			cwd,
+			env,
 			stdio: [stdin !== undefined ? "pipe" : "ignore", "pipe", "pipe"],
 			shell: false,
 			detached: platform !== "win32",

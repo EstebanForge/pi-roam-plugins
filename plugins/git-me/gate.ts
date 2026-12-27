@@ -12,6 +12,7 @@ import { GitMeApproval } from "./contract.ts";
 import { shellCommitBlocker } from "./lib/deny.ts";
 import { formatCommitMessage } from "./lib/format.ts";
 import { gitCurrentBranch, gitToplevel, stagedDiffDigest } from "./lib/git.ts";
+import { ghRepoView } from "./lib/github.ts";
 import { gitMePlugin } from "./plugin.ts";
 
 export { approved, decisionOf } from "@estebanforge/pi-roam-approval-core";
@@ -60,8 +61,19 @@ function detailsOf(args: Record<string, unknown>, omit: readonly string[]): stri
 	return Object.keys(shown).length === 0 ? "" : JSON.stringify(shown, null, 2);
 }
 
-/** What a person is asked about `name` with `args`; `undefined`: not a gated write tool. */
-export function questionFor(name: string, args: Record<string, unknown>): ApprovalQuestion | undefined {
+/** Summary lines joined, empty ones left out. */
+function joinSummary(...lines: Array<string | undefined>): string {
+	return lines.filter((line): line is string => line !== undefined && line !== "").join("\n\n");
+}
+
+/** The repository a GitHub write targets: the explicit slug, else the checkout's `gh repo view`, else its git root. */
+function repoOf(cwd: string, explicit: unknown): string {
+	if (typeof explicit === "string" && explicit.trim() !== "") return explicit.trim();
+	return ghRepoView(cwd)?.nameWithOwner ?? gitToplevel(cwd) ?? cwd;
+}
+
+/** What a person is asked about `name` with `args` in `cwd`; `undefined`: not a gated write tool. */
+export function questionFor(name: string, args: Record<string, unknown>, cwd: string = process.cwd()): ApprovalQuestion | undefined {
 	if (!WRITE_TOOLS.includes(name)) return undefined;
 	const text = (key: string) => (typeof args[key] === "string" ? (args[key] as string) : undefined);
 	const base = { tool: name, title: TITLES[name] ?? name };
@@ -69,7 +81,8 @@ export function questionFor(name: string, args: Record<string, unknown>): Approv
 		const draft = formatCommitMessage(text("subject") ?? "", text("body"));
 		return {
 			...base,
-			summary: detailsOf(args, ["subject", "body"]),
+			// The card names the repository the commit lands in: a wrong-checkout commit is invisible otherwise.
+			summary: joinSummary(detailsOf(args, ["subject", "body"]), `repo: ${gitToplevel(cwd) ?? cwd}`),
 			draft,
 			draftLabel: "Commit message",
 			field: "commit",
@@ -80,7 +93,11 @@ export function questionFor(name: string, args: Record<string, unknown>): Approv
 		const body = text("body") ?? "";
 		return {
 			...base,
-			summary: detailsOf(args, ["title", "body"]),
+			summary: joinSummary(
+				detailsOf(args, ["title", "body"]),
+				`repo: ${repoOf(cwd, args.repo)}`,
+				`branch: ${gitCurrentBranch(cwd) ?? "(detached)"} -> ${text("base") ?? "main"}`,
+			),
 			draft: body === "" ? title : `${title}\n\n${body}`,
 			draftLabel: "Pull request title and body",
 			field: "pr",
@@ -89,7 +106,7 @@ export function questionFor(name: string, args: Record<string, unknown>): Approv
 	const body = text("body") ?? text("text") ?? "";
 	return {
 		...base,
-		summary: detailsOf(args, ["body", "text"]),
+		summary: joinSummary(detailsOf(args, ["body", "text"]), `repo: ${repoOf(cwd, args.repo ?? args.repository)}`),
 		draft: body,
 		draftLabel: name === "git_pr_review" ? "Review body" : "Comment body",
 		field: "body",
@@ -151,7 +168,7 @@ export function approvalGate(harness?: { readonly value: OpenHarness | undefined
 		request: GitMeApproval,
 		why: "The agent wants to write to git or GitHub as you.",
 		noun: "git or GitHub write",
-		questionFor: (name, args) => questionFor(name, args),
+		questionFor: (name, args, cwd) => questionFor(name, args, cwd),
 		applyEdit: (question, args, text) => applyEdit(question, args, text),
 		stateFingerprint: (name, args, cwd) => stateFingerprint(name, args, cwd),
 	};

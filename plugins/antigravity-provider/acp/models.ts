@@ -6,7 +6,10 @@ import {
 	isHiddenAgyModel,
 	splitAgyTier,
 } from "@estebanforge/pi-roam-agy-models";
-import type { Api, Model, ThinkingLevel } from "@earendil-works/pi-roam/v1";
+import type { Api, Model } from "@earendil-works/pi-roam/v1";
+
+/** Pi Roam's thinking levels (the reasoning option of a model call). */
+type ThinkingLevel = "off" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max";
 
 export const PROVIDER_ID = "antigravity";
 export const API_ID = "antigravity-acp" as Api;

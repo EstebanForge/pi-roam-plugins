@@ -1,4 +1,4 @@
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { Type, type Static } from "../type.ts";
@@ -101,8 +101,8 @@ export const downloadAttachmentTool: ToolDefinition<
 
       const { bytes, contentType } = await zdDownload(attachment.content_url);
 
-      const dir = path.join(tmpdir(), "pi-zendesk-me");
-      await mkdir(dir, { recursive: true });
+      // A fresh private directory per download: a predictable shared path could be pre-created or read by others.
+      const dir = await mkdtemp(path.join(tmpdir(), "pi-zendesk-me-"));
       const filePath = path.join(
         dir,
         `${attachment.id}-${sanitizeFileName(attachment.file_name)}`,

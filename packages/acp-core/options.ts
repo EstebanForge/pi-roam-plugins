@@ -15,7 +15,7 @@ export async function applyModelOptions<D>(
 	configOptions: AcpConfigOption[],
 	model: Model<Api>,
 	options: AcpStreamOptions<D>,
-): Promise<void> {
+): Promise<AcpConfigOption[]> {
 	let current = configOptions;
 	const modelChoice = adapter.modelOption(model, options);
 	if (modelChoice !== undefined && supportsChoice(current, modelChoice.id, modelChoice.value)) {
@@ -25,8 +25,10 @@ export async function applyModelOptions<D>(
 	}
 	const effortChoice = adapter.effortOption(options);
 	if (effortChoice !== undefined && supportsChoice(current, effortChoice.id, effortChoice.value)) {
-		await client.setConfigOption(acpSessionId, effortChoice.id, effortChoice.value);
+		const updated = await client.setConfigOption(acpSessionId, effortChoice.id, effortChoice.value);
+		if (updated !== undefined && updated.length > 0) current = updated;
 	}
+	return current;
 }
 
 /** Whether `configOptions` offers `id` with `value` (a session that lists no options takes any). */

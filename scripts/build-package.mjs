@@ -2,7 +2,9 @@
 // (splitting on) so the package's entry points share one instance of its modules. The host packages are external:
 // the plugin build answers them. Plugins bundle the built files at plugin build time.
 
+import { execFileSync } from "node:child_process";
 import { readFileSync, rmSync } from "node:fs";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 
@@ -31,4 +33,10 @@ await build({
 		"react",
 		"react/jsx-runtime",
 	],
+});
+// Type declarations beside the built JS (the package's entry points and their types).
+const root = fileURLToPath(new URL("..", import.meta.url));
+execFileSync(process.execPath, [join(root, "node_modules/typescript/bin/tsc"), "-p", join(dir, "tsconfig.build.json")], {
+	cwd: dir,
+	stdio: "inherit",
 });

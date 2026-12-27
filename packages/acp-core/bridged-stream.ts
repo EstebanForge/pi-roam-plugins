@@ -124,7 +124,8 @@ async function openSession<D>(
 		created = session;
 		const newSession = await client.newSession(cwd, adapter.newSessionMeta?.());
 		session.acpSessionId = newSession.sessionId;
-		await applyModelOptions(adapter, client, newSession.sessionId, newSession.configOptions, model, options);
+		session.configOptions = await applyModelOptions(adapter, client, newSession.sessionId, newSession.configOptions, model, options);
+		session.appliedOptions = optionKey(adapter, model, options);
 		return session;
 	} catch (error) {
 		if (session !== undefined) dropSession(session);
@@ -169,6 +170,41 @@ function abortablePause(ms: number, signal: AbortSignal | undefined): Promise<vo
 		};
 		signal?.addEventListener("abort", onAbort, { once: true });
 	});
+}
+
+/** The model and effort choices the adapter would apply now, as one comparable key. */
+function optionKey<D>(adapter: AcpAdapter<D>, model: Model<Api>, options: AcpStreamOptions<D>): string {
+	const modelChoice = adapter.modelOption(model, options);
+	const effortChoice = adapter.effortOption(options);
+	return JSON.stringify([modelChoice?.id ?? "", modelChoice?.value ?? "", effortChoice?.id ?? "", effortChoice?.value ?? ""]);
+}
+
+/** Reapplies the model and effort options when they changed since the session last had them (a live conversation). */
+async function syncModelOptions<D>(
+	session: AgentSession,
+	adapter: AcpAdapter<D>,
+	model: Model<Api>,
+	options: AcpStreamOptions<D>,
+): Promise<void> {
+	const key = optionKey(adapter, model, options);
+	if (session.appliedOptions === key) return;
+	session.configOptions = await applyModelOptions(
+		adapter,
+		session.client,
+		session.acpSessionId,
+		session.configOptions ?? [],
+		model,
+		options,
+	);
+	session.appliedOptions = key;
+}
+
+/** Whether the transcript was rewound or compacted since the live session was last sent it. */
+function transcriptDiverged(session: AgentSession, context: TranscriptContext): boolean {
+	if (session.messageCount === undefined) return false;
+	if (context.messages.length < session.messageCount) return true;
+	const previous = context.messages[session.messageCount - 1] as { readonly timestamp?: number } | undefined;
+	return previous?.timestamp !== session.lastTimestamp;
 }
 
 export function streamAcpBridged<D>(
@@ -397,7 +433,14 @@ export function streamAcpBridged<D>(
 				}
 				// A parked turn resumes the agent; a new user turn sends the new message (or the full transcript on a fresh session).
 				if (active.turn !== undefined && active.turn.done) active.turn = undefined;
+				if (active.turn === undefined && active.started && transcriptDiverged(active, context)) {
+					// Rewind or compaction: the live session's history no longer matches the transcript; start it anew.
+					await closeSession(sessionId);
+					active = await openSession(adapter, sessionId, model, options, tools);
+					active.tools = tools;
+				}
 				if (active.turn === undefined) {
+					await syncModelOptions(active, adapter, model, options);
 					const fresh = !active.started;
 					const base = pendingPrompt ?? (fresh ? buildPromptText(context) : (lastUserText(context) ?? buildPromptText(context)));
 					const text = pendingPrompt === undefined && tools.length > 0 ? `${base}${adapter.toolsNote}` : base;
@@ -407,6 +450,9 @@ export function streamAcpBridged<D>(
 					thoughtBuf = "";
 					active.refusedNative = false;
 					active.started = true;
+					const last = context.messages[context.messages.length - 1] as { readonly timestamp?: number } | undefined;
+					active.messageCount = context.messages.length;
+					active.lastTimestamp = last?.timestamp;
 					const turn: { promise: Promise<AcpPromptResult>; done: boolean } = {
 						promise: active.client.prompt(active.acpSessionId, [{ type: "text", text }]),
 						done: false,
@@ -434,6 +480,7 @@ export function streamAcpBridged<D>(
 					releaseRun?.();
 				};
 				active.onUpdate = (update) => {
+					if (update === null) return;
 					if (update.kind === "text") {
 						if (transientPolicy === undefined) {
 							appendDelta("text", update.delta);
@@ -554,6 +601,7 @@ export function streamAcpBridged<D>(
 					stream.push({ type: "error", reason: mapped.stopReason, error: output });
 				} else {
 					stream.push({ type: "done", reason: mapped.stopReason, message: output });
+					armTtl(active);
 				}
 				stream.end(output);
 				return;

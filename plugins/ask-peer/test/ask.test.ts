@@ -13,6 +13,7 @@ import {
 	emptyClaudeEventState,
 	emptyCodexEventState,
 } from "../lib/index.ts";
+import { runProcess } from "../lib/run.ts";
 import { splitArgs } from "../tools.ts";
 
 describe("ask", () => {
@@ -66,5 +67,18 @@ describe("ask", () => {
 		assert.equal(config.claude.timeoutMinutes, 10);
 		assert.equal(config.antigravity.defaultThinking, "high");
 		assert.equal(config.codex.defaultSandbox, "danger-full-access");
+	});
+});
+
+describe("ask-peer child environment", () => {
+	it("passes the given environment to the child process", async () => {
+		const outcome = await runProcess({
+			binary: process.execPath,
+			args: ["-e", "console.log(process.env.PI_ASK_PEER_ENV ?? 'unset')"],
+			timeoutMs: 10_000,
+			env: { ...process.env, PI_ASK_PEER_ENV: "from-caller" },
+		});
+		assert.equal(outcome.exitCode, 0);
+		assert.equal(outcome.stdoutRaw.trim(), "from-caller");
 	});
 });

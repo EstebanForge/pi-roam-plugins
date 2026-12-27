@@ -56,3 +56,97 @@ describe("approval gate hook", () => {
 		assert.equal(gate === undefined || gate === null, false);
 	});
 });
+
+describe("approval gate beforeTool", () => {
+	type Hook = { handlers: { beforeTool: (call: unknown, api: unknown, context: unknown) => Promise<unknown> } };
+	const harness = { value: { location: async () => ({ folder: "/repo" }), env: async () => ({ cwd: "/repo" }) } };
+
+	function policy(overrides: Partial<ApprovalGatePolicy> = {}): ApprovalGatePolicy {
+		return {
+			plugin: "test-plugin",
+			asked: "test-plugin.asked",
+			request: { name: "test.approval", input: ApprovalInputSchema } as never,
+			why: "The agent wants to write as you.",
+			noun: "test write",
+			questionFor: (name, args) =>
+				name === "write"
+					? {
+							tool: name,
+							title: "Write",
+							summary: typeof args.summary === "string" ? args.summary : "details",
+							...(typeof args.draft === "string" ? { draft: args.draft, draftLabel: "Draft", field: "text" } : {}),
+						}
+					: undefined,
+			...overrides,
+		};
+	}
+
+	function api(asked: unknown, settled: unknown) {
+		return {
+			conversationId: "c1",
+			callId: "call1",
+			taskId: 1,
+			memo: async () => asked,
+			readSignal: async () => (settled === undefined ? { kind: "absent" } : { kind: "value", value: settled }),
+		};
+	}
+
+	const call = (args: Record<string, unknown>) => ({ id: "call1", name: "write", arguments: args });
+	const asked = (args: Record<string, unknown>, state?: string) => ({
+		request: "req-1",
+		args: JSON.stringify(args),
+		...(state === undefined ? {} : { state }),
+	});
+
+	it("ignores tools that are not gated", async () => {
+		const gate = approvalGate(policy()) as unknown as Hook;
+		assert.equal(await gate.handlers.beforeTool({ id: "c", name: "read", arguments: {} }, api(undefined, undefined), {}), undefined);
+	});
+
+	it("refuses arguments that changed after the person was asked", async () => {
+		const gate = approvalGate(policy()) as unknown as Hook;
+		const result = (await gate.handlers.beforeTool(call({ summary: "new" }), api(asked({ summary: "old" }), undefined), {})) as { block?: string };
+		assert.match(result.block ?? "", /request changed/);
+	});
+
+	it("refuses a changed repository state when the policy fingerprints it", async () => {
+		let state = "staged b";
+		const gate = approvalGate(policy({ stateFingerprint: () => state }), harness as never) as unknown as Hook;
+		const args = { summary: "details" };
+		const changed = (await gate.handlers.beforeTool(call(args), api(asked(args, "staged a"), undefined), {})) as { block?: string };
+		assert.match(changed.block ?? "", /repository state changed/);
+		state = "staged a";
+		const same = await gate.handlers.beforeTool(call(args), api(asked(args, "staged a"), { status: "resolved", result: { allow: true } }), {});
+		assert.equal(same, undefined);
+	});
+
+	it("refuses to fingerprint without the session folder instead of using the server's", async () => {
+		const gate = approvalGate(policy({ stateFingerprint: () => "state" })) as unknown as Hook;
+		const result = (await gate.handlers.beforeTool(call({}), api(undefined, undefined), {})) as { block?: string };
+		assert.match(result.block ?? "", /could not resolve the session folder/);
+	});
+
+	it("blocks a declined or expired settlement and applies an edited draft on approval", async () => {
+		const gate = approvalGate(policy()) as unknown as Hook;
+		const args = { summary: "details", draft: "original" };
+		const declined = (await gate.handlers.beforeTool(call(args), api(asked(args), { status: "declined" }), {})) as { block?: string };
+		assert.equal(declined.block, "A person declined this test write.");
+		const expired = (await gate.handlers.beforeTool(call(args), api(asked(args), { status: "expired" }), {})) as { block?: string };
+		assert.equal(expired.block, "Nobody approved this test write in time.");
+		const approved = (await gate.handlers.beforeTool(
+			call(args),
+			api(asked(args), { status: "resolved", result: { allow: true, text: "edited" } }),
+			{},
+		)) as { arguments?: Record<string, unknown> };
+		assert.deepEqual(approved.arguments, { summary: "details", draft: "original", text: "edited" });
+	});
+
+	it("refuses an oversized summary or draft instead of letting the schema throw", async () => {
+		const gate = approvalGate(policy()) as unknown as Hook;
+		const big = "x".repeat(MAX_SUMMARY_CHARS + 1);
+		const summary = (await gate.handlers.beforeTool(call({ summary: big }), api(undefined, undefined), {})) as { block?: string };
+		assert.match(summary.block ?? "", /approval card is too large/);
+		const draft = (await gate.handlers.beforeTool(call({ summary: "details", draft: big }), api(undefined, undefined), {})) as { block?: string };
+		assert.match(draft.block ?? "", /draft \d+ characters/);
+	});
+});

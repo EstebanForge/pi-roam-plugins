@@ -7,7 +7,7 @@
 import { tmpdir } from "node:os";
 import { arr, bool, type Context, type JsonObject, obj, oneOf, opt, str } from "@earendil-works/pi-roam/v1";
 import { conversationKey } from "@earendil-works/pi-roam/v1/harness";
-import { chord } from "@earendil-works/pi-roam/v1/worker";
+import { chord, NodeExecutionEnv } from "@earendil-works/pi-roam/v1/worker";
 import {
 	defineTool,
 	getThingWith,
@@ -34,21 +34,26 @@ const DESCRIPTION =
 	"Honesty: label invented or example data as Sample Data and estimates as Estimates in markdown and html artifacts; " +
 	"never present invented numbers as measured results.";
 
-/** The session's working folder now, for relative paths: the conversation's location, else the worker's cwd. */
+/** The session's working folder now, for relative paths; refused (never the server's folder) when the session's machine cannot be resolved. */
 async function sessionCwd(
 	harness: { readonly value: OpenHarness | undefined } | undefined,
 	conversationId: unknown,
 	context: Context,
-): Promise<string> {
+): Promise<{ readonly cwd: string } | { readonly error: string }> {
 	try {
 		const open = harness?.value;
-		if (open === undefined) return process.cwd();
+		if (open === undefined) return { error: "no session machine is open yet" };
 		const location = await open.location(conversationKey(conversationId as never), context);
-		if (location === undefined) return process.cwd();
+		if (location === undefined) return { error: "this session works on no machine" };
 		const env = await open.env(location, context);
-		return env?.cwd ?? process.cwd();
-	} catch {
-		return process.cwd();
+		if (env === undefined) return { error: "this session's machine is not available" };
+		const local = new NodeExecutionEnv({ cwd: "/" });
+		if (env.id !== local.id) {
+			return { error: `this session works on another machine (${location.folder}); artifacts read files on the machine Pi Roam's server runs on` };
+		}
+		return { cwd: env.cwd };
+	} catch (error) {
+		return { error: error instanceof Error ? error.message : String(error) };
 	}
 }
 
@@ -96,18 +101,23 @@ export function artifactTool(harness: { readonly value: OpenHarness | undefined 
 					content = check.content;
 					url = check.url;
 				} else {
-					const cwd = await sessionCwd(harness, api.conversationId, context);
-					const tmp = process.env.TMPDIR || tmpdir();
+					// Missing paths are refused before the session lookup, so a malformed call never touches it.
+					const paths = params.kind === "images" && Array.isArray(params.files) ? params.files.slice(0, MAX_IMAGES) : [];
 					if (params.kind === "html") {
 						if (typeof params.file !== "string" || params.file.trim() === "") return fail("missing_file");
-						const read = readArtifactFile(params.file, cwd, tmp);
+					} else if (paths.length === 0 || paths.some((path) => typeof path !== "string" || path.trim() === "")) {
+						return fail("missing_files");
+					}
+					const folder = await sessionCwd(harness, api.conversationId, context);
+					if ("error" in folder) return fail("session_not_ready");
+					const cwd = folder.cwd;
+					const tmp = process.env.TMPDIR || tmpdir();
+					if (params.kind === "html") {
+						const read = readArtifactFile(params.file as string, cwd, tmp);
 						files.push({ name: read.name, mime: "text/html", base64: read.bytes.toString("base64") });
 					} else {
-						const paths = Array.isArray(params.files) ? params.files.slice(0, MAX_IMAGES) : [];
-						if (paths.length === 0) return fail("missing_files");
 						for (const path of paths) {
-							if (typeof path !== "string" || path.trim() === "") return fail("missing_files");
-							const read = readArtifactFile(path, cwd, tmp);
+							const read = readArtifactFile(path as string, cwd, tmp);
 							const image = sniffImage(read.bytes);
 							if (image === undefined) return fail("unsupported_image");
 							files.push({ name: read.name, mime: image.mime, base64: read.bytes.toString("base64") });

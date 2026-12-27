@@ -1,6 +1,6 @@
 import { Type, type Static } from "../type.ts";
 import type { AgentToolResult, ToolDefinition } from "../tool-types.ts";
-import { gitLog } from "../git.ts";
+import { gitLog, resolveCwd } from "../git.ts";
 import { toToolResult, type GitDetails } from "../result.ts";
 import {
   GIT_LOG_TITLE,
@@ -32,7 +32,7 @@ export const logTool: ToolDefinition<typeof Params, GitDetails> = {
     _onUpdate,
     ctx,
   ): Promise<AgentToolResult<GitDetails>> {
-    const cwd = params.cwd ?? ctx.cwd;
+    const cwd = resolveCwd(params.cwd, ctx.cwd);
     const entries = gitLog(params.limit ?? 10, cwd);
     if (entries.length === 0) {
       return toToolResult("(no commits on the current branch)");

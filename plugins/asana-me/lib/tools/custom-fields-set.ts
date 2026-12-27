@@ -74,7 +74,7 @@ export const setCustomFieldsTool: ToolDefinition<typeof Params, AsanaDetails> = 
     const resolved: ResolvedField[] = [];
     const errors: string[] = [];
     for (const [key, value] of entries) {
-      const result = resolveField(key, value, fields);
+      const result = resolveField(key, value as string | number | null, fields);
       if (result.ok) resolved.push(result.field);
       else errors.push(`${key}: ${result.error}`);
     }

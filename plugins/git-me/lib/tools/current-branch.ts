@@ -1,6 +1,6 @@
 import { Type } from "../type.ts";
 import type { AgentToolResult, ToolDefinition } from "../tool-types.ts";
-import { gitCurrentBranch } from "../git.ts";
+import { gitCurrentBranch, resolveCwd } from "../git.ts";
 import { toToolResult, type GitDetails } from "../result.ts";
 import {
   GIT_CURRENT_BRANCH_TITLE,
@@ -24,7 +24,7 @@ export const currentBranchTool: ToolDefinition<typeof Params, GitDetails> = {
     _onUpdate,
     ctx,
   ): Promise<AgentToolResult<GitDetails>> {
-    const cwd = params.cwd ?? ctx.cwd;
+    const cwd = resolveCwd(params.cwd, ctx.cwd);
     const branch = gitCurrentBranch(cwd);
     return toToolResult(branch || "(not inside a git repository)");
   },

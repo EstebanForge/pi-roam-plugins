@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- attachment downloads write into a fresh `mkdtemp` directory instead of a predictable shared temp path; the tool result import path is corrected.
+
 ## [0.1.2] - 2026-12-27
 
 ### Fixed

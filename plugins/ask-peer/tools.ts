@@ -345,7 +345,7 @@ export function askTools(harness: { readonly value: OpenHarness | undefined }) {
 			}
 			const conversationId = typeof args.conversationId === "string" && CONV_ID_RE.test(args.conversationId) ? args.conversationId : undefined;
 			const budget = buildTimeBudgetNotice(timeoutMin * 60_000);
-			const prompt = buildFinalPrompt(budget ? `${args.prompt}\n\n${budget}` : args.prompt);
+			const prompt = buildFinalPrompt(budget ? `${args.prompt}\n\n${budget}` : args.prompt, "accept-edits", false);
 			const argv = buildAgyArgs({
 				cwd: workdir,
 				resolved,

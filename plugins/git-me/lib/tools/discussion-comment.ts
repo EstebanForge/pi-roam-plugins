@@ -1,8 +1,8 @@
 import { resolve } from "node:path";
 import { Type, type Static } from "../type.ts";
+import { resolveCwd } from "../git.ts";
 import type { AgentToolResult, ToolDefinition } from "../tool-types.ts";
 import { requireGitRepo, requireGh, GitMeEnvError } from "../auth.ts";
-import { describeReviewPayload, repoContextLabel } from "../format.ts";
 import {
   ghRepoView,
   ghGraphql,
@@ -67,7 +67,7 @@ export const discussionCommentTool: ToolDefinition<typeof Params, GitDetails> = 
     _onUpdate,
     ctx,
   ): Promise<AgentToolResult<GitDetails>> {
-    const cwd = params.cwd ?? ctx.cwd;
+    const cwd = resolveCwd(params.cwd, ctx.cwd);
     const conflict = repoParamConflict(params);
     if (conflict) return toToolResult(conflict);
     const repoInput = parseRepoParam(params.repo);

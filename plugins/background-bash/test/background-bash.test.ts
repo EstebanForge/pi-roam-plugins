@@ -107,8 +107,8 @@ describe("job transitions (lib/jobs.ts)", () => {
 
 	it("adds jobs with consecutive ids and keeps the directory token", () => {
 		const doc = state();
-		const first = addJob(doc, { command: "a", cwd: "/", logPath: "/l1", exitPath: "/e1", startedAt: 1, waiting: true });
-		const second = addJob(doc, { command: "b", cwd: "/", logPath: "/l2", exitPath: "/e2", startedAt: 2, waiting: false });
+		const first = addJob(doc, { command: "a", cwd: "/", startedAt: 1, waiting: true, paths: (id) => ({ logPath: `/l-${id}`, exitPath: `/e-${id}` }) });
+		const second = addJob(doc, { command: "b", cwd: "/", startedAt: 2, waiting: false, paths: (id) => ({ logPath: `/l-${id}`, exitPath: `/e-${id}` }) });
 		assert.equal(first.id, "bg-1");
 		assert.equal(second.id, "bg-2");
 		assert.equal(first.waiting, true);
@@ -121,7 +121,7 @@ describe("job transitions (lib/jobs.ts)", () => {
 
 	it("records the started process and the spawn failure", () => {
 		const doc = state();
-		addJob(doc, { command: "a", cwd: "/", logPath: "/l", exitPath: "/e", startedAt: 1, waiting: true });
+		addJob(doc, { command: "a", cwd: "/", startedAt: 1, waiting: true, paths: (id) => ({ logPath: `/l-${id}`, exitPath: `/e-${id}` }) });
 		const started = markStarted(doc, "bg-1", 42, { bootId: "b", startTicks: "7" });
 		assert.deepEqual([started?.pid, started?.bootId, started?.startTicks], [42, "b", "7"]);
 		const failed = markSpawnFailed(doc, "bg-1", 99);
@@ -131,7 +131,7 @@ describe("job transitions (lib/jobs.ts)", () => {
 
 	it("tracks waitFor: matched, exited before match, stopped waiting", () => {
 		const doc = state();
-		addJob(doc, { command: "a", cwd: "/", logPath: "/l", exitPath: "/e", startedAt: 1, waiting: true });
+		addJob(doc, { command: "a", cwd: "/", startedAt: 1, waiting: true, paths: (id) => ({ logPath: `/l-${id}`, exitPath: `/e-${id}` }) });
 		assert.equal(markMatched(doc, "bg-1")?.waiting, false);
 		doc.jobs[0]!.waiting = true;
 		const exited = markExitedBeforeMatch(doc, "bg-1", 3, 50);
@@ -143,14 +143,14 @@ describe("job transitions (lib/jobs.ts)", () => {
 
 	it("records exits, keeps killed status, and only wakes unreported live exits", () => {
 		const doc = state();
-		addJob(doc, { command: "a", cwd: "/", logPath: "/l", exitPath: "/e", startedAt: 1, waiting: false });
+		addJob(doc, { command: "a", cwd: "/", startedAt: 1, waiting: false, paths: (id) => ({ logPath: `/l-${id}`, exitPath: `/e-${id}` }) });
 		const exited = recordExit(doc, "bg-1", 0, 10);
 		assert.deepEqual([exited?.status, exited?.exitCode, exited?.endedAt], ["exited", 0, 10]);
 		assert.equal(wakeDue(exited!), true);
 		markReported(doc, ["bg-1"]);
 		assert.equal(wakeDue(doc.jobs[0]!), false);
 
-		addJob(doc, { command: "b", cwd: "/", logPath: "/l", exitPath: "/e", startedAt: 2, waiting: false });
+		addJob(doc, { command: "b", cwd: "/", startedAt: 2, waiting: false, paths: (id) => ({ logPath: `/l-${id}`, exitPath: `/e-${id}` }) });
 		const killed = markKilled(doc, "bg-2", 20);
 		assert.deepEqual([killed?.status, killed?.endedAt, killed?.waiting], ["killed", 20, false]);
 		const afterKill = recordExit(doc, "bg-2", 137, 30);
@@ -160,7 +160,7 @@ describe("job transitions (lib/jobs.ts)", () => {
 
 	it("lists running jobs first and finished ones newest first", () => {
 		const doc = state();
-		for (let i = 1; i <= 12; i++) addJob(doc, { command: `c${i}`, cwd: "/", logPath: "/l", exitPath: "/e", startedAt: i, waiting: false });
+		for (let i = 1; i <= 12; i++) addJob(doc, { command: `c${i}`, cwd: "/", startedAt: i, waiting: false, paths: (id) => ({ logPath: `/l-${id}`, exitPath: `/e-${id}` }) });
 		for (let i = 0; i < 12; i++) doc.jobs[i]!.status = "exited";
 		doc.jobs[11]!.status = "running";
 		for (let i = 0; i < 11; i++) doc.jobs[i]!.endedAt = 100 + i;

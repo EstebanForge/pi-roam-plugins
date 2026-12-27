@@ -116,7 +116,7 @@ export const batchSetCustomFieldsTool: ToolDefinition<typeof Params, AsanaDetail
       }
       const resolved: ResolvedField[] = [];
       for (const [key, value] of Object.entries(entry.fields)) {
-        const result = resolveField(key, value, fields);
+        const result = resolveField(key, value as string | number | null, fields);
         if (result.ok) resolved.push(result.field);
         else errors.push(`${fmtTask(entry.gid, refs.get(entry.gid))} - ${key}: ${result.error}`);
       }

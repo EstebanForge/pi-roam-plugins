@@ -1,5 +1,14 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- a relative `cwd` argument is resolved against the session folder in the tools as in the gate fingerprint (approving one repo no longer writes to another).
+- the shell-commit block also covers `bash_background` and `rtk git commit`, and its message no longer mentions a removed toggle or dialog.
+- the approval card names the repository (and the branch and base for a pull request); dead dialog-era summary code is gone.
+- `fromTitleBodyPrefill` gets its fallback title again, so deleting the separator no longer throws.
+
 ## [0.1.2] - 2026-12-27
 
 ### Changed

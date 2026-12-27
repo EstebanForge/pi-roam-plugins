@@ -156,17 +156,21 @@ export function backgroundBashTools(harness: { readonly value: OpenHarness | und
 			const dir = await ensureDir(api as never, context as never);
 			const startedAt = api.now();
 			const waitFor = typeof args.waitFor === "string" && args.waitFor !== "" ? args.waitFor : undefined;
-			let id = "";
-			let logPath = "";
-			let exitPath = "";
+			let created: BgJob | undefined;
 			await api.commit(async (tx) => {
 				const doc = await tx.doc(BgDoc, api.conversationId);
-				const n = typeof doc.nextId === "number" && doc.nextId >= 1 ? doc.nextId : 1;
-				id = `bg-${n}`;
-				logPath = logPathOf(dir, id);
-				exitPath = exitPathOf(dir, id);
-				addJob(doc, { command, cwd, logPath, exitPath, startedAt, waiting: waitFor !== undefined });
+				created = addJob(doc, {
+					command,
+					cwd,
+					startedAt,
+					waiting: waitFor !== undefined,
+					paths: (jobId) => ({ logPath: logPathOf(dir, jobId), exitPath: exitPathOf(dir, jobId) }),
+				});
 			}, context);
+			if (created === undefined) return textOut("bash_background: the job document is not ready.", { ok: false });
+			const id = created.id;
+			const logPath = created.logPath;
+			const exitPath = created.exitPath;
 			let pid: number;
 			try {
 				pid = startDetached(command, cwd, logPath, exitPath).pid;

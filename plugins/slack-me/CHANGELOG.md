@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- the approval draft is read-only when `blocks` carry the visible message (editing the fallback text no longer misleads).
+
 ## [0.1.2] - 2026-12-27
 
 ### Changed

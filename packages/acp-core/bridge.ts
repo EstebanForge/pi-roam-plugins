@@ -5,7 +5,7 @@
 import crypto from "node:crypto";
 import http from "node:http";
 import type { Tool } from "@earendil-works/pi-roam/v1/worker";
-import type { AcpClient, AcpPromptResult } from "./client.ts";
+import type { AcpClient, AcpConfigOption, AcpPromptResult } from "./client.ts";
 import type { MappedUpdate } from "./events.ts";
 
 /** One content item of an MCP tools/call result. */
@@ -43,6 +43,14 @@ export type AgentSession = {
 	turn?: { promise: Promise<AcpPromptResult>; done: boolean };
 	/** Whether a native tool was refused in the prompt under way (the model needs telling to use the MCP tools). */
 	refusedNative?: boolean;
+	/** The session's config options as last read from the agent (re-read after a model change). */
+	configOptions?: AcpConfigOption[];
+	/** The model and effort options applied to the session (a change on a live session reapplies them). */
+	appliedOptions?: string;
+	/** How many transcript messages the live session was last sent, and the last one's timestamp (a shorter or changed
+	 * transcript means a rewind or compaction: the session is reopened with the full transcript). */
+	messageCount?: number;
+	lastTimestamp?: number;
 	/** The active stream call's listeners. */
 	onUpdate?: (update: MappedUpdate) => void;
 	onToolCall?: () => void;
@@ -53,7 +61,6 @@ const sessions = new Map<string, AgentSession>();
 const routes = new Map<string, AgentSession>();
 let server: http.Server | undefined;
 let listening: Promise<number> | undefined;
-let counter = 0;
 const MAX_BODY_BYTES = 1_000_000;
 
 /** Starts the loopback MCP server once per worker; answers its port. */
@@ -254,7 +261,7 @@ function handleMessage(raw: unknown, session: AgentSession, res: http.ServerResp
 				string,
 				unknown
 			>;
-			const toolCallId = `pi_roam_${++counter}`;
+			const toolCallId = `pi_roam_${crypto.randomUUID()}`;
 			const call: PendingCall = {
 				toolCallId,
 				name,

@@ -54,9 +54,8 @@ export function questionFor(name: string, args: Record<string, unknown>, cwd: st
 			tool: name,
 			title: `Send message to ${toUser ? `@${toUser}` : (channel ?? "(no target)")}`,
 			summary: details.join("\n"),
-			draft: text,
-			draftLabel: "Message",
-			field: "text",
+			// With blocks the visible message is the blocks, not the text: the fallback text is not the thing to edit.
+			...(blocks === undefined ? { draft: text, draftLabel: "Message", field: "text" } : {}),
 		};
 	}
 	if (name === "slack_update_message") {
@@ -67,9 +66,7 @@ export function questionFor(name: string, args: Record<string, unknown>, cwd: st
 			tool: name,
 			title: `Edit message ${ts} in ${channel}`,
 			summary: [`channel: ${channel}`, `message: ${ts}`, blocks].filter((line): line is string => line !== undefined).join("\n"),
-			draft: text,
-			draftLabel: "Message",
-			field: "text",
+			...(blocks === undefined ? { draft: text, draftLabel: "Message", field: "text" } : {}),
 		};
 	}
 	const channel = typeof args.channel === "string" ? args.channel : "";

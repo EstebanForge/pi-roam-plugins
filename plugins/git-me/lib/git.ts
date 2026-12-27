@@ -7,6 +7,7 @@
 // these for the apply step.
 
 import { createHash } from "node:crypto";
+import { isAbsolute, resolve as resolvePath } from "node:path";
 import { isGitRepo, runGit, runGh } from "./auth.ts";
 import type {
   GhPullRequest,
@@ -347,4 +348,10 @@ export function parseGhFiles(raw: string): GhPullRequestFile[] {
   // The cast is bounded by the array check above; each entry is taken on
   // trust because gh emits a stable shape.
   return o.files as GhPullRequestFile[];
+}
+
+/** A tool's working folder: `cwd` (relative to `base`, the session folder) or `base`. */
+export function resolveCwd(cwd: string | undefined, base: string): string {
+  if (cwd === undefined || cwd === "") return base;
+  return isAbsolute(cwd) ? cwd : resolvePath(base, cwd);
 }

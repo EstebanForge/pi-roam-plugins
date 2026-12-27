@@ -23,8 +23,12 @@
 		"test:packages": "npm --prefix packages/acp-core test && npm --prefix packages/approval-core test && npm --prefix packages/agy-models test",
 		"test:acp-core": "npm --prefix packages/acp-core test",
 		"test:approval-core": "npm --prefix packages/approval-core test",
-		"verify": "npm run check && npm test",
+		"verify": "npm run sync:packages && npm run check && npm test",
 		"sync:packages": "node scripts/sync-packages.mjs",
-		"test:agy-models": "npm --prefix packages/agy-models test"
+		"test:agy-models": "npm --prefix packages/agy-models test",
+		"typecheck": "npm --prefix packages/acp-core run typecheck && npm --prefix packages/approval-core run typecheck && npm --prefix packages/agy-models run typecheck"
+	},
+	"devDependencies": {
+		"typescript": "^7.1.2"
 	}
 }

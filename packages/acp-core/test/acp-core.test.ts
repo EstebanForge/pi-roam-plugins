@@ -344,3 +344,60 @@ describe("bridged stream over the ACP core", () => {
 		assert.match(done?.message?.content.map((block) => block.text ?? "").join("") ?? "", /ok model=sonnet mcp=0 meta=none/);
 	});
 });
+
+describe("bridged stream over a live session", () => {
+	function logFile(prefix: string): string {
+		return path.join(fs.mkdtempSync(path.join(os.tmpdir(), prefix)), "log");
+	}
+
+	it("reapplies a changed model on the live session without reopening it", async () => {
+		const configLog = logFile("acp-core-config-");
+		const sessionLog = logFile("acp-core-session-");
+		const env = { FAKE_ACP_CONFIG_LOG: configLog, FAKE_ACP_SESSION_LOG: sessionLog };
+		const provider = createAcpProvider(testAdapter());
+		const first = provider.stream(model, toolsContext, { sessionId: "core-live-1", env, cwd: os.tmpdir() });
+		for await (const _event of first) {
+			// drain
+		}
+		const second = provider.stream({ ...(model as object), id: "haiku" } as never, toolsContext, {
+			sessionId: "core-live-1",
+			env,
+			cwd: os.tmpdir(),
+		});
+		for await (const _event of second) {
+			// drain
+		}
+		const { dropAllSessions } = await import("../bridge.ts");
+		dropAllSessions();
+		const configs = fs.readFileSync(configLog, "utf8").trim().split("\n").map((line) => JSON.parse(line) as { configId: string; value: string });
+		assert.equal(configs.some((entry) => entry.configId === "model" && entry.value === "haiku"), true);
+		assert.equal(fs.readFileSync(sessionLog, "utf8").trim().split("\n").length, 1);
+	});
+
+	it("reopens the session when the transcript was rewound or compacted", async () => {
+		const sessionLog = logFile("acp-core-session-");
+		const env = { FAKE_ACP_SESSION_LOG: sessionLog };
+		const provider = createAcpProvider(testAdapter());
+		const firstContext = {
+			messages: [
+				{ role: "system", content: "sys", toolsAdded: [{ name: "read", description: "", parameters: {} }] },
+				{ role: "user", content: "hello one", timestamp: 1000 },
+			],
+		} as never;
+		const secondContext = {
+			messages: [
+				{ role: "system", content: "sys", toolsAdded: [{ name: "read", description: "", parameters: {} }] },
+				{ role: "user", content: "hello two", timestamp: 2000 },
+			],
+		} as never;
+		for await (const _event of provider.stream(model, firstContext, { sessionId: "core-live-2", env, cwd: os.tmpdir() })) {
+			// drain
+		}
+		for await (const _event of provider.stream(model, secondContext, { sessionId: "core-live-2", env, cwd: os.tmpdir() })) {
+			// drain
+		}
+		const { dropAllSessions } = await import("../bridge.ts");
+		dropAllSessions();
+		assert.equal(fs.readFileSync(sessionLog, "utf8").trim().split("\n").length, 2);
+	});
+});

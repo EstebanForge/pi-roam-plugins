@@ -130,7 +130,7 @@ test("routing helpers target Coding workspaces and Inbox routes", () => {
 });
 
 describe("view-model derivations", () => {
-	function child(id: string, name: string, presence: Record<string, unknown>, kind = SessionWorkspace.name): ChildRow {
+	function child(id: string, name: string, presence: Record<string, unknown>, kind: KindName = SessionWorkspace.name as KindName): ChildRow {
 		return { row: id, kind, name, parent: "pi-root", presence } as unknown as ChildRow;
 	}
 	function present(overrides: Record<string, unknown> = {}) {
@@ -148,9 +148,9 @@ describe("view-model derivations", () => {
 
 	test("orders rail children: sessions newest first, then places by name", () => {
 		const rows = [
-			child("p-b", "beta", { kind: "inert" }, "project"),
+			child("p-b", "beta", { kind: "inert" }, "project" as KindName),
 			child("s-old", "old", present({ touchedAt: 100 })),
-			child("p-a", "alpha", { kind: "inert" }, "project"),
+			child("p-a", "alpha", { kind: "inert" }, "project" as KindName),
 			child("s-new", "new", present({ touchedAt: 300 })),
 		];
 		assert.deepEqual(sortRailChildren(rows).map((row) => row.name), ["new", "old", "alpha", "beta"]);

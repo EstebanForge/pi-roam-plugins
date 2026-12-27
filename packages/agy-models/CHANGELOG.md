@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- Type declarations are emitted beside the built JS and `npm run typecheck` runs in `check`.
+
 ## [0.1.0] - 2026-12-27
 
 ### Added
