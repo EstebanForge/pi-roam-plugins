@@ -1,0 +1,34 @@
+{
+	"name": "@estebanforge/pi-roam-agy-models",
+	"version": "0.1.0",
+	"description": "Shared agy (Antigravity CLI) model grammar for Pi Roam plugins: tier vocabulary and order, tier suffix split, effort-capable families, hidden-family filter, thinking-level to tier mapping and nearest-tier clamping.",
+	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/EstebanForge/pi-roam-plugins.git",
+		"directory": "packages/agy-models"
+	},
+	"type": "module",
+	"exports": {
+		".": "./dist/index.js",
+		"./package.json": "./package.json"
+	},
+	"files": [
+		"dist",
+		"README.md",
+		"CHANGELOG.md"
+	],
+	"buildEntries": [
+		"index.ts"
+	],
+	"engines": {
+		"node": ">=26.15.1"
+	},
+	"scripts": {
+		"format": "biome check --write .",
+		"build": "node ../../scripts/build-package.mjs",
+		"prepack": "node ../../scripts/build-package.mjs",
+		"check": "node --disable-warning=ExperimentalWarning -e \"import('./index.ts').then((m) => { if (Object.keys(m).length === 0) process.exit(1) })\"",
+		"test": "node --disable-warning=ExperimentalWarning --import @earendil-works/pi-roam/v1/testing/register --test --test-timeout=120000 \"test/*.test.ts\""
+	}
+}

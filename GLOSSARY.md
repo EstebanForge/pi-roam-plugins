@@ -12,4 +12,5 @@ Terms used across the plugins and the ACP core. Domain language only; decisions 
 - **Transient startup error** — a provider's startup failure that is safe to retry on a fresh session (for example agy's model catalog not loaded yet); each provider adapter declares whether it has one and how to detect it.
 - **Approval core** — the shared module `@estebanforge/pi-roam-approval-core` that owns the approval gate loop (memoized request, argument-change and state-fingerprint refusal, edited-draft mapping, raise/park/resume, refusal wording), the shared approval request schemas and the approval card form.
 - **Approval policy** — the small interface a plugin implements for the approval core: which tools are gated and what to ask about them, the request kind it raises, the refusal noun, and optionally an edited-draft mapping and an external state fingerprint.
+- **agy model grammar** — the shared module `@estebanforge/pi-roam-agy-models` that owns the agy model tiers and their order, the tier suffix split, effort-capable families, the hidden-family filter, the thinking-level to tier mapping and nearest-tier clamping, shared by the Antigravity provider and ask-peer.
 

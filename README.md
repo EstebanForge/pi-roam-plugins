@@ -37,7 +37,7 @@ Plugins for [Pi Roam](https://github.com/earendil-works/pi/tree/main/apps/roam).
 npm run verify
 ```
 
-`packages/` holds the shared published packages: `@estebanforge/pi-roam-acp-core` (used by the Claude and Antigravity providers) and `@estebanforge/pi-roam-approval-core` (used by the git-me, Asana, Slack and Atlassian write gates). After editing either, run `npm run sync:packages` so the plugins' local builds see the new build; their tests run with `npm run test:packages`.
+`packages/` holds the shared published packages: `@estebanforge/pi-roam-acp-core` (used by the Claude and Antigravity providers), `@estebanforge/pi-roam-approval-core` (used by the git-me, Asana, Slack and Atlassian write gates) and `@estebanforge/pi-roam-agy-models` (the agy model grammar shared by the Antigravity provider and ask-peer). After editing either, run `npm run sync:packages` so the plugins' local builds see the new build; their tests run with `npm run test:packages`.
 
 Each plugin tests against a fake CLI binary and needs no login or network. See [AGENTS.md](AGENTS.md) for conventions.
 
