@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { VAD_IDLE, type VadOptions, type VadState, vadStep } from "../lib/vad.ts";
+import { nextFloor, thresholdsFor, VAD_IDLE, type VadOptions, type VadState, vadStep } from "../lib/vad.ts";
 
 const OPTIONS: VadOptions = { onRms: 0.02, offRms: 0.012, attackMs: 100, pauseMs: 300, maxUtteranceMs: 1000 };
 
@@ -39,5 +39,21 @@ describe("voice activity detection", () => {
 		const loud = Array.from({ length: 25 }, () => 0.05);
 		const { events } = run(loud);
 		assert.deepEqual(events.slice(0, 2), ["start", "end"]);
+	});
+
+	it("tracks a noisy room's floor and sets thresholds above it", () => {
+		let floor = 0.004;
+		for (let i = 0; i < 200; i++) floor = nextFloor(floor, 0.03, false);
+		assert.ok(floor > 0.025 && floor < 0.031, `floor tracked to ${floor}`);
+		const noisy = thresholdsFor(floor, 800);
+		assert.ok(noisy.onRms > 0.03 * 2, "speech must stand well above a noisy floor");
+		assert.ok(noisy.offRms > 0.03 && noisy.offRms < noisy.onRms, "silence sits above the floor, below speech");
+		// A quiet room keeps the absolute floors so a whisper still counts as speech.
+		const quiet = thresholdsFor(0.001, 800);
+		assert.equal(quiet.onRms, 0.01);
+		assert.equal(quiet.offRms, 0.006);
+		// Never updated while speaking or on a loud frame.
+		assert.equal(nextFloor(0.02, 0.15, true), 0.02);
+		assert.equal(nextFloor(0.02, 0.5, false), 0.02);
 	});
 });

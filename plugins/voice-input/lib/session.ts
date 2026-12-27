@@ -6,7 +6,8 @@
 import { audioWav, mixDown, resampleTo16k } from "./audio.ts";
 import { playCue } from "./cues.ts";
 import type { DictateFailure } from "./failures.ts";
-import { VAD_DEFAULTS, VAD_IDLE, type VadOptions, type VadState, vadStep } from "./vad.ts";
+import { voiceLog } from "./log.ts";
+import { nextFloor, thresholdsFor, VAD_IDLE, type VadState, vadStep } from "./vad.ts";
 
 const PROMPT_TIMEOUT_MS = 120_000;
 const LEVEL_INTERVAL_MS = 50;
@@ -108,8 +109,10 @@ export async function startSession(cb: SessionCallbacks): Promise<VoiceSession |
 	}
 
 	const mime = pickMime();
-	const options: VadOptions = { ...VAD_DEFAULTS, pauseMs: Math.max(300, cb.pauseMs) };
+	const pauseMs = Math.max(300, cb.pauseMs);
+	let floor = 0.004;
 	let vad: VadState = VAD_IDLE;
+	voiceLog("session start");
 	let recorder: MediaRecorder | undefined;
 	let chunks: Blob[] = [];
 	let startedAt = 0;
@@ -194,10 +197,17 @@ export async function startSession(cb: SessionCallbacks): Promise<VoiceSession |
 		for (let i = 0; i < buffer.length; i++) sum += (buffer[i] ?? 0) * (buffer[i] ?? 0);
 		const rms = Math.sqrt(sum / buffer.length);
 		cb.onLevel?.(rms);
+		const options = thresholdsFor(floor, pauseMs);
 		const step = vadStep(vad, rms, LEVEL_INTERVAL_MS, options);
+		floor = nextFloor(floor, rms, step.state.speaking);
 		vad = step.state;
-		if (step.event === "start") startUtterance();
-		else if (step.event === "end") finishUtterance();
+		if (step.event === "start") {
+			voiceLog(`vad start rms=${rms.toFixed(4)} floor=${floor.toFixed(4)} on=${options.onRms.toFixed(4)}`);
+			startUtterance();
+		} else if (step.event === "end") {
+			voiceLog(`vad end rms=${rms.toFixed(4)} floor=${floor.toFixed(4)} off=${options.offRms.toFixed(4)}`);
+			finishUtterance();
+		}
 	}, LEVEL_INTERVAL_MS);
 
 	const shutdown = async (): Promise<void> => {
@@ -212,6 +222,7 @@ export async function startSession(cb: SessionCallbacks): Promise<VoiceSession |
 		if (stopped) return;
 		stopped = true;
 		clearInterval(timer);
+		voiceLog(`session stop speaking=${recorder !== undefined} floor=${floor.toFixed(4)}`);
 		finishUtterance();
 		void queue.then(shutdown);
 	};

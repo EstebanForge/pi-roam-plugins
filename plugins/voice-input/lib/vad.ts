@@ -23,6 +23,26 @@ export const VAD_DEFAULTS: VadOptions = {
 	maxUtteranceMs: 30_000,
 };
 
+/** The noise floor's slow moving average: updated while quiet, never while speaking or on a loud frame. */
+export function nextFloor(floor: number, rms: number, speaking: boolean): number {
+	if (speaking || rms > 0.2) return floor;
+	return Math.max(0.0005, floor * 0.98 + rms * 0.02);
+}
+
+/**
+ * Thresholds relative to the noise floor `floor`: microphones differ wildly (AGC, phone mics, room noise), so fixed
+ * levels either never hear speech or never hear silence. Speech must stand 2.5x above the floor, silence falls 1.3x.
+ */
+export function thresholdsFor(floor: number, pauseMs: number): VadOptions {
+	return {
+		onRms: Math.max(0.01, floor * 2.5),
+		offRms: Math.max(0.006, floor * 1.3),
+		attackMs: 120,
+		pauseMs,
+		maxUtteranceMs: 30_000,
+	};
+}
+
 export type VadState = {
 	readonly speaking: boolean;
 	readonly speechMs: number;
