@@ -3,7 +3,8 @@ import { existsSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
-import { BgDoc } from "../contract.ts";
+import { BgDoc, type BgJob } from "../contract.ts";
+import { addJob, ensureDir, jobOf, listedJobs, markExitedBeforeMatch, markKilled, markMatched, markReported, markSpawnFailed, markStarted, markWaitStopped, recordExit, wakeDue } from "../lib/jobs.ts";
 import {
 	bootId,
 	cleanupOldJobs,
@@ -98,5 +99,75 @@ describe("background-bash", () => {
 		assert.ok(exitPathOf("dir-token", "bg-1").endsWith("/pi-roam-bg/dir-token/bg-1.exit"));
 		cleanupOldJobs();
 		assert.ok(BgDoc !== undefined);
+	});
+});
+
+describe("job transitions (lib/jobs.ts)", () => {
+	const state = () => ({ jobs: [], nextId: 1 }) as { jobs: BgJob[]; nextId: number; dir?: string };
+
+	it("adds jobs with consecutive ids and keeps the directory token", () => {
+		const doc = state();
+		const first = addJob(doc, { command: "a", cwd: "/", logPath: "/l1", exitPath: "/e1", startedAt: 1, waiting: true });
+		const second = addJob(doc, { command: "b", cwd: "/", logPath: "/l2", exitPath: "/e2", startedAt: 2, waiting: false });
+		assert.equal(first.id, "bg-1");
+		assert.equal(second.id, "bg-2");
+		assert.equal(first.waiting, true);
+		assert.equal(second.waiting, undefined);
+		assert.equal(doc.nextId, 3);
+		assert.equal(ensureDir(doc, () => "token"), "token");
+		assert.equal(ensureDir(doc, () => "other"), "token");
+		assert.equal(jobOf(doc, "bg-2")?.command, "b");
+	});
+
+	it("records the started process and the spawn failure", () => {
+		const doc = state();
+		addJob(doc, { command: "a", cwd: "/", logPath: "/l", exitPath: "/e", startedAt: 1, waiting: true });
+		const started = markStarted(doc, "bg-1", 42, { bootId: "b", startTicks: "7" });
+		assert.deepEqual([started?.pid, started?.bootId, started?.startTicks], [42, "b", "7"]);
+		const failed = markSpawnFailed(doc, "bg-1", 99);
+		assert.deepEqual([failed?.status, failed?.exitCode, failed?.endedAt, failed?.waiting, failed?.reported], ["exited", -1, 99, false, true]);
+		assert.equal(wakeDue(failed!), false);
+	});
+
+	it("tracks waitFor: matched, exited before match, stopped waiting", () => {
+		const doc = state();
+		addJob(doc, { command: "a", cwd: "/", logPath: "/l", exitPath: "/e", startedAt: 1, waiting: true });
+		assert.equal(markMatched(doc, "bg-1")?.waiting, false);
+		doc.jobs[0]!.waiting = true;
+		const exited = markExitedBeforeMatch(doc, "bg-1", 3, 50);
+		assert.deepEqual([exited?.status, exited?.exitCode, exited?.endedAt, exited?.waiting, exited?.reported], ["exited", 3, 50, false, true]);
+		assert.equal(wakeDue(exited!), false);
+		doc.jobs[0]!.waiting = true;
+		assert.equal(markWaitStopped(doc, "bg-1")?.waiting, false);
+	});
+
+	it("records exits, keeps killed status, and only wakes unreported live exits", () => {
+		const doc = state();
+		addJob(doc, { command: "a", cwd: "/", logPath: "/l", exitPath: "/e", startedAt: 1, waiting: false });
+		const exited = recordExit(doc, "bg-1", 0, 10);
+		assert.deepEqual([exited?.status, exited?.exitCode, exited?.endedAt], ["exited", 0, 10]);
+		assert.equal(wakeDue(exited!), true);
+		markReported(doc, ["bg-1"]);
+		assert.equal(wakeDue(doc.jobs[0]!), false);
+
+		addJob(doc, { command: "b", cwd: "/", logPath: "/l", exitPath: "/e", startedAt: 2, waiting: false });
+		const killed = markKilled(doc, "bg-2", 20);
+		assert.deepEqual([killed?.status, killed?.endedAt, killed?.waiting], ["killed", 20, false]);
+		const afterKill = recordExit(doc, "bg-2", 137, 30);
+		assert.equal(afterKill?.status, "killed");
+		assert.equal(wakeDue(afterKill!), false);
+	});
+
+	it("lists running jobs first and finished ones newest first", () => {
+		const doc = state();
+		for (let i = 1; i <= 12; i++) addJob(doc, { command: `c${i}`, cwd: "/", logPath: "/l", exitPath: "/e", startedAt: i, waiting: false });
+		for (let i = 0; i < 12; i++) doc.jobs[i]!.status = "exited";
+		doc.jobs[11]!.status = "running";
+		for (let i = 0; i < 11; i++) doc.jobs[i]!.endedAt = 100 + i;
+		const recent = listedJobs(doc, false).map((job) => job.id);
+		assert.equal(recent[0], "bg-12");
+		assert.equal(recent.length, 11);
+		assert.equal(recent[1], "bg-11");
+		assert.equal(listedJobs(doc, true).length, 12);
 	});
 });

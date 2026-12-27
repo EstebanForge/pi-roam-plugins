@@ -1,7 +1,7 @@
 import { Button, Drawer, IconButton, Stack } from "@earendil-works/elanor-react";
-import type { ChildRow, EpochMs, WorkspaceId } from "@earendil-works/pi-roam/v1";
+import type { ChildRow, WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { CodingApp } from "@earendil-works/pi-roam/v1/coding";
-import { ReadAt, SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
+import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import {
 	AddIcon,
 	ArchiveIcon,
@@ -30,40 +30,9 @@ import { SessionMark, TimeAgo } from "@earendil-works/pi-roam/v1/web/sessions";
 import { type CSSProperties, type ReactNode, useState } from "react";
 import styles from "./coding-rail-drawer.module.css";
 import { messages } from "./messages.ts";
-import { inboxHref, sessionCodingDestination, sessionTarget } from "./view-model.ts";
+import { inboxHref, railStatusOf, sessionCodingDestination, sessionTarget, sortRailChildren } from "./view-model.ts";
 
 const INFO_CHILDREN = ["info", "children"] as const;
-
-type RailStatus = "failed" | "working" | "unread" | "idle";
-
-function childStatus(child: ChildRow): { readonly status: RailStatus; readonly reason: string | undefined } {
-	if (child.presence.kind !== "present") return { status: "idle", reason: undefined };
-	const summary = child.presence.summary;
-	const reason = typeof summary?.reason === "string" ? summary.reason : undefined;
-	if (child.presence.attention === "failed") return { status: "failed", reason };
-	if (child.presence.attention === "working") return { status: "working", reason };
-	const answeredAt = typeof summary?.answeredAt === "number" ? summary.answeredAt : 0;
-	const readAtRaw = child.presence.marks[ReadAt.name];
-	const readAt = typeof readAtRaw === "number" ? readAtRaw : 0;
-	if (answeredAt > readAt) return { status: "unread", reason: undefined };
-	return { status: "idle", reason: undefined };
-}
-
-function childTouchedAt(child: ChildRow): EpochMs {
-	return child.presence.kind === "present" ? child.presence.touchedAt : (0 as EpochMs);
-}
-
-function sortChildren(rows: readonly ChildRow[]): readonly ChildRow[] {
-	const sessions: ChildRow[] = [];
-	const places: ChildRow[] = [];
-	for (const row of rows) {
-		if (row.kind === SessionWorkspace.name) sessions.push(row);
-		else places.push(row);
-	}
-	sessions.sort((a, b) => childTouchedAt(b) - childTouchedAt(a));
-	places.sort((a, b) => a.name.localeCompare(b.name));
-	return [...sessions, ...places];
-}
 
 export function CodingRailDrawer({
 	pi,
@@ -262,7 +231,7 @@ function TreeLevel({
 	const { t } = useMessages(messages);
 	const hold = useWorkspace(workspace, INFO_CHILDREN);
 	if (hold.kind !== "ready") return children ? <>{children}</> : null;
-	const rows = sortChildren(hold.held.data.children.rows);
+	const rows = sortRailChildren(hold.held.data.children.rows);
 	const style = { "--rail-depth": depth } as CSSProperties;
 
 	return (
@@ -338,7 +307,7 @@ function SessionTreeRow({
 	const { t } = useMessages(messages);
 	const links = useLinks();
 	const Mark = useComponent(SessionMark);
-	const { status, reason } = childStatus(row);
+	const { status, reason } = railStatusOf(row);
 	const name = row.name || t("untitledSession");
 	const target = sessionTarget(row.workspace);
 	const to = sessionCodingDestination();

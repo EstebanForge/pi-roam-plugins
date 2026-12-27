@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.1.3] - 2026-12-27
+
+### Changed
+
+- `view-model.ts` is now the single derivation module for the page and the rail drawer: `railStatusOf` (the host `markOf` rule for rail children, replacing the drawer's local status rule), `sortRailChildren`, and `pageState` (grouping, filtering, counts, caught-up and issue flags); the views only render it.
+
 ## [0.1.2] - 2026-12-26
 
 ### Changed

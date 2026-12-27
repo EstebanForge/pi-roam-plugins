@@ -8,7 +8,20 @@ import { arr, bool, num, obj, oneOf, opt, str } from "@earendil-works/pi-roam/v1
 import { conversationKey } from "@earendil-works/pi-roam/v1/harness";
 import { NodeExecutionEnv } from "@earendil-works/pi-roam/v1/worker";
 import { defineTool, type OpenHarness } from "@earendil-works/pi-roam/v1/worker/harness";
-import { BgDoc, type BgJob } from "./contract.ts";
+import { BgDoc, type BgJob, type BgState } from "./contract.ts";
+import {
+	addJob,
+	ensureDir as ensureJobDir,
+	jobOf,
+	listedJobs,
+	markExitedBeforeMatch,
+	markKilled,
+	markMatched,
+	markReported,
+	markSpawnFailed,
+	markStarted,
+	markWaitStopped,
+} from "./lib/jobs.ts";
 import {
 	bootId,
 	cleanupOldJobs,
@@ -98,31 +111,25 @@ function compileMatcher(waitFor: string): (text: string) => boolean {
 	}
 }
 
-/** The conversation's job directory token: the conversation id is the same in every worker, so a random one is kept in the document. */
+/** The conversation's job directory token, kept in the document. */
 async function ensureDir(api: JobApi, context: never): Promise<string> {
 	let dir = "";
 	await api.commit(async (tx) => {
-		const doc = await tx.doc(BgDoc, api.conversationId);
-		if (typeof doc.dir !== "string" || doc.dir === "") doc.dir = randomUUID();
-		dir = doc.dir;
+		dir = ensureJobDir(await tx.doc(BgDoc, api.conversationId), randomUUID);
 	}, context);
 	return dir;
 }
 
-async function markJob(
+/** Runs one job transition of lib/jobs.ts in a commit and answers the job it leaves. */
+async function updateJob(
 	api: JobApi,
 	context: never,
 	jobId: string,
-	patch: (job: BgJob, now: number) => void,
-	now: number,
+	transition: (state: BgState, id: string) => BgJob | undefined,
 ): Promise<BgJob | undefined> {
 	let found: BgJob | undefined;
 	await api.commit(async (tx) => {
-		const doc = await tx.doc(BgDoc, api.conversationId);
-		const job = doc.jobs.find((entry) => entry.id === jobId);
-		if (job === undefined) return;
-		patch(job, now);
-		found = { ...job };
+		found = transition(await tx.doc(BgDoc, api.conversationId), jobId);
 	}, context);
 	return found;
 }
@@ -156,42 +163,23 @@ export function backgroundBashTools(harness: { readonly value: OpenHarness | und
 				const doc = await tx.doc(BgDoc, api.conversationId);
 				const n = typeof doc.nextId === "number" && doc.nextId >= 1 ? doc.nextId : 1;
 				id = `bg-${n}`;
-				doc.nextId = n + 1;
 				logPath = logPathOf(dir, id);
 				exitPath = exitPathOf(dir, id);
-				doc.jobs.push({
-					id,
-					command,
-					cwd,
-					pid: 0,
-					logPath,
-					exitPath,
-					startedAt,
-					status: "running",
-					...(waitFor === undefined ? {} : { waiting: true }),
-				});
+				addJob(doc, { command, cwd, logPath, exitPath, startedAt, waiting: waitFor !== undefined });
 			}, context);
 			let pid: number;
 			try {
 				pid = startDetached(command, cwd, logPath, exitPath).pid;
 			} catch (error) {
 				const message = error instanceof Error ? error.message : String(error);
-				await markJob(api as never, context as never, id, (job, now) => {
-					job.status = "exited";
-					job.exitCode = -1;
-					job.endedAt = now;
-					job.waiting = false;
-					job.reported = true;
-				}, api.now());
+				await updateJob(api as never, context as never, id, (state, jobId) => markSpawnFailed(state, jobId, api.now()));
 				return textOut(`bash_background: could not start ${id}: ${message}`, { ok: false, task_id: id });
 			}
 			const boot = bootId();
 			const startTicks = processStartTicks(pid);
-			const job = await markJob(api as never, context as never, id, (entry) => {
-				entry.pid = pid;
-				if (boot !== undefined) entry.bootId = boot;
-				if (startTicks !== undefined) entry.startTicks = startTicks;
-			}, api.now());
+			const job = await updateJob(api as never, context as never, id, (state, jobId) =>
+				markStarted(state, jobId, pid, { bootId: boot, startTicks }),
+			);
 			if (job === undefined) return textOut(`bash_background: task ${id} vanished from the job list.`, { ok: false });
 
 			// The watcher exists before any waiting: a restart, abort or throw below still leaves the job watched.
@@ -216,9 +204,7 @@ export function backgroundBashTools(harness: { readonly value: OpenHarness | und
 						offset = chunk.nextOffset;
 						overlap = window.slice(-WAIT_FOR_OVERLAP);
 						if (matches(window)) {
-							await markJob(api as never, context as never, id, (entry) => {
-								entry.waiting = false;
-							}, api.now());
+							await updateJob(api as never, context as never, id, markMatched);
 							const tail = readLog(logPath, { latest: 4000 }).text.trim();
 							return textOut(
 								`Background task ${id} matched ${JSON.stringify(waitFor)} and keeps running: ${command}${tail === "" ? "" : `\n\n${tail}`}`,
@@ -231,15 +217,9 @@ export function backgroundBashTools(harness: { readonly value: OpenHarness | und
 					const code = readExitCode(exitPath);
 					if (code !== undefined || !isSameProcess(pid, { bootId: boot, startTicks })) {
 						const exitCode = code ?? readExitCode(exitPath) ?? -1;
-						await markJob(api as never, context as never, id, (entry, now) => {
-							entry.waiting = false;
-							entry.reported = true;
-							if (entry.status === "running") {
-								entry.status = "exited";
-								entry.exitCode = exitCode;
-								entry.endedAt = now;
-							}
-						}, api.now());
+						await updateJob(api as never, context as never, id, (state, jobId) =>
+							markExitedBeforeMatch(state, jobId, exitCode, api.now()),
+						);
 						const output = readLog(logPath, { maxBytes: 16 * 1024 }).text.trim();
 						return textOut(
 							`Background task ${id} exited with code ${exitCode} before matching ${JSON.stringify(waitFor)}: ${command}${output === "" ? "" : `\n\n${output}`}`,
@@ -248,9 +228,7 @@ export function backgroundBashTools(harness: { readonly value: OpenHarness | und
 					}
 					await sleep(150, signal);
 				}
-				await markJob(api as never, context as never, id, (entry) => {
-					entry.waiting = false;
-				}, api.now());
+				await updateJob(api as never, context as never, id, markWaitStopped);
 				const tail = readLog(logPath, { latest: 4000 }).text.trim();
 				const reason = signal?.aborted ? "stopped waiting (aborted)" : `still running after ${seconds}s without matching ${JSON.stringify(waitFor)}`;
 				return textOut(
@@ -278,8 +256,7 @@ export function backgroundBashTools(harness: { readonly value: OpenHarness | und
 		}),
 		execute: async (args, api, context) => {
 			const id = typeof args.id === "string" ? args.id : "";
-			const state = await api.snapshot(BgDoc, api.conversationId, context);
-			const job = state?.jobs.find((entry) => entry.id === id);
+			const job = jobOf(await api.snapshot(BgDoc, api.conversationId, context), id);
 			if (job === undefined) return textOut(`Unknown task ${id}. Use bash_tasks to list background jobs.`, { ok: false });
 			const chunk = readLog(job.logPath, {
 				...(typeof args.offset === "number" ? { offset: args.offset } : {}),
@@ -332,11 +309,7 @@ export function backgroundBashTools(harness: { readonly value: OpenHarness | und
 			const finished = jobs.filter((job) => job.status !== "running" && job.reported !== true);
 			if (finished.length > 0) {
 				await api.commit(async (tx) => {
-					const doc = await tx.doc(BgDoc, api.conversationId);
-					for (const job of finished) {
-						const found = doc.jobs.find((entry) => entry.id === job.id);
-						if (found !== undefined && found.status !== "running") found.reported = true;
-					}
+					markReported(await tx.doc(BgDoc, api.conversationId), finished.map((job) => job.id));
 				}, context);
 			}
 			const lines = jobs.map((job) => {
@@ -360,20 +333,13 @@ export function backgroundBashTools(harness: { readonly value: OpenHarness | und
 		parameters: obj({ id: str({ description: "The task id (bg-1, bg-2, ...)." }) }),
 		execute: async (args, api, context) => {
 			const id = typeof args.id === "string" ? args.id : "";
-			const state = await api.snapshot(BgDoc, api.conversationId, context);
-			const job = state?.jobs.find((entry) => entry.id === id);
+			const job = jobOf(await api.snapshot(BgDoc, api.conversationId, context), id);
 			if (job === undefined) return textOut(`Unknown task ${id}. Use bash_tasks to list background jobs.`, { ok: false });
 			// A command like `server &` exits its wrapper while the group still lives: kill the group when it is alive.
 			const alive = job.status === "running" || groupAlive(job.pid);
 			if (!alive) return textOut(`Background task ${id} is not running (${job.status === "killed" ? "killed" : `exited with code ${job.exitCode ?? "?"}`}).`, { ok: true, id, status: job.status });
 			// Mark killed first: the watcher then completes without posting a wake message.
-			await markJob(api as never, context as never, id, (entry, now) => {
-				if (entry.status !== "killed") {
-					entry.status = "killed";
-					entry.endedAt = now;
-				}
-				entry.waiting = false;
-			}, api.now());
+			await updateJob(api as never, context as never, id, (state, jobId) => markKilled(state, jobId, api.now()));
 			signalJob(job.pid, "SIGTERM");
 			const deadline = api.now() + 2000;
 			while (groupAlive(job.pid) && api.now() < deadline) await sleep(100);
@@ -389,11 +355,8 @@ export function backgroundBashTools(harness: { readonly value: OpenHarness | und
 		parameters: obj({ all: opt(bool({ description: "List every job of the conversation, not only the recent ones." })) }),
 		execute: async (args, api, context) => {
 			const state = await api.snapshot(BgDoc, api.conversationId, context);
-			const jobs = state?.jobs ?? [];
-			if (jobs.length === 0) return textOut("No background tasks.", { ok: true, jobs: [] });
-			const running = jobs.filter((job) => job.status === "running");
-			const finished = jobs.filter((job) => job.status !== "running").sort((a, b) => (b.endedAt ?? 0) - (a.endedAt ?? 0));
-			const shown = args.all === true ? [...running, ...finished] : [...running, ...finished.slice(0, 10)];
+			if ((state?.jobs ?? []).length === 0) return textOut("No background tasks.", { ok: true, jobs: [] });
+			const shown = listedJobs(state, args.all === true);
 			return textOut(shown.map(jobLine).join("\n"), { ok: true, jobs: shown.map((job) => ({ id: job.id, status: job.status, exitCode: job.exitCode })) });
 		},
 	});

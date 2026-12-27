@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.1.1] - 2026-12-27
+
+### Changed
+
+- the job document's transitions now live in `lib/jobs.ts` (`addJob`, `markStarted`, `markSpawnFailed`, `markMatched`, `markExitedBeforeMatch`, `markWaitStopped`, `recordExit`, `markKilled`, `markReported`, `wakeDue`, `listedJobs`, `ensureDir`); the tools and the watcher call named transitions instead of patching fields inline, so the wake rule and id counter have one owner and tests cover them.
+
 ## [0.1.0] - 2026-12-25
 
 ### Added

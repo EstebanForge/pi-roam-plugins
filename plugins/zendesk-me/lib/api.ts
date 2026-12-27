@@ -12,9 +12,8 @@
 //     ceiling was configured narrower than what the code requests.
 
 import {
-  getZendeskAccessToken,
   getZendeskCredentials,
-  resetTokenCache,
+  withZendeskAuth,
   ZendeskAuthError,
 } from "./auth.ts";
 
@@ -84,17 +83,15 @@ async function readJson<T>(response: Response, method: string): Promise<T> {
   }
 }
 
-// Shared GET with auth, timeout, rate-limit and auth-retry handling.
-// Retries exactly once after a 401 invalid_token: the access token expired
-// server-side or was revoked, so drop the cache, mint a new token, retry.
+// Shared GET with auth, timeout and rate-limit handling. The auth module owns the token cache, its expiry and the
+// single 401 invalid_token re-mint retry (withZendeskAuth); this function only sends and classifies responses.
 export async function zdGet<T>(
   path: string,
   options: ZdGetOptions = {},
 ): Promise<T> {
   const method = `GET /api/v2/${path}`;
 
-  const runOnce = async (): Promise<Response> => {
-    const token = await getZendeskAccessToken();
+  const send = async (token: string): Promise<Response> => {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
     try {
@@ -113,23 +110,7 @@ export async function zdGet<T>(
 
   let response: Response;
   try {
-    response = await runOnce();
-    if (response.status === 401) {
-      const body = await readJson<ZdErrorBody>(response, method).catch(
-        () => null,
-      );
-      if (body?.error === "invalid_token") {
-        resetTokenCache();
-        response = await runOnce();
-      } else {
-        throw new ZendeskApiError(
-          `Zendesk ${method}: unauthorized (HTTP 401). Check the OAuth ` +
-            "client credentials (ZENDESK_CLIENT_ID / ZENDESK_CLIENT_SECRET).",
-          401,
-          body?.error,
-        );
-      }
-    }
+    response = await withZendeskAuth(send);
   } catch (err) {
     if (err instanceof ZendeskApiError || err instanceof ZendeskAuthError) {
       throw err;
@@ -175,11 +156,14 @@ export async function zdGet<T>(
       );
     }
     if (response.status === 401) {
-      // Second 401 after a fresh token: credentials are genuinely bad.
+      // withZendeskAuth already retried once on an invalid_token 401: a 401 here is a bad or revoked client.
       throw new ZendeskApiError(
-        `Zendesk ${method}: unauthorized even after refreshing the OAuth ` +
-          "token (HTTP 401). Verify ZENDESK_CLIENT_ID / " +
-          "ZENDESK_CLIENT_SECRET and that the client has not been revoked.",
+        body?.error === "invalid_token"
+          ? `Zendesk ${method}: unauthorized even after refreshing the OAuth ` +
+              "token (HTTP 401). Verify ZENDESK_CLIENT_ID / " +
+              "ZENDESK_CLIENT_SECRET and that the client has not been revoked."
+          : `Zendesk ${method}: unauthorized (HTTP 401). Check the OAuth ` +
+              "client credentials (ZENDESK_CLIENT_ID / ZENDESK_CLIENT_SECRET).",
         401,
         body?.error,
       );

@@ -83,6 +83,9 @@ let cachedToken: CachedToken | undefined;
 // flight does not ride an expiring token.
 const EXPIRY_MARGIN_MS = 60_000;
 
+/** Zendesk's documented access-token lifetime when the token response omits `expires_in`. */
+const DEFAULT_TOKEN_LIFETIME_SEC = 1800;
+
 interface ZendeskTokenResponse {
   access_token?: string;
   token_type?: string;
@@ -101,7 +104,7 @@ function tokenEndpoint(subdomain: string): string {
 // getZendeskAccessToken). Throws ZendeskAuthError on missing env or a failed
 // token request; error bodies are surfaced verbatim because Zendesk puts the
 // useful part in `error` (invalid_client, invalid_scope, ...).
-export async function requestZendeskAccessToken(): Promise<string> {
+export async function requestZendeskToken(): Promise<{ accessToken: string; expiresInSec: number }> {
   const { subdomain, clientId, clientSecret } = getZendeskCredentials();
 
   // URLSearchParams = stdlib form-encoding. Zendesk accepts
@@ -153,7 +156,16 @@ export async function requestZendeskAccessToken(): Promise<string> {
     );
   }
 
-  return parsed.access_token;
+  const expiresInSec =
+    typeof parsed.expires_in === "number" && Number.isFinite(parsed.expires_in) && parsed.expires_in > 0
+      ? parsed.expires_in
+      : DEFAULT_TOKEN_LIFETIME_SEC;
+  return { accessToken: parsed.access_token, expiresInSec };
+}
+
+/** Exchanges client credentials for an access token (the token alone; see requestZendeskToken for its lifetime). */
+export async function requestZendeskAccessToken(): Promise<string> {
+  return (await requestZendeskToken()).accessToken;
 }
 
 // Return a valid access token, using the cache when it is fresh. Reactively
@@ -164,16 +176,34 @@ export async function getZendeskAccessToken(): Promise<string> {
   if (cachedToken && Date.now() < cachedToken.expiresAt) {
     return cachedToken.accessToken;
   }
-  const accessToken = await requestZendeskAccessToken();
-
-  // expires_in is in seconds and technically optional; default to the
-  // documented 30-minute value when absent.
-  const expiresInSec = 1800;
+  const { accessToken, expiresInSec } = await requestZendeskToken();
   cachedToken = {
     accessToken,
-    expiresAt: Date.now() + expiresInSec * 1000 - EXPIRY_MARGIN_MS,
+    expiresAt: Date.now() + Math.max(0, expiresInSec * 1000 - EXPIRY_MARGIN_MS),
   };
   return accessToken;
+}
+
+/**
+ * Runs `send` with a valid access token: the cache owns acquisition and expiry, and a 401 whose body says
+ * `invalid_token` drops the cache, mints a new token and retries once. Any other response (including a second 401)
+ * is returned as it came for the caller to classify; the body read to inspect the 401 is put back on the response.
+ */
+export async function withZendeskAuth(send: (token: string) => Promise<Response>): Promise<Response> {
+  const first = await send(await getZendeskAccessToken());
+  if (first.status !== 401) return first;
+  const text = await first.text();
+  let error: string | undefined;
+  try {
+    error = (JSON.parse(text) as { error?: unknown }).error as string | undefined;
+  } catch {
+    // Non-JSON 401 body; treat as a plain unauthorized response.
+  }
+  if (error !== "invalid_token") {
+    return new Response(text, { status: first.status, statusText: first.statusText, headers: first.headers });
+  }
+  resetTokenCache();
+  return send(await getZendeskAccessToken());
 }
 
 // Drop the cached token. Called by api.ts after a 401 invalid_token so the

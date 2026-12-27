@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.2] - 2026-12-27
+
+### Fixed
+
+- the token cache now uses the token response's `expires_in` (1800 s when absent) instead of a hardcoded 1800 s.
+- the auth module owns the token lifecycle: `withZendeskAuth` acquires the token, honours its expiry and performs the single 401 `invalid_token` re-mint retry; `api.ts` only sends and classifies responses.
+
 ## [0.1.1] - 2026-12-24
 
 ### Fixed

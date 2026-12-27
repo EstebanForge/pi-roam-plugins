@@ -7,6 +7,7 @@ import type { Context } from "@earendil-works/pi-roam/v1";
 import { inputDraft } from "@earendil-works/pi-roam/v1/harness";
 import { defineTask, type TaskRuntime } from "@earendil-works/pi-roam/v1/worker";
 import { BgDoc, type BgJob } from "./contract.ts";
+import { jobOf, recordExit, wakeDue } from "./lib/jobs.ts";
 import { isSameProcess, readExitCode, readLog, signalJob } from "./lib/run.ts";
 import { backgroundBashPlugin, PLUGIN_NAME } from "./plugin.ts";
 
@@ -59,7 +60,7 @@ async function finish(
 	exitCode: number,
 ): Promise<void> {
 	const current = await runtime.snapshot(BgDoc, runtime.conversationId, context);
-	const job = current?.jobs.find((entry) => entry.id === jobId);
+	const job = jobOf(current, jobId);
 	if (job === undefined) {
 		await terminal(runtime, context);
 		return;
@@ -71,17 +72,9 @@ async function finish(
 	}
 	let updated: BgJob | undefined;
 	await runtime.commit(async (tx) => {
-		const doc = await tx.doc(BgDoc, runtime.conversationId);
-		const found = doc.jobs.find((entry) => entry.id === jobId);
-		if (found === undefined) return;
-		if (found.status === "running") {
-			found.status = "exited";
-			found.exitCode = exitCode;
-			found.endedAt = runtime.now();
-		}
-		updated = { ...found };
+		updated = recordExit(await tx.doc(BgDoc, runtime.conversationId), jobId, exitCode, runtime.now());
 	}, context);
-	if (updated !== undefined && updated.status !== "killed" && updated.reported !== true) {
+	if (updated !== undefined && wakeDue(updated)) {
 		const conversation = await runtime.conversation(runtime.conversationId, context);
 		if (conversation !== undefined) {
 			const tail = readLog(updated.logPath, { latest: WAKE_TAIL_BYTES }).text;

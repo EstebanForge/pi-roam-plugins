@@ -34,10 +34,9 @@ import { ActiveSessions, RecentSessions, UnreadSessions } from "./contract.ts";
 import { type InboxState, useAtAGlanceInbox } from "./inbox-state.ts";
 import { messages } from "./messages.ts";
 import {
-	dedupeSections,
 	inboxHref,
 	inboxRequestHref,
-	matchesQuery,
+	pageState,
 	type SessionListRow,
 	sessionCodingDestination,
 	sessionTarget,
@@ -106,42 +105,18 @@ function AtAGlanceContent({ pi }: { readonly pi: WorkspaceId }) {
 		[openDrawer, shared, t],
 	);
 
-	const grouped = useMemo(
-		() =>
-			dedupeSections({
-				active: activeHold.kind === "ready" ? activeHold.rows : [],
-				unread: unreadHold.kind === "ready" ? unreadHold.rows : [],
-				recent: recentHold.kind === "ready" ? recentHold.rows : [],
-			}),
-		[activeHold, unreadHold, recentHold],
-	);
-
-	const hasQuery = query.trim() !== "";
-	const filtered = useMemo(
-		() => ({
-			active: grouped.active.filter((row) => matchesQuery(row, query)),
-			unread: grouped.unread.filter((row) => matchesQuery(row, query)),
-			recent: grouped.recent.filter((row) => matchesQuery(row, query)),
-		}),
-		[grouped, query],
-	);
-	const totalMatches = filtered.active.length + filtered.unread.length + filtered.recent.length;
-
-	const needsYouCount = inbox.kind === "ready" ? inbox.count : 0;
-	const hasFailed = grouped.active.some((row) => markOf(row) === "failed");
-	const inboxHasIssue = inbox.kind === "failed";
-	const activeHasIssue = activeHold.kind === "failed";
-	const unreadHasIssue = unreadHold.kind === "failed";
-	const allReady =
-		(inbox.kind === "ready" || inbox.kind === "unavailable") &&
-		activeHold.kind === "ready" &&
-		unreadHold.kind === "ready";
-	const allCaughtUp =
-		!hasQuery &&
-		allReady &&
-		needsYouCount === 0 &&
-		grouped.active.length === 0 &&
-		grouped.unread.length === 0;
+	const { grouped, filtered, hasQuery, totalMatches, needsYouCount, hasFailed, allCaughtUp, inboxHasIssue, activeHasIssue, unreadHasIssue } =
+		useMemo(
+			() =>
+				pageState({
+					active: { kind: activeHold.kind, rows: activeHold.kind === "ready" ? activeHold.rows : undefined },
+					unread: { kind: unreadHold.kind, rows: unreadHold.kind === "ready" ? unreadHold.rows : undefined },
+					recent: { kind: recentHold.kind, rows: recentHold.kind === "ready" ? recentHold.rows : undefined },
+					inbox: { kind: inbox.kind, count: inbox.kind === "ready" ? inbox.count : undefined },
+					query,
+				}),
+			[activeHold, unreadHold, recentHold, inbox, query],
+		);
 
 	return (
 		<section className={styles.page} data-at-a-glance="" aria-label={t("app")} ref={pageRef}>
