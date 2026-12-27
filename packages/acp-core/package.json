@@ -1,0 +1,41 @@
+{
+	"name": "@estebanforge/pi-roam-acp-core",
+	"version": "0.1.0",
+	"description": "Shared ACP core for Pi Roam model providers: one deep module over the ACP client, loopback MCP tool bridge, text-only and bridged streams, with a small provider-adapter seam.",
+	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/EstebanForge/pi-roam-plugins.git",
+		"directory": "packages/acp-core"
+	},
+	"type": "module",
+	"exports": {
+		".": "./dist/index.js",
+		"./adapter": "./dist/adapter.js",
+		"./client": "./dist/client.js",
+		"./process-tree": "./dist/process-tree.js",
+		"./redact": "./dist/redact.js",
+		"./package.json": "./package.json"
+	},
+	"files": [
+		"dist",
+		"README.md",
+		"CHANGELOG.md"
+	],
+	"engines": {
+		"node": ">=26.15.1"
+	},
+	"peerDependencies": {
+		"@earendil-works/pi-roam": "^1.10.0"
+	},
+	"devDependencies": {
+		"@earendil-works/pi-roam": "^1.10.0"
+	},
+	"scripts": {
+		"format": "biome check --write .",
+		"test": "node --disable-warning=ExperimentalWarning --import @earendil-works/pi-roam/v1/testing/register --test --test-timeout=120000 \"test/*.test.ts\"",
+		"check": "node --disable-warning=ExperimentalWarning -e \"import('./index.ts').then((m) => { if (Object.keys(m).length === 0) process.exit(1) })\"",
+		"build": "node ../../scripts/build-acp-core.mjs",
+		"prepack": "node ../../scripts/build-acp-core.mjs"
+	}
+}

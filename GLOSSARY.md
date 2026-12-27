@@ -1,0 +1,12 @@
+# Glossary
+
+Terms used across the plugins and the ACP core. Domain language only; decisions live in `docs/adr/`.
+
+- **ACP core** — the shared module `@estebanforge/pi-roam-acp-core` that owns the ACP client, the loopback MCP bridge, the text-only and bridged streams, tool parking, steering, empty-answer continuation, transient startup retry, usage and session lifecycle for every ACP model provider.
+- **Provider adapter** — the small interface a provider plugin implements for the ACP core: how to spawn its CLI, its model and effort config options, its permission policy, its optional transient startup error and its empty-answer policy.
+- **Text-only stream** — the ACP core's stream used when no tools are declared (plain chat, compaction): the transcript is flattened into one prompt and answered without the MCP bridge.
+- **Bridged stream** — the ACP core's stream used when tools are declared and a session id exists: Pi Roam's tools are exposed through the loopback MCP server and tool calls park until Pi Roam returns their results.
+- **Parked call** — one MCP `tools/call` whose HTTP response stays open while the stream ends with a `toolCall` block; the next stream call answers it with Pi Roam's tool result.
+- **Steering** — a new user message that arrives after tool results while a turn is in flight: the in-flight turn is cancelled and settled before the new prompt is sent.
+- **Empty-answer continuation** — when a prompt ends with only thoughts and no reply or tool call, the ACP core continues the same session with a corrective prompt (a *nudge*) before reporting a failure.
+- **Transient startup error** — a provider's startup failure that is safe to retry on a fresh session (for example agy's model catalog not loaded yet); each provider adapter declares whether it has one and how to detect it.

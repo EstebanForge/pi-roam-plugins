@@ -1,0 +1,151 @@
+#!/usr/bin/env node
+// A fake ACP peer for the core tests: initialize, session/new, session/set_config_option, session/prompt and the
+// permission request, with modes selected by environment variables.
+import fs from "node:fs";
+import readline from "node:readline";
+
+const send = (obj) => process.stdout.write(`${JSON.stringify(obj)}\n`);
+const baseOptions = [
+	{ id: "model", currentValue: "sonnet", options: [{ value: "sonnet" }, { value: "haiku" }, { value: "gemini-helium" }] },
+	{ id: "effort", currentValue: "medium", options: [{ value: "low" }, { value: "medium" }, { value: "high" }] },
+	{ id: "thought_level", currentValue: "medium", options: [{ value: "low" }, { value: "medium" }, { value: "high" }] },
+];
+let configOptions = baseOptions;
+let model = "";
+let meta;
+let mcpCount = 0;
+let promptCount = 0;
+let pendingPermission = null;
+const rl = readline.createInterface({ input: process.stdin, crlfDelay: Number.POSITIVE_INFINITY });
+
+const thought = (sid, text) =>
+	send({ jsonrpc: "2.0", method: "session/update", params: { sessionId: sid, update: { sessionUpdate: "agent_thought_chunk", content: { type: "text", text } } } });
+const message = (sid, text) =>
+	send({ jsonrpc: "2.0", method: "session/update", params: { sessionId: sid, update: { sessionUpdate: "agent_message_chunk", content: { type: "text", text } } } });
+const finish = (id, usage) => send({ jsonrpc: "2.0", id, result: usage === undefined ? { stopReason: "end_turn" } : { stopReason: "end_turn", usage } });
+const usage = { inputTokens: 10, outputTokens: 5, totalTokens: 15 };
+
+rl.on("line", (line) => {
+	const trimmed = line.trim();
+	if (!trimmed) return;
+	const msg = JSON.parse(trimmed);
+	if (msg.method === "initialize") {
+		send({ jsonrpc: "2.0", id: msg.id, result: { protocolVersion: 1, capabilities: {} } });
+		return;
+	}
+	if (msg.method === "session/new") {
+		meta = msg.params?._meta;
+		mcpCount = Array.isArray(msg.params?.mcpServers) ? msg.params.mcpServers.length : 0;
+		if (process.env.FAKE_ACP_NOISE === "1") process.stdout.write("Opening in existing browser session.\n");
+		send({ jsonrpc: "2.0", id: msg.id, result: { sessionId: "fake-session-1", configOptions } });
+		return;
+	}
+	if (msg.method === "session/set_config_option") {
+		if (msg.params.configId === "model") {
+			model = msg.params.value;
+			// A model without effort (haiku) drops the effort option, as the real Claude adapter does.
+			configOptions = msg.params.value === "haiku" ? baseOptions.filter((o) => o.id !== "effort") : baseOptions;
+		}
+		send({ jsonrpc: "2.0", id: msg.id, result: { configOptions } });
+		return;
+	}
+	if (msg.method === "session/cancel" || msg.method === "session/close") {
+		if (msg.id !== undefined) send({ jsonrpc: "2.0", id: msg.id, result: {} });
+		return;
+	}
+	if (msg.method === "session/prompt") {
+		if (process.env.FAKE_ACP_CRASH_MID_TURN === "1") process.exit(2);
+		const sid = msg.params.sessionId;
+		const text = msg.params?.prompt?.[0]?.text ?? "";
+		const log = process.env.FAKE_ACP_PROMPT_LOG;
+		if (log) fs.appendFileSync(log, `${JSON.stringify(text)}\n`);
+		const countFile = process.env.FAKE_ACP_COUNT_FILE;
+		if (countFile) {
+			const previous = Number(fs.existsSync(countFile) ? fs.readFileSync(countFile, "utf8").trim() : "0") || 0;
+			promptCount = previous + 1;
+			fs.writeFileSync(countFile, String(promptCount));
+		} else {
+			promptCount++;
+		}
+		if (process.env.FAKE_ACP_TRANSIENT_ALWAYS === "1") {
+			message(sid, "plan model not specified: failed to construct executor");
+			finish(msg.id);
+			return;
+		}
+		if (process.env.FAKE_ACP_TRANSIENT_FIRST === "1") {
+			if (promptCount === 1) {
+				message(sid, "plan model not specified: failed to construct executor");
+				finish(msg.id);
+				return;
+			}
+			message(sid, "answer after transient");
+			finish(msg.id, usage);
+			return;
+		}
+		if (process.env.FAKE_ACP_EMPTY_ALWAYS === "1") {
+			thought(sid, "Thinking...");
+			finish(msg.id, usage);
+			return;
+		}
+		if (process.env.FAKE_ACP_EMPTY_FIRST === "1") {
+			thought(sid, "Thinking...");
+			if (promptCount === 1) finish(msg.id, usage);
+			else {
+				message(sid, "answer after nudge");
+				finish(msg.id, usage);
+			}
+			return;
+		}
+		if (process.env.FAKE_ACP_EMPTY_AFTER_REFUSAL === "1") {
+			if (promptCount === 1) {
+				thought(sid, "Thinking...");
+				send({
+					jsonrpc: "2.0",
+					id: 99,
+					method: "session/request_permission",
+					params: {
+						toolCall: { name: "read_file" },
+						options: [
+							{ optionId: "allow-once", kind: "allow_once", name: "Allow" },
+							{ optionId: "reject-once", kind: "reject_once", name: "Reject" },
+						],
+					},
+				});
+				pendingPermission = (result) => {
+					thought(sid, `permission=${result?.outcome?.optionId ?? "none"}`);
+					finish(msg.id, usage);
+				};
+				return;
+			}
+			thought(sid, "Thinking...");
+			message(sid, "continued with mcp");
+			finish(msg.id, usage);
+			return;
+		}
+		if (process.env.FAKE_ACP_ASK_PERMISSION === "1" || process.env.FAKE_ACP_PERM_NO_REJECT === "1") {
+			const toolName = process.env.FAKE_ACP_PERM_TOOL ?? "read_file";
+			const options =
+				process.env.FAKE_ACP_PERM_NO_REJECT === "1"
+					? [{ optionId: "allow-once", kind: "allow_once", name: "Allow" }]
+					: [
+							{ optionId: "allow-once", kind: "allow_once", name: "Allow" },
+							{ optionId: "reject-once", kind: "reject_once", name: "Reject" },
+						];
+			send({ jsonrpc: "2.0", id: 99, method: "session/request_permission", params: { toolCall: { name: toolName }, options } });
+			pendingPermission = (result) => {
+				const outcome = result?.outcome?.optionId ?? result?.outcome?.outcome ?? "none";
+				message(sid, `model=${model} perm=${outcome} mcp=${mcpCount} meta=${meta === undefined ? "none" : "yes"}`);
+				finish(msg.id, usage);
+			};
+			return;
+		}
+		message(sid, `ok model=${model} mcp=${mcpCount} meta=${meta === undefined ? "none" : "yes"}`);
+		finish(msg.id);
+		return;
+	}
+	if (msg.id === 99 && pendingPermission) {
+		const fn = pendingPermission;
+		pendingPermission = null;
+		fn(msg.result);
+	}
+});

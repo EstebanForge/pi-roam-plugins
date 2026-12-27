@@ -17,8 +17,11 @@
 		"node": ">=26.15.1"
 	},
 	"scripts": {
-		"check": "npm run check --workspaces",
-		"test": "npm run test --workspaces",
-		"verify": "npm run check && npm test"
+		"check": "npm run check --workspaces && npm run check:acp-core",
+		"check:acp-core": "npm --prefix packages/acp-core run check",
+		"test": "npm run test --workspaces && npm run test:acp-core",
+		"test:acp-core": "npm --prefix packages/acp-core test",
+		"verify": "npm run check && npm test",
+		"sync:acp-core": "node scripts/build-acp-core.mjs && node scripts/sync-acp-core.mjs"
 	}
 }

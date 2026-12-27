@@ -1,0 +1,39 @@
+// The ACP core module: one interface for the ACP model providers. `createAcpProvider(adapter)` gives a provider whose
+// stream owns the ACP client, the loopback MCP tool bridge, the text-only and bridged streams, tool parking and
+// steering, the empty-answer continuation, the transient startup retry, usage and session lifecycle. A plugin supplies
+// only its adapter. The other exports are the pieces a plugin's discovery and tests cross the same seam with.
+
+export {
+	type AcpAdapter,
+	type AcpConfigChoice,
+	type AcpEmptyAnswerPolicy,
+	type AcpPermissionOutcome,
+	type AcpProvider,
+	type AcpStreamOptions,
+	type AcpTransientPolicy,
+	bridgePermissionOutcome,
+	permissionOption,
+	permissionToolName,
+} from "./adapter.ts";
+export { closeSession, streamAcpBridged } from "./bridged-stream.ts";
+export {
+	AcpClient,
+	type AcpClientInfo,
+	type AcpClientOptions,
+	type AcpConfigOption,
+	type AcpMcpServer,
+	type AcpNewSessionResult,
+	type AcpPermissionOption,
+	type AcpPromptResult,
+	type AcpSpawnSpec,
+	parseConfigOptions,
+} from "./client.ts";
+export { type AcpPromptUsage, extractPromptUsage, type MappedUpdate, mapUpdate } from "./events.ts";
+export { isKnownNoiseLine, stripGluedNoise } from "./frame-guard.ts";
+export { JsonRpcSession } from "./jsonrpc.ts";
+export { applyModelOptions, supportsChoice } from "./options.ts";
+export { killProcessTree, spawnDetached } from "./process-tree.ts";
+export { applySessionOptions, buildPromptText, emptyUsage, lastUserText, mapStopReason, supportsConfigOption } from "./prompt-text.ts";
+export { redactText } from "./redact.ts";
+export { createAcpProvider, streamAcpText } from "./stream.ts";
+export { estimateTokens, type EstimatedUsage, synthesizeUsage } from "./usage-estimate.ts";

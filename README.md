@@ -37,6 +37,8 @@ Plugins for [Pi Roam](https://github.com/earendil-works/pi/tree/main/apps/roam).
 npm run verify
 ```
 
+`packages/acp-core` (`@estebanforge/pi-roam-acp-core`) is the shared ACP core used by the Claude and Antigravity providers. After editing it, run `npm run sync:acp-core` so the plugins' local builds see the new build; its tests run with `npm run test:acp-core`.
+
 Each plugin tests against a fake CLI binary and needs no login or network. See [AGENTS.md](AGENTS.md) for conventions.
 
 ## License
