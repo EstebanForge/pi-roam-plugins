@@ -1,8 +1,8 @@
 // The CodeGraph settings and their defaults.
 
-export interface CodeGraphSettings {
-	autoIndex: boolean;
-}
+import type { CodeGraphSettings } from "./contract.ts";
+
+export type { CodeGraphSettings } from "./contract.ts";
 
 export const DEFAULTS: CodeGraphSettings = {
 	autoIndex: false,

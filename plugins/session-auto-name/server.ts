@@ -25,15 +25,14 @@ export default defineFacet((host, self) => {
 		implement: ({ thing, self }) => {
 			const value = SettingsValue.at(self, thing);
 			const stored = value.value;
+			// The keys come from one list, so the derived members are built from it; the contract's type is checked by `gives`.
 			const fields: Record<string, unknown> = {};
 			for (const key of SETTINGS_KEYS) fields[key] = () => self.derive([stored], ([s]) => s[key]);
-			return {
-				...fields,
-				set: async (change, ctx) => {
-					await value.update((now) => ({ ...now, ...defined(change) }), ctx);
-					return null;
-				},
+			fields.set = async (change: Record<string, unknown>, ctx: never) => {
+				await value.update((now) => ({ ...now, ...defined(change) }), ctx);
+				return null;
 			};
+			return fields as never;
 		},
 		making: async ({ thing, input }, ctx) => {
 			if (Object.values(input).every((on) => on === undefined)) return;

@@ -382,7 +382,7 @@ function parseAnswerJson(text: string): ParsedAnswer {
 }
 
 async function completion(input: string, request: BraveRequest, body: JsonObject): Promise<AnswerResponse> {
-	const payload = { model: "brave", messages: [{ role: "user", content: input }], ...body };
+	const payload: JsonObject = { model: "brave", messages: [{ role: "user", content: input }], ...body };
 	const response = await fetch(`${base(request)}/res/v1/chat/completions`, {
 		method: "POST",
 		headers: headers(request.apiKey, true),

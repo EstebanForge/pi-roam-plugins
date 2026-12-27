@@ -5,6 +5,8 @@
 ### Changed
 
 - `addJob` allocates the job id and derives its paths from it; the tool no longer repeats the id logic.
+- tool parameter descriptions are attached with `described()` (Chord's schema helpers drop unknown options, so they were not reaching the model); type errors fixed and `tsc --noEmit` now runs in `check`.
+
 
 ## [0.1.1] - 2026-12-27
 

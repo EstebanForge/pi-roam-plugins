@@ -2,8 +2,9 @@
 // through `rtk rewrite` (rewrite mode) or leaves it alone (suggest mode has no UI notice to show), `afterTool`
 // compacts noisy bash/read/grep output. Config is `~/.config/pi/rtk-optimizer/config.json`, read on every call.
 
+import type { Context } from "@earendil-works/pi-roam/v1";
 import { conversationKey } from "@earendil-works/pi-roam/v1/harness";
-import { type Context, hook, NodeExecutionEnv, ToolTask, type ToolExecutionResult } from "@earendil-works/pi-roam/v1/worker";
+import { hook, NodeExecutionEnv, ToolTask, type ToolExecutionResult } from "@earendil-works/pi-roam/v1/worker";
 import type { OpenHarness } from "@earendil-works/pi-roam/v1/worker/harness";
 import { computeRewriteDecision } from "./lib/command-rewriter.ts";
 import { loadRtkIntegrationConfig } from "./lib/config-store.ts";
@@ -97,7 +98,7 @@ export function compactResultOutput(
 }
 
 /** Whether the conversation's tools run on the machine this server runs on: `rtk` must exist there for a rewrite. */
-export function serverMachineCheck(harness: { readonly value: OpenHarness | undefined }): (conversationId: string, context: Context) => Promise<boolean> {
+export function serverMachineCheck(harness: { readonly value: OpenHarness | undefined }): (conversationId: unknown, context: Context) => Promise<boolean> {
 	return async (conversationId, context) => {
 		try {
 			const open = harness.value;
@@ -116,7 +117,7 @@ export function serverMachineCheck(harness: { readonly value: OpenHarness | unde
 /** The rtk hooks: bash rewrite before the call (only where the session runs on this machine), output compaction before the result is committed. */
 export function rtkHooks(
 	runtime: RtkRuntime = makeRuntime(),
-	isServerMachine: (conversationId: string, context: Context) => Promise<boolean> = async () => true,
+	isServerMachine: (conversationId: unknown, context: Context) => Promise<boolean> = async () => true,
 ) {
 	return [
 		hook(ToolTask, {

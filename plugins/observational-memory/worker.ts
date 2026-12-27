@@ -3,7 +3,7 @@
 // the part gives the memory task, the hooks that run it after a run and that summarize from the ledger at compaction,
 // and the recall_observations tool. With no thing held the defaults apply.
 
-import { defineFacet, obj, opt, str } from "@earendil-works/pi-roam/v1";
+import { defineFacet, obj, opt, str, described } from "@earendil-works/pi-roam/v1";
 import { CompactionTask, defineExtension, GenerationTask, hook, hookTask } from "@earendil-works/pi-roam/v1/worker";
 import { againWhen, defineTool, HarnessPlugins, thingHarness } from "@earendil-works/pi-roam/v1/worker/harness";
 import { withTicks } from "@earendil-works/pi-roam/v1";
@@ -24,7 +24,7 @@ function recallTool() {
 		description:
 			"Recalls this session's observational memory: the timestamped observations and durable reflections recorded so far. Pass an observation or reflection id, or words to search for; without a query it lists the memory. Use it when a compaction summary mentions a memory id or when exact earlier context is needed.",
 		parameters: obj({
-			query: opt(str({ max: 400, description: "An observation or reflection id, or words to search for. Omitted: list the memory." })),
+			query: opt(described(str({ max: 400 }), "An observation or reflection id, or words to search for. Omitted: list the memory.")),
 		}),
 		execute: async ({ query }, api, context) => {
 			const ledger = await api.snapshot(LedgerDoc, api.conversationId, context);
@@ -110,7 +110,7 @@ export default defineFacet((_host, self) => {
 			again:
 				read === undefined
 					? undefined
-					: againWhen(
+					: againWhen<unknown, unknown>(
 							[
 								read.observeAfterTokens,
 								read.reflectAfterTokens,

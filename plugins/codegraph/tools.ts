@@ -2,7 +2,7 @@
 // (or a projectPath under it), plus codegraph_reindex for the manual init/sync the pi extension exposed as commands.
 
 import { isAbsolute as isAbsolutePath, relative as relativePath, resolve as resolvePath } from "node:path";
-import { bool, num, obj, oneOf, opt, str } from "@earendil-works/pi-roam/v1";
+import { described, bool, num, obj, oneOf, opt, str } from "@earendil-works/pi-roam/v1";
 import { conversationKey } from "@earendil-works/pi-roam/v1/harness";
 import { NodeExecutionEnv } from "@earendil-works/pi-roam/v1/worker";
 import { defineTool, type OpenHarness } from "@earendil-works/pi-roam/v1/worker/harness";
@@ -98,72 +98,72 @@ export function codegraphTools(harness: { readonly value: OpenHarness | undefine
 		"codegraph_search",
 		"Quick symbol search by name. Returns locations only.",
 		obj({
-			query: str({ description: "Symbol name or partial name." }),
+			query: described(str(), "Symbol name or partial name."),
 			kind: opt(oneOf(...KIND_VALUES)),
-			limit: opt(num({ description: "Maximum results (default 10)." })),
-			projectPath: opt(str({ description: PROJECT_PATH_DESCRIPTION })),
+			limit: opt(described(num(), "Maximum results (default 10).")),
+			projectPath: opt(described(str(), PROJECT_PATH_DESCRIPTION)),
 		}),
 	);
 	const callers = run(
 		"codegraph_callers",
 		"Find all functions or methods that call a specific symbol.",
 		obj({
-			symbol: str({ description: "The symbol name." }),
-			limit: opt(num({ description: "Maximum results (default 20)." })),
-			projectPath: opt(str({ description: PROJECT_PATH_DESCRIPTION })),
+			symbol: described(str(), "The symbol name."),
+			limit: opt(described(num(), "Maximum results (default 20).")),
+			projectPath: opt(described(str(), PROJECT_PATH_DESCRIPTION)),
 		}),
 	);
 	const callees = run(
 		"codegraph_callees",
 		"Find all functions or methods that a specific symbol calls.",
 		obj({
-			symbol: str({ description: "The symbol name." }),
-			limit: opt(num({ description: "Maximum results (default 20)." })),
-			projectPath: opt(str({ description: PROJECT_PATH_DESCRIPTION })),
+			symbol: described(str(), "The symbol name."),
+			limit: opt(described(num(), "Maximum results (default 20).")),
+			projectPath: opt(described(str(), PROJECT_PATH_DESCRIPTION)),
 		}),
 	);
 	const impact = run(
 		"codegraph_impact",
 		"Analyze the impact radius of changing a symbol.",
 		obj({
-			symbol: str({ description: "The symbol name." }),
-			depth: opt(num({ description: "Traversal depth (default 2)." })),
-			projectPath: opt(str({ description: PROJECT_PATH_DESCRIPTION })),
+			symbol: described(str(), "The symbol name."),
+			depth: opt(described(num(), "Traversal depth (default 2).")),
+			projectPath: opt(described(str(), PROJECT_PATH_DESCRIPTION)),
 		}),
 	);
 	const explore = run(
 		"codegraph_explore",
 		"Return source for several related symbols grouped by file.",
 		obj({
-			query: str({ description: "Specific symbols, files, or code terms to explore." }),
-			maxFiles: opt(num({ description: "Maximum files (default 12)." })),
-			projectPath: opt(str({ description: PROJECT_PATH_DESCRIPTION })),
+			query: described(str(), "Specific symbols, files, or code terms to explore."),
+			maxFiles: opt(described(num(), "Maximum files (default 12).")),
+			projectPath: opt(described(str(), PROJECT_PATH_DESCRIPTION)),
 		}),
 	);
 	const node = run(
 		"codegraph_node",
 		"Get one symbol's details plus callers and callees trail.",
 		obj({
-			symbol: str({ description: "The symbol name." }),
-			includeCode: opt(bool({ description: "Include the symbol's source (default false)." })),
-			projectPath: opt(str({ description: PROJECT_PATH_DESCRIPTION })),
+			symbol: described(str(), "The symbol name."),
+			includeCode: opt(described(bool(), "Include the symbol's source (default false).")),
+			projectPath: opt(described(str(), PROJECT_PATH_DESCRIPTION)),
 		}),
 	);
 	const status = run(
 		"codegraph_status",
 		"Get CodeGraph index status.",
-		obj({ projectPath: opt(str({ description: PROJECT_PATH_DESCRIPTION })) }),
+		obj({ projectPath: opt(described(str(), PROJECT_PATH_DESCRIPTION)) }),
 	);
 	const files = run(
 		"codegraph_files",
 		"Get project file structure from the CodeGraph index.",
 		obj({
-			path: opt(str({ description: "Root-relative POSIX prefix, e.g. src/components." })),
-			pattern: opt(str({ description: "Glob pattern to filter files." })),
-			format: opt(oneOf("tree", "flat", "grouped", { description: "Output format (default tree)." })),
-			includeMetadata: opt(bool({ description: "Include file metadata (default true)." })),
-			maxDepth: opt(num({ description: "Maximum tree depth." })),
-			projectPath: opt(str({ description: PROJECT_PATH_DESCRIPTION })),
+			path: opt(described(str(), "Root-relative POSIX prefix, e.g. src/components.")),
+			pattern: opt(described(str(), "Glob pattern to filter files.")),
+			format: opt(described(oneOf("tree", "flat", "grouped"), "Output format (default tree).")),
+			includeMetadata: opt(described(bool(), "Include file metadata (default true).")),
+			maxDepth: opt(described(num(), "Maximum tree depth.")),
+			projectPath: opt(described(str(), PROJECT_PATH_DESCRIPTION)),
 		}),
 	);
 
@@ -173,8 +173,8 @@ export function codegraphTools(harness: { readonly value: OpenHarness | undefine
 		description:
 			"Index or refresh the CodeGraph index for a project by hand. action \"init\" creates the index when missing and syncs or rebuilds it when present; action \"sync\" refreshes an existing index only (it never creates or rebuilds).",
 		parameters: obj({
-			action: oneOf("init", "sync", { description: "init (create if missing, else sync/rebuild) or sync (existing index only)." }),
-			projectPath: opt(str({ description: PROJECT_PATH_DESCRIPTION })),
+			action: described(oneOf("init", "sync"), "init (create if missing, else sync/rebuild) or sync (existing index only)."),
+			projectPath: opt(described(str(), PROJECT_PATH_DESCRIPTION)),
 		}),
 		execute: async (args, api, context) => {
 			const resolved = await projectOf(args as { projectPath?: unknown }, api as never, context as never);

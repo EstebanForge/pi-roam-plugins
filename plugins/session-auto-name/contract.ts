@@ -4,6 +4,8 @@
 // keyed by these names. Seeded in Pi; a nearer one replaces it for its subtree.
 
 import {
+	type Optional,
+	type Schema,
 	type Static,
 	admin,
 	bool,
@@ -27,6 +29,10 @@ export type AutoNameTrigger = (typeof TRIGGERS)[number];
 export type AutoNameStyle = (typeof STYLES)[number];
 export type AutoNameThinking = (typeof THINKING_LEVELS)[number];
 
+/** The settings' field names, in one place: reads, derives, input and the forms use this list. */
+export const SETTINGS_KEYS = ["enabled", "trigger", "model", "thinking", "style", "language", "reRenameEveryNTurns", "maxLength"] as const;
+export type SettingsKey = (typeof SETTINGS_KEYS)[number];
+
 export const SETTINGS_FIELDS = {
 	enabled: bool(),
 	trigger: oneOf(...TRIGGERS),
@@ -36,20 +42,17 @@ export const SETTINGS_FIELDS = {
 	language: str({ max: 40 }),
 	reRenameEveryNTurns: num({ min: 0, max: 100 }),
 	maxLength: num({ min: 1, max: 200 }),
-};
+} satisfies Record<SettingsKey, Schema>;
 
 export const SessionAutoNameSettings = obj(SETTINGS_FIELDS);
 export type SessionAutoNameSettings = Static<typeof SessionAutoNameSettings>;
 
-/** The settings' field names, in one place: reads, derives, input and the forms use this list. */
-export const SETTINGS_KEYS = Object.keys(SETTINGS_FIELDS) as readonly (keyof SessionAutoNameSettings)[];
-
 /** Some settings: each field optional (a partial update, or a make's input). */
 const SOME_FIELDS = Object.fromEntries(
 	Object.entries(SETTINGS_FIELDS).map(([key, schema]) => [key, opt(schema)]),
-) as unknown as typeof SETTINGS_FIELDS;
+) as { [K in SettingsKey]: Optional<(typeof SETTINGS_FIELDS)[K]> };
 export const SomeSettings = obj(SOME_FIELDS);
-export type SomeSettings = { [K in keyof SessionAutoNameSettings]?: SessionAutoNameSettings[K] };
+export type SomeSettings = Static<typeof SomeSettings>;
 
 export const SessionAutoNameSettingsKind = sessionAutoNamePlugin.thing("settings", {
 	version: 1,
@@ -62,7 +65,7 @@ export const SessionAutoNameSettingsKind = sessionAutoNamePlugin.thing("settings
 	ticks: {
 		read: {
 			label: messages.message("read"),
-			gives: [...SETTINGS_KEYS],
+			gives: SETTINGS_KEYS,
 			atLeast: viewer,
 		},
 		edit: {

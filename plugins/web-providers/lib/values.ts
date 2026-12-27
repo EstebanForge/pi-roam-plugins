@@ -3,7 +3,7 @@
 
 import { execSync } from "node:child_process";
 
-const commandCache = new Map<string, { value?: string }>();
+const commandCache = new Map<string, { value?: string; errorMessage?: string }>();
 const COMMAND_TIMEOUT_MS = 10_000;
 
 export function resolveConfigValue(reference: string | undefined): string | undefined {

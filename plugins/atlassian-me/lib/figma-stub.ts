@@ -7,10 +7,10 @@ export class FigmaAuthorization {
 	}
 }
 
-export async function buildFigmaContextForMode(): Promise<never> {
+export async function buildFigmaContextForMode(_params?: unknown): Promise<never> {
 	throw new Error("Figma context is not available in this plugin.");
 }
 
-export function renderFigmaContext(): string {
+export function renderFigmaContext(_details?: unknown, _format?: string): string {
 	return "";
 }

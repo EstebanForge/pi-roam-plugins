@@ -2,7 +2,7 @@
 // provider its tool mapping names (Exa or Brave) when that provider supports the capability and its credential
 // resolves. A tool whose mapping is missing or whose provider is unavailable is not offered.
 
-import { arr, bool, num, obj, oneOf, opt, str, unknown } from "@earendil-works/pi-roam/v1";
+import { arr, bool, num, obj, oneOf, opt, str, unknown, described } from "@earendil-works/pi-roam/v1";
 import { defineTool } from "@earendil-works/pi-roam/v1/worker/harness";
 import { type Capability, type WebProvidersConfig, executionSettings, loadConfig } from "./config.ts";
 import { braveAnswer, braveResearch, braveSearch } from "./lib/brave.ts";
@@ -67,45 +67,45 @@ function textOut(text: string, details: Record<string, unknown>) {
 // --- Option schemas ---
 
 const ExaContentsOptions = obj({
-	text: opt(unknown({ description: "Include text content: true or { maxCharacters, includeHtmlTags, verbosity }." })),
-	highlights: opt(unknown({ description: "Include highlighted excerpts: true or { query, maxCharacters }." })),
-	summary: opt(unknown({ description: "Include an AI summary: true or { query }." })),
-	livecrawl: opt(oneOf("never", "fallback", "always", "auto", "preferred", { description: "Livecrawl mode." })),
-	livecrawlTimeout: opt(num({ description: "Livecrawl timeout in milliseconds." })),
-	maxAgeHours: opt(num({ description: "Maximum age of cached content in hours; 0 always fetches fresh." })),
-	filterEmptyResults: opt(bool({ description: "Filter results with no contents." })),
-	subpages: opt(num({ description: "Number of subpages per result." })),
-	subpageTarget: opt(unknown({ description: "Text used to match returned subpages." })),
-	extras: opt(unknown({ description: "Extra fields: { links, imageLinks }." })),
+	text: opt(described(unknown(), "Include text content: true or { maxCharacters, includeHtmlTags, verbosity }.")),
+	highlights: opt(described(unknown(), "Include highlighted excerpts: true or { query, maxCharacters }.")),
+	summary: opt(described(unknown(), "Include an AI summary: true or { query }.")),
+	livecrawl: opt(described(oneOf("never", "fallback", "always", "auto", "preferred"), "Livecrawl mode.")),
+	livecrawlTimeout: opt(described(num(), "Livecrawl timeout in milliseconds.")),
+	maxAgeHours: opt(described(num(), "Maximum age of cached content in hours; 0 always fetches fresh.")),
+	filterEmptyResults: opt(described(bool(), "Filter results with no contents.")),
+	subpages: opt(described(num(), "Number of subpages per result.")),
+	subpageTarget: opt(described(unknown(), "Text used to match returned subpages.")),
+	extras: opt(described(unknown(), "Extra fields: { links, imageLinks }.")),
 });
 
 const ExaSearchOptions = obj({
-	type: opt(oneOf("keyword", "neural", "auto", "hybrid", "fast", "instant", "deep-lite", "deep", "deep-reasoning", { description: "Exa search mode." })),
-	category: opt(str({ description: "Filter by category (for example 'company', 'research paper')." })),
-	includeDomains: opt(arr(str(), { description: "Restrict results to these domains." })),
-	excludeDomains: opt(arr(str(), { description: "Exclude these domains." })),
-	startCrawlDate: opt(str({ description: "ISO date for earliest crawl date." })),
-	endCrawlDate: opt(str({ description: "ISO date for latest crawl date." })),
-	startPublishedDate: opt(str({ description: "ISO date for earliest publish date." })),
-	endPublishedDate: opt(str({ description: "ISO date for latest publish date." })),
-	includeText: opt(arr(str(), { description: "Require result text to contain these terms." })),
-	excludeText: opt(arr(str(), { description: "Require result text not to contain these terms." })),
-	systemPrompt: opt(str({ description: "Extra Exa instructions for deep search." })),
-	additionalQueries: opt(arr(str(), { description: "Alternative query formulations for deep search (max 5)." })),
-	userLocation: opt(str({ description: "Two-letter ISO country code for the user location." })),
+	type: opt(described(oneOf("keyword", "neural", "auto", "hybrid", "fast", "instant", "deep-lite", "deep", "deep-reasoning"), "Exa search mode.")),
+	category: opt(described(str(), "Filter by category (for example 'company', 'research paper').")),
+	includeDomains: opt(described(arr(str()), "Restrict results to these domains.")),
+	excludeDomains: opt(described(arr(str()), "Exclude these domains.")),
+	startCrawlDate: opt(described(str(), "ISO date for earliest crawl date.")),
+	endCrawlDate: opt(described(str(), "ISO date for latest crawl date.")),
+	startPublishedDate: opt(described(str(), "ISO date for earliest publish date.")),
+	endPublishedDate: opt(described(str(), "ISO date for latest publish date.")),
+	includeText: opt(described(arr(str()), "Require result text to contain these terms.")),
+	excludeText: opt(described(arr(str()), "Require result text not to contain these terms.")),
+	systemPrompt: opt(described(str(), "Extra Exa instructions for deep search.")),
+	additionalQueries: opt(described(arr(str()), "Alternative query formulations for deep search (max 5).")),
+	userLocation: opt(described(str(), "Two-letter ISO country code for the user location.")),
 	contents: opt(ExaContentsOptions),
 });
 
 const braveCommon = {
-	country: opt(str({ description: "Country code, for example 'US'." })),
-	search_lang: opt(str({ description: "Content language, for example 'en'." })),
-	ui_lang: opt(str({ description: "UI language, for example 'en-US'." })),
+	country: opt(described(str(), "Country code, for example 'US'.")),
+	search_lang: opt(described(str(), "Content language, for example 'en'.")),
+	ui_lang: opt(described(str(), "UI language, for example 'en-US'.")),
 };
-const safesearch = opt(oneOf("off", "moderate", "strict", { description: "Safe-search level." }));
+const safesearch = opt(described(oneOf("off", "moderate", "strict"), "Safe-search level."));
 const BraveCommon = obj(braveCommon);
 const BraveWebOptions = obj({
 	...braveCommon,
-	freshness: opt(str({ description: "'pd' (24h), 'pw' (7d), 'pm' (31d), 'py' (year) or a date range." })),
+	freshness: opt(described(str(), "'pd' (24h), 'pw' (7d), 'pm' (31d), 'py' (year) or a date range.")),
 	safesearch,
 	spellcheck: opt(bool()),
 	goggles: opt(str()),
@@ -142,7 +142,7 @@ const BraveNewsOptions = obj({
 const BraveVideosOptions = obj({ ...braveCommon, freshness: opt(str()), safesearch, spellcheck: opt(bool()), offset: opt(num()), count: opt(num()) });
 const BraveImagesOptions = obj({ ...braveCommon, safesearch, spellcheck: opt(bool()), count: opt(num()) });
 const BraveSearchOptions = obj({
-	mode: opt(oneOf("web", "llm_context", "news", "videos", "images", { description: "Brave search mode (places is not carried)." })),
+	mode: opt(described(oneOf("web", "llm_context", "news", "videos", "images"), "Brave search mode (places is not carried).")),
 	common: opt(BraveCommon),
 	web: opt(BraveWebOptions),
 	llmContext: opt(BraveLlmContextOptions),
@@ -151,7 +151,7 @@ const BraveSearchOptions = obj({
 	images: opt(BraveImagesOptions),
 });
 const BraveAnswerOptions = obj({
-	model: opt(oneOf("brave", "brave-pro", { description: "Brave Answers model." })),
+	model: opt(described(oneOf("brave", "brave-pro"), "Brave Answers model.")),
 	country: opt(str()),
 	language: opt(str()),
 	safesearch,
@@ -220,8 +220,8 @@ function buildSearchTool(provider: ResolvedProvider) {
 		direct: true,
 		description: `Find likely sources on the public web for up to ${MAX_QUERIES} queries in a single call and return titles, URLs, and snippets grouped by query (provider: ${provider.label}). Output is truncated to 2000 lines or 50 KB when needed.`,
 		parameters: obj({
-			queries: arr(str(), { description: `One or more search queries to run in one call (max ${MAX_QUERIES}).` }),
-			maxResults: opt(num({ description: `Maximum number of results per query (default ${DEFAULT_MAX_RESULTS}).` })),
+			queries: described(arr(str()), `One or more search queries to run in one call (max ${MAX_QUERIES}).`),
+			maxResults: opt(described(num(), `Maximum number of results per query (default ${DEFAULT_MAX_RESULTS}).`)),
 			...(options === undefined ? {} : { options: opt(options) }),
 		}),
 		execute: async (args, _api, context) => {
@@ -261,7 +261,7 @@ function buildContentsTool(provider: ResolvedProvider) {
 		direct: true,
 		description: `Read and extract the main contents of one or more web pages (provider: ${provider.label}). Batch related pages together, or use separate sibling calls when each page can be acted on independently.`,
 		parameters: obj({
-			urls: arr(str(), { description: "One or more URLs to extract." }),
+			urls: described(arr(str()), "One or more URLs to extract."),
 		}),
 		execute: async (args, _api, context) => {
 			const config = loadConfig();
@@ -289,7 +289,7 @@ function buildAnswerTool(provider: ResolvedProvider) {
 		direct: true,
 		description: `Answer one or more simple factual questions using web-grounded evidence (up to ${MAX_QUERIES} per call; provider: ${provider.label}). Prefer web_search plus web_contents when source selection matters, and web_research for multi-step investigations.`,
 		parameters: obj({
-			queries: arr(str(), { description: `One or more simple factual questions to answer in one call (max ${MAX_QUERIES}).` }),
+			queries: described(arr(str()), `One or more simple factual questions to answer in one call (max ${MAX_QUERIES}).`),
 			...(options === undefined ? {} : { options: opt(options) }),
 		}),
 		execute: async (args, _api, context) => {
@@ -329,7 +329,7 @@ function buildResearchTool(provider: ResolvedProvider) {
 		direct: true,
 		description: `Run a long-running web research job for a research brief or question and return the final report when it finishes (provider: ${provider.label}). This call waits for the report, which can take minutes; pass only input unless the user explicitly requests provider options.`,
 		parameters: obj({
-			input: str({ description: "Research brief or question." }),
+			input: described(str(), "Research brief or question."),
 			...(options === undefined ? {} : { options: opt(options) }),
 		}),
 		execute: async (args, _api, context) => {

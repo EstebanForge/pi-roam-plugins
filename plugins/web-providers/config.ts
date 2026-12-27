@@ -15,7 +15,7 @@ export type ProviderConfig = {
 	credentials?: Record<string, string>;
 	baseUrl?: string;
 	options?: Partial<Record<Capability, JsonObject>>;
-	settings?: ExecutionSettings;
+	settings?: Partial<ExecutionSettings>;
 };
 
 export type ExecutionSettings = {

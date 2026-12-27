@@ -6,6 +6,8 @@
 
 - the README notes that the MCP bridge allowlist checks the `call_mcp_tool` name, so agy's own MCP configuration should stay empty.
 - the thinking-level type is declared locally (no runtime change).
+- tool parameter descriptions are attached with `described()` (Chord's schema helpers drop unknown options, so they were not reaching the model); type errors fixed and `tsc --noEmit` now runs in `check`.
+
 
 ## [0.1.6] - 2026-12-27
 

@@ -139,7 +139,12 @@ export function SettingsMake(props: MakeProps<SomeSettings>) {
 export function SettingsSettings({ held, readOnly }: ThingSettingsProps<typeof SessionAutoNameSettingsKind, typeof SETTINGS_READ>) {
 	const data = held.data;
 	const set = readOnly ? undefined : held.can.edit?.set;
-	const save = (key: keyof SessionAutoNameSettings, value: unknown, ctx: Context) => set?.({ [key]: value } as SomeSettings, ctx);
+	const saveValue =
+		(key: keyof SessionAutoNameSettings) =>
+		async (value: unknown, ctx: Context): Promise<unknown> => {
+			if (set === undefined) return;
+			await set({ [key]: value } as SomeSettings, ctx);
+		};
 	return (
 		<Stack gap="xxSmall">
 			<RowNote>{NOTE}</RowNote>
@@ -155,7 +160,7 @@ export function SettingsSettings({ held, readOnly }: ThingSettingsProps<typeof S
 									label={field.label}
 									description={field.description}
 									held={held}
-									save={set === undefined ? undefined : (on, ctx) => save(field.key, on, ctx)}
+									save={set === undefined ? undefined : saveValue(field.key)}
 								/>
 							);
 						case "pick":
@@ -167,7 +172,7 @@ export function SettingsSettings({ held, readOnly }: ThingSettingsProps<typeof S
 									options={field.options}
 									value={value as string}
 									held={held}
-									save={set === undefined ? undefined : (next, ctx) => save(field.key, next, ctx)}
+									save={set === undefined ? undefined : saveValue(field.key)}
 								/>
 							);
 						case "text":
@@ -178,7 +183,7 @@ export function SettingsSettings({ held, readOnly }: ThingSettingsProps<typeof S
 									description={field.description}
 									value={value as string}
 									held={held}
-									save={set === undefined ? undefined : (next, ctx) => save(field.key, next, ctx)}
+									save={set === undefined ? undefined : saveValue(field.key)}
 								/>
 							);
 						case "number":
@@ -191,7 +196,7 @@ export function SettingsSettings({ held, readOnly }: ThingSettingsProps<typeof S
 									min={field.min}
 									max={field.max}
 									held={held}
-									save={set === undefined ? undefined : (n, ctx) => save(field.key, n, ctx)}
+									save={set === undefined ? undefined : saveValue(field.key)}
 								/>
 							);
 					}
@@ -250,8 +255,13 @@ function PickKeyRow({
 				description={description}
 				options={[...options]}
 				value={value}
-				pending={action.pending}
-				onPick={save === undefined ? undefined : (next) => action.run((ctx) => save(next, ctx))}
+				onPick={
+					save === undefined
+						? undefined
+						: (next) => {
+								if (!action.pending) void action.run((ctx) => save(next, ctx));
+							}
+				}
 			/>
 			{action.error === undefined ? null : (
 				<li>

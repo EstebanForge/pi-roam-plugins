@@ -1,7 +1,7 @@
 // The four agentmemory tools, ported from pi-agentmemory: memory_health, memory_search, memory_save and
 // memory_delete (gated by an approval request in gate.ts before it runs).
 
-import { arr, obj, oneOf, opt, str } from "@earendil-works/pi-roam/v1";
+import { arr, obj, oneOf, opt, str, described } from "@earendil-works/pi-roam/v1";
 import { defineTool } from "@earendil-works/pi-roam/v1/worker/harness";
 import { baseUrl, type AgentMemorySettings } from "./config.ts";
 import { callAgentMemory, formatSearchResults, getHealth, type SmartSearchResult } from "./lib/client.ts";
@@ -49,8 +49,8 @@ export function agentMemoryTools(settings: AgentMemorySettings) {
 		direct: true,
 		description: "Search agentmemory for past decisions, bugs, preferences, and project memory.",
 		parameters: obj({
-			query: str({ description: "What to search for in memory." }),
-			limit: opt(str({ description: "Maximum results (1-10, default 5)." })),
+			query: described(str(), "What to search for in memory."),
+			limit: opt(described(str(), "Maximum results (1-10, default 5).")),
 		}),
 		execute: async (args) => {
 			const query = typeof args.query === "string" ? args.query : "";
@@ -70,8 +70,8 @@ export function agentMemoryTools(settings: AgentMemorySettings) {
 		direct: true,
 		description: "Save a durable fact, convention, workflow, preference, or bug fix into agentmemory.",
 		parameters: obj({
-			content: str({ description: "What should be remembered." }),
-			type: opt(str({ description: "Memory type (default fact)." })),
+			content: described(str(), "What should be remembered."),
+			type: opt(described(str(), "Memory type (default fact).")),
 		}),
 		execute: async (args) => {
 			const content = typeof args.content === "string" ? args.content : "";
@@ -90,12 +90,10 @@ export function agentMemoryTools(settings: AgentMemorySettings) {
 		description:
 			"Permanently delete a memory, an entire session (and its observations), or specific observations. Requires a person's approval on a card before it runs: the call parks until they approve or decline. Use only for privacy removal or correcting wrong info.",
 		parameters: obj({
-			id: str({ description: "The ID to delete: a memoryId (kind=memory), a sessionId (kind=session), or an observation's sessionId (kind=observations)." }),
-			kind: oneOf("memory", "session", "observations", {
-				description: "What id refers to: a memory, a whole session, or observations within a session.",
-			}),
-			observationIds: opt(arr(str(), { description: "Required when kind=observations: the observation IDs within the session to delete." })),
-			reason: opt(str({ description: "Short reason for the audit trail." })),
+			id: described(str(), "The ID to delete: a memoryId (kind=memory), a sessionId (kind=session), or an observation's sessionId (kind=observations)."),
+			kind: described(oneOf("memory", "session", "observations"), "What id refers to: a memory, a whole session, or observations within a session."),
+			observationIds: opt(described(arr(str()), "Required when kind=observations: the observation IDs within the session to delete.")),
+			reason: opt(described(str(), "Short reason for the audit trail.")),
 		}),
 		execute: async (args) => {
 			const id = typeof args.id === "string" ? args.id : "";

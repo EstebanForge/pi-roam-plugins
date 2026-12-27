@@ -1,7 +1,7 @@
 // The agentmemory settings thing and the memory_delete approval request: deleting a memory, a whole session or
 // observations is destructive, so the tool's call raises a request and parks until a person approves or declines.
 
-import { admin, bool, editor, method, num, obj, opt, participant, str, viewer } from "@earendil-works/pi-roam/v1";
+import { type Static, admin, bool, editor, method, num, obj, opt, participant, str, viewer } from "@earendil-works/pi-roam/v1";
 import { messages } from "./messages.ts";
 import { agentMemoryPlugin } from "./plugin.ts";
 
@@ -14,13 +14,7 @@ export const SETTINGS_FIELDS = {
 };
 
 export const AgentMemorySettings = obj(SETTINGS_FIELDS);
-export type AgentMemorySettings = {
-	autostart: boolean;
-	npxFallback: boolean;
-	autoRecall: boolean;
-	recallLimit: number;
-	observe: boolean;
-};
+export type AgentMemorySettings = Static<typeof AgentMemorySettings>;
 
 export const SomeSettings = obj({
 	autostart: opt(bool()),
@@ -29,13 +23,7 @@ export const SomeSettings = obj({
 	recallLimit: opt(num({ min: 1, max: 10 })),
 	observe: opt(bool()),
 });
-export type SomeSettings = {
-	autostart?: boolean;
-	npxFallback?: boolean;
-	autoRecall?: boolean;
-	recallLimit?: number;
-	observe?: boolean;
-};
+export type SomeSettings = Static<typeof SomeSettings>;
 
 /**
  * Agent memory settings: auto-start of a local server, npx fallback, automatic recall of the user's message before
@@ -77,8 +65,8 @@ export const DeleteInput = obj({
 /** The approval answer: allow (or not), and the reason when declined. */
 export const DeleteAnswer = obj({ allow: bool(), why: opt(str({ max: 1000 })) });
 
-export type DeleteInput = { kind: string; id: string; observationIds?: string; reason?: string };
-export type DeleteAnswer = { allow: boolean; why?: string };
+export type DeleteInput = Static<typeof DeleteInput>;
+export type DeleteAnswer = Static<typeof DeleteAnswer>;
 
 /** A person approves or declines a memory_delete call on its card. */
 export const MemoryDeleteApproval = agentMemoryPlugin.request("delete", {
@@ -91,5 +79,5 @@ export const MemoryDeleteApproval = agentMemoryPlugin.request("delete", {
 	notice: false,
 	title: messages.message("approveDelete"),
 	describe: ({ kind, id }) => `${kind} ${id}`,
-	waiting: messages.message("waiting"),
+	waiting: "Waiting for a person to approve the memory deletion",
 });

@@ -68,7 +68,7 @@ export function agentMemoryHooks(settings: AgentMemorySettings, harness: { reado
 				}
 				if (entry.block === undefined) return undefined;
 				// Before the user message: a provider that sends only the last user message still sees the real prompt.
-				const messages = [...request.messages.slice(0, userIndex), { role: "user" as const, content: entry.block }, ...request.messages.slice(userIndex)];
+				const messages = [...request.messages.slice(0, userIndex), { role: "user" as const, content: entry.block, timestamp: Date.now() }, ...request.messages.slice(userIndex)];
 				return { messages };
 			},
 			afterRun: async (run, api, context) => {
@@ -88,7 +88,7 @@ export function agentMemoryHooks(settings: AgentMemorySettings, harness: { reado
 					}
 				}
 				if (prompt === "" || answer === "") return undefined;
-				const project = await projectFolder(harness, api.conversationId, context as never);
+				const project = await projectFolder(harness, String(api.conversationId), context as never);
 				const body = {
 					hookType: "post_tool_use",
 					sessionId: api.conversationId,

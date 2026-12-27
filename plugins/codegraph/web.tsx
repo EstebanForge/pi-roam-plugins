@@ -1,5 +1,5 @@
 import { defineFacet } from "@earendil-works/pi-roam/v1";
-import { thingPage } from "@earendil-works/pi-roam/v1/web";
+import { thingPage, LayersIcon } from "@earendil-works/pi-roam/v1/web";
 import { CodeGraphSettingsKind } from "./contract.ts";
 import { messages } from "./messages.ts";
 import { SETTINGS_READ, SettingsMake, SettingsSettings } from "./settings-form.tsx";
@@ -7,7 +7,7 @@ import { SETTINGS_READ, SettingsMake, SettingsSettings } from "./settings-form.t
 export default defineFacet((_host, self) => {
 	thingPage(self, CodeGraphSettingsKind, {
 		title: messages.message("title"),
-		icon: "lan",
+		icon: LayersIcon,
 		views: [],
 		configuration: true,
 		make: { component: SettingsMake },

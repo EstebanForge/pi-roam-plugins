@@ -7,6 +7,8 @@
 - child processes receive the caller's environment, so the agy SSH-variable stripping takes effect.
 - `ask_antigravity` passes the mode and digest to `buildFinalPrompt`.
 - the README states the peers' permissive default permissions and that they do not pass through Pi Roam's approval gates.
+- tool parameter descriptions are attached with `described()` (Chord's schema helpers drop unknown options, so they were not reaching the model); type errors fixed and `tsc --noEmit` now runs in `check`.
+
 
 ## [0.1.2] - 2026-12-27
 

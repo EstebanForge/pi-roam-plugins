@@ -5,7 +5,7 @@
 // magic bytes, so a misnamed file never passes as an image.
 
 import { tmpdir } from "node:os";
-import { arr, bool, type Context, type JsonObject, obj, oneOf, opt, str } from "@earendil-works/pi-roam/v1";
+import { arr, bool, type Context, described, type JsonObject, obj, oneOf, opt, str } from "@earendil-works/pi-roam/v1";
 import { conversationKey } from "@earendil-works/pi-roam/v1/harness";
 import { chord, NodeExecutionEnv } from "@earendil-works/pi-roam/v1/worker";
 import {
@@ -70,7 +70,7 @@ export function artifactTool(harness: { readonly value: OpenHarness | undefined 
 			file: opt(str({ max: 4096 })),
 			files: opt(arr(str({ max: 4096 }), { max: MAX_IMAGES })),
 			url: opt(str({ max: MAX_URL_CHARS })),
-			allowNetwork: opt(bool({ description: "html only: let the page load scripts, styles, images, fonts, media and fetch from https addresses (a CDN, remote assets). Default false: self-contained, no network." })),
+			allowNetwork: opt(described(bool(), "html only: let the page load scripts, styles, images, fonts, media and fetch from https addresses (a CDN, remote assets). Default false: self-contained, no network.")),
 		}),
 		subject: (_args, outcome): JsonObject => {
 			const artifact = (outcome?.details as { readonly artifact?: unknown } | undefined)?.artifact;

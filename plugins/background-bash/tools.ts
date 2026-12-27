@@ -4,7 +4,7 @@
 
 import { randomUUID } from "node:crypto";
 import { resolve as resolvePath } from "node:path";
-import { arr, bool, num, obj, oneOf, opt, str } from "@earendil-works/pi-roam/v1";
+import { described, arr, bool, num, obj, oneOf, opt, str } from "@earendil-works/pi-roam/v1";
 import { conversationKey } from "@earendil-works/pi-roam/v1/harness";
 import { NodeExecutionEnv } from "@earendil-works/pi-roam/v1/worker";
 import { defineTool, type OpenHarness } from "@earendil-works/pi-roam/v1/worker/harness";
@@ -141,10 +141,10 @@ export function backgroundBashTools(harness: { readonly value: OpenHarness | und
 		description:
 			"Run a shell command detached in the background and return at once with a task id (bg-1, bg-2, ...). Use for long jobs (dev server, build, watch, test suite): do not sleep and poll with bash. When the job exits, its exit code and output tail are posted into the conversation. With waitFor, returns as soon as the output matches the text or regular expression while the command keeps running.",
 		parameters: obj({
-			command: str({ description: "The shell command to run." }),
-			cwd: opt(str({ description: "Working folder; defaults to the session's working folder. Relative paths resolve against it." })),
-			waitFor: opt(str({ description: "Text or JavaScript regular expression; returns once the output matches (the command keeps running)." })),
-			waitForTimeout: opt(num({ description: `Longest wait for waitFor in seconds (default ${WAIT_FOR_DEFAULT_SECONDS}, max ${MAX_WAIT_SECONDS}).` })),
+			command: described(str(), "The shell command to run."),
+			cwd: opt(described(str(), "Working folder; defaults to the session's working folder. Relative paths resolve against it.")),
+			waitFor: opt(described(str(), "Text or JavaScript regular expression; returns once the output matches (the command keeps running).")),
+			waitForTimeout: opt(described(num(), `Longest wait for waitFor in seconds (default ${WAIT_FOR_DEFAULT_SECONDS}, max ${MAX_WAIT_SECONDS}).`)),
 		}),
 		execute: async (args, api, context) => {
 			const folder = await sessionFolder(harness, api as never, context as never);
@@ -253,10 +253,10 @@ export function backgroundBashTools(harness: { readonly value: OpenHarness | und
 		direct: true,
 		description: "Read the output log of a background task: the next bytes from an offset (pass the previous nextOffset), or the newest bytes with latest; optionally only lines matching a JavaScript regular expression filter (max 200 characters).",
 		parameters: obj({
-			id: str({ description: "The task id (bg-1, bg-2, ...)." }),
-			offset: opt(num({ description: "Byte offset to read from (the previous answer's nextOffset)." })),
-			latest: opt(num({ description: "Read the newest N bytes instead of from an offset." })),
-			filter: opt(str({ description: "Only lines matching this JavaScript regular expression (max 200 characters)." })),
+			id: described(str(), "The task id (bg-1, bg-2, ...)."),
+			offset: opt(described(num(), "Byte offset to read from (the previous answer's nextOffset).")),
+			latest: opt(described(num(), "Read the newest N bytes instead of from an offset.")),
+			filter: opt(described(str(), "Only lines matching this JavaScript regular expression (max 200 characters).")),
 		}),
 		execute: async (args, api, context) => {
 			const id = typeof args.id === "string" ? args.id : "";
@@ -279,9 +279,9 @@ export function backgroundBashTools(harness: { readonly value: OpenHarness | und
 		direct: true,
 		description: `Wait for background tasks to finish: any or all of the given ids, up to ${MAX_WAIT_SECONDS} seconds. Returns each task's state and output tail; on timeout, the snapshot so far.`,
 		parameters: obj({
-			ids: arr(str(), { description: "Task ids to wait for (bg-1, bg-2, ...)." }),
-			mode: opt(oneOf("any", "all", { description: "Wait for any (default) or all of the tasks." })),
-			timeout: opt(num({ description: `Longest wait in seconds (default 30, max ${MAX_WAIT_SECONDS}).` })),
+			ids: described(arr(str()), "Task ids to wait for (bg-1, bg-2, ...)."),
+			mode: opt(described(oneOf("any", "all"), "Wait for any (default) or all of the tasks.")),
+			timeout: opt(described(num(), `Longest wait in seconds (default 30, max ${MAX_WAIT_SECONDS}).`)),
 		}),
 		execute: async (args, api, context) => {
 			const requested = (Array.isArray(args.ids) ? args.ids : []).map(String).filter((id) => id !== "");
@@ -334,7 +334,7 @@ export function backgroundBashTools(harness: { readonly value: OpenHarness | und
 		name: "bash_kill",
 		direct: true,
 		description: "Stop a background task and everything it started: SIGTERM to its process group, then SIGKILL after 2 seconds.",
-		parameters: obj({ id: str({ description: "The task id (bg-1, bg-2, ...)." }) }),
+		parameters: obj({ id: described(str(), "The task id (bg-1, bg-2, ...).") }),
 		execute: async (args, api, context) => {
 			const id = typeof args.id === "string" ? args.id : "";
 			const job = jobOf(await api.snapshot(BgDoc, api.conversationId, context), id);
@@ -356,7 +356,7 @@ export function backgroundBashTools(harness: { readonly value: OpenHarness | und
 		name: "bash_tasks",
 		direct: true,
 		description: "List the conversation's background tasks: running ones and the ten most recent finished jobs (all with all: true).",
-		parameters: obj({ all: opt(bool({ description: "List every job of the conversation, not only the recent ones." })) }),
+		parameters: obj({ all: opt(described(bool(), "List every job of the conversation, not only the recent ones.")) }),
 		execute: async (args, api, context) => {
 			const state = await api.snapshot(BgDoc, api.conversationId, context);
 			if ((state?.jobs ?? []).length === 0) return textOut("No background tasks.", { ok: true, jobs: [] });

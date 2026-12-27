@@ -1,6 +1,6 @@
 import { defineFacet } from "@earendil-works/pi-roam/v1";
 import { rankLabel } from "@earendil-works/pi-roam/v1/mentions";
-import { thingPage } from "@earendil-works/pi-roam/v1/web";
+import { thingPage, TitleIcon } from "@earendil-works/pi-roam/v1/web";
 import { composerPart, type TextSourceProps } from "@earendil-works/pi-roam/v1/web/transcript";
 import { useEffect } from "react";
 import { SessionAutoNameSettingsKind } from "./contract.ts";
@@ -27,7 +27,7 @@ export default defineFacet((_host, self) => {
 	});
 	thingPage(self, SessionAutoNameSettingsKind, {
 		title: messages.message("title"),
-		icon: "title",
+		icon: TitleIcon,
 		views: [],
 		configuration: true,
 		make: { component: SettingsMake },

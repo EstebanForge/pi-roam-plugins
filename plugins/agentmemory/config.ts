@@ -1,12 +1,8 @@
 // The agentmemory settings, their defaults, and the endpoint defaults (`AGENTMEMORY_URL`, `AGENTMEMORY_SECRET`).
 
-export interface AgentMemorySettings {
-	autostart: boolean;
-	npxFallback: boolean;
-	autoRecall: boolean;
-	recallLimit: number;
-	observe: boolean;
-}
+import type { AgentMemorySettings } from "./contract.ts";
+
+export type { AgentMemorySettings } from "./contract.ts";
 
 export const DEFAULTS: AgentMemorySettings = {
 	autostart: false,

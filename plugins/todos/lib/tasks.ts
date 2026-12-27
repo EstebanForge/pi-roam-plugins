@@ -143,16 +143,20 @@ export function applyTodo(state: TodoState, params: TodoParams, now: number = Da
 							ids.push(refId);
 						}
 					}
-					return field === "id" ? (ids[0] as number) : ids;
+					return field === "id" ? (ids.slice(0, 1) as unknown as number[]) : ids;
 				};
-				const id = resolveIds("id");
-				if (typeof id === "string") return fail(id);
-				const blockedBy = resolveIds("blockedBy");
-				if (typeof blockedBy === "string") return fail(blockedBy);
-				const addBlockedBy = resolveIds("addBlockedBy");
-				if (typeof addBlockedBy === "string") return fail(addBlockedBy);
-				const removeBlockedBy = resolveIds("removeBlockedBy");
-				if (typeof removeBlockedBy === "string") return fail(removeBlockedBy);
+				const idRaw = resolveIds("id");
+				if (typeof idRaw === "string") return fail(idRaw);
+				const id = Array.isArray(idRaw) ? idRaw[0] : undefined;
+				const blockedByRaw = resolveIds("blockedBy");
+				if (typeof blockedByRaw === "string") return fail(blockedByRaw);
+				const blockedBy = Array.isArray(blockedByRaw) ? blockedByRaw : blockedByRaw === undefined ? undefined : [blockedByRaw as unknown as number];
+				const addBlockedByRaw = resolveIds("addBlockedBy");
+				if (typeof addBlockedByRaw === "string") return fail(addBlockedByRaw);
+				const addBlockedBy = Array.isArray(addBlockedByRaw) ? addBlockedByRaw : addBlockedByRaw === undefined ? undefined : [addBlockedByRaw as unknown as number];
+				const removeBlockedByRaw = resolveIds("removeBlockedBy");
+				if (typeof removeBlockedByRaw === "string") return fail(removeBlockedByRaw);
+				const removeBlockedBy = Array.isArray(removeBlockedByRaw) ? removeBlockedByRaw : removeBlockedByRaw === undefined ? undefined : [removeBlockedByRaw as unknown as number];
 				const resolved: TodoParams = {
 					action: operation.action,
 					id,

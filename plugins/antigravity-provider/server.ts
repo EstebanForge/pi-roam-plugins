@@ -52,7 +52,7 @@ import { antigravityPlugin } from "./plugin.ts";
 const CHECK_MS = 4 * 60 * 60 * 1000;
 const RETRY_MS = 5 * 60 * 1000;
 
-const VARIABLES = ["PATH", "AGY_BIN"] as const;
+const VARIABLES: string[] = ["PATH", "AGY_BIN"];
 
 const Discovered = obj({
 	id: str(),
@@ -133,7 +133,7 @@ function fromStoredModel(m: Static<typeof Discovered>): DiscoveredAgyModel {
 	};
 }
 
-function serveCli(host: FacetHost): void {
+function serveCli(host: FacetHost<PiRoamPrincipal>): void {
 	host.serve(Cli, (_params, self) => {
 		const found = self.document(Found);
 		const schedule = new CheckSchedule();
@@ -224,8 +224,8 @@ function serveCli(host: FacetHost): void {
 		return {
 			status: self.derive([found], ([state]) => state.status),
 			rows,
-			refreshedAt: self.derive([found], ([state]) =>
-				state.at === 0 ? ({ kind: "never" } as const) : ({ kind: "refreshed", at: state.at } as const),
+			refreshedAt: self.derive([found], ([state]): ModelsRefreshedAt =>
+				state.at === 0 ? { kind: "never" } : { kind: "refreshed", at: state.at },
 			),
 			env: self.derive([found], ([state]) => state.env),
 			about: self.derive([found], ([state]) => ({ version: state.version, checkedAt: state.checkedAt })),
@@ -234,8 +234,7 @@ function serveCli(host: FacetHost): void {
 				const match = found.value.models.find((m) => m.id === model);
 				if (!match) return null;
 				const discovered = fromStoredModel(match);
-				const def = modelDefinition(withRow(modelFromDiscovery(discovered), discovered));
-				return { value: JSON.stringify(def) };
+				return modelDefinition(withRow(modelFromDiscovery(discovered), discovered)) as unknown as JsonValue;
 			},
 			check: async (_args, ctx) => {
 				await runCheck(ctx);
@@ -297,7 +296,7 @@ export default defineFacet((host, self) => {
 			kind: AntigravityModels.name,
 			definition: async (_thing, model, ctx) => {
 				const answer = await (await ctx.get(Cli, {})).definition({ model }, ctx);
-				return answer ? (JSON.parse(answer.value) as JsonValue) : undefined;
+				return (answer ?? undefined) as JsonValue | undefined;
 			},
 		},
 	]);

@@ -6,7 +6,7 @@ import { conversationKey } from "@earendil-works/pi-roam/v1/harness";
 import { NodeExecutionEnv } from "@earendil-works/pi-roam/v1/worker";
 import { defineTool, type OpenHarness } from "@earendil-works/pi-roam/v1/worker/harness";
 import { resolve as resolvePath } from "node:path";
-import { num, obj, opt, str } from "@earendil-works/pi-roam/v1";
+import { described, num, obj, opt, str } from "@earendil-works/pi-roam/v1";
 import { loadConfig } from "./config.ts";
 import {
 	buildAgyArgs,
@@ -134,15 +134,15 @@ export function askTools(harness: { readonly value: OpenHarness | undefined }) {
 		description:
 			"Ask Claude Code (claude CLI) to do a self-contained task in this workspace. Claude runs its own tool loop (read, edit, bash) and returns its final answer. Pass sessionId from a previous result to continue that Claude session. mode: full (default, edits and bash), read (analysis with file access, no mutations) or none (no tools). thinking: effort level (default, low, medium, high, xhigh).",
 		parameters: obj({
-			prompt: str({ description: "Self-contained task for Claude Code; include all context it needs." }),
-			cwd: opt(str({ description: "Working folder; defaults to the session's working folder." })),
-			model: opt(str({ description: "Model alias (sonnet, opus, haiku, fable) or full id." })),
-			mode: opt(str({ description: "full (default), read or none." })),
-			thinking: opt(str({ description: "default (omit), low, medium, high or xhigh." })),
-			sessionId: opt(str({ description: "Resume a Claude session with this id (from a previous result)." })),
-			timeoutMinutes: opt(num({ description: `Run cap in minutes (default ${DEFAULT_TIMEOUT_MIN}).` })),
-			systemPrompt: opt(str({ description: "Replace Claude's system prompt (--system-prompt)." })),
-			appendSystemPrompt: opt(str({ description: "Append to Claude's system prompt (--append-system-prompt)." })),
+			prompt: described(str(), "Self-contained task for Claude Code; include all context it needs."),
+			cwd: opt(described(str(), "Working folder; defaults to the session's working folder.")),
+			model: opt(described(str(), "Model alias (sonnet, opus, haiku, fable) or full id.")),
+			mode: opt(described(str(), "full (default), read or none.")),
+			thinking: opt(described(str(), "default (omit), low, medium, high or xhigh.")),
+			sessionId: opt(described(str(), "Resume a Claude session with this id (from a previous result).")),
+			timeoutMinutes: opt(described(num(), `Run cap in minutes (default ${DEFAULT_TIMEOUT_MIN}).`)),
+			systemPrompt: opt(described(str(), "Replace Claude's system prompt (--system-prompt).")),
+			appendSystemPrompt: opt(described(str(), "Append to Claude's system prompt (--append-system-prompt).")),
 		}),
 		execute: async (args, api, context) => {
 			const agent = await api.agent(context);
@@ -230,13 +230,13 @@ export function askTools(harness: { readonly value: OpenHarness | undefined }) {
 		description:
 			"Ask Codex (codex CLI) to do a self-contained task in this workspace. Codex runs its own tool loop and returns its final answer. Pass sessionId from a previous result to continue that Codex session. sandbox: danger-full-access (default), workspace-write or read-only. reasoningEffort: low, medium, high, xhigh, max or ultra.",
 		parameters: obj({
-			prompt: str({ description: "Self-contained task for Codex; include all context it needs." }),
-			cwd: opt(str({ description: "Working folder; defaults to the session's working folder." })),
-			model: opt(str({ description: "Model slug; omitted uses Codex's default." })),
-			reasoningEffort: opt(str({ description: "low, medium, high, xhigh, max or ultra." })),
-			sandbox: opt(str({ description: "danger-full-access (default), workspace-write or read-only." })),
-			sessionId: opt(str({ description: "Resume a Codex session with this id (from a previous result)." })),
-			timeoutMinutes: opt(num({ description: `Run cap in minutes (default ${DEFAULT_TIMEOUT_MIN}).` })),
+			prompt: described(str(), "Self-contained task for Codex; include all context it needs."),
+			cwd: opt(described(str(), "Working folder; defaults to the session's working folder.")),
+			model: opt(described(str(), "Model slug; omitted uses Codex's default.")),
+			reasoningEffort: opt(described(str(), "low, medium, high, xhigh, max or ultra.")),
+			sandbox: opt(described(str(), "danger-full-access (default), workspace-write or read-only.")),
+			sessionId: opt(described(str(), "Resume a Codex session with this id (from a previous result).")),
+			timeoutMinutes: opt(described(num(), `Run cap in minutes (default ${DEFAULT_TIMEOUT_MIN}).`)),
 		}),
 		execute: async (args, api, context) => {
 			const folder = await workingFolder(harness, api as never, context as never);
@@ -318,12 +318,12 @@ export function askTools(harness: { readonly value: OpenHarness | undefined }) {
 		description:
 			"Ask Antigravity (agy CLI) to do a self-contained task in this workspace. agy runs its own tool loop (read, write, edit, exec) and returns its final answer. Pass conversationId from a previous result to continue that conversation. model accepts aliases (flash, pro, gemini, sonnet, opus) or an exact agy model name. thinking: low, medium, high or xhigh.",
 		parameters: obj({
-			prompt: str({ description: "Self-contained task for Antigravity; include all context it needs." }),
-			cwd: opt(str({ description: "Working folder; defaults to the session's working folder." })),
-			model: opt(str({ description: "Alias (flash, pro, gemini, sonnet, opus) or exact agy model name." })),
-			thinking: opt(str({ description: "low, medium, high or xhigh." })),
-			conversationId: opt(str({ description: "Continue an agy conversation with this id (from a previous result)." })),
-			timeoutMinutes: opt(num({ description: `Run cap in minutes (default ${DEFAULT_TIMEOUT_MIN}).` })),
+			prompt: described(str(), "Self-contained task for Antigravity; include all context it needs."),
+			cwd: opt(described(str(), "Working folder; defaults to the session's working folder.")),
+			model: opt(described(str(), "Alias (flash, pro, gemini, sonnet, opus) or exact agy model name.")),
+			thinking: opt(described(str(), "low, medium, high or xhigh.")),
+			conversationId: opt(described(str(), "Continue an agy conversation with this id (from a previous result).")),
+			timeoutMinutes: opt(described(num(), `Run cap in minutes (default ${DEFAULT_TIMEOUT_MIN}).`)),
 		}),
 		execute: async (args, api, context) => {
 			const agent = await api.agent(context);

@@ -2,7 +2,7 @@
 // to a person through the AskUserQuestion request. The gate raises the request and parks the call; this tool reads
 // the settlement and returns the answer envelope.
 
-import { arr, bool, obj, opt, str } from "@earendil-works/pi-roam/v1";
+import { arr, bool, obj, opt, str, described } from "@earendil-works/pi-roam/v1";
 import { defineTool } from "@earendil-works/pi-roam/v1/worker/harness";
 import type { QuestionnaireAnswer, QuestionnaireInput } from "./contract.ts";
 import { ASKED, type Asked } from "./gate.ts";
@@ -23,16 +23,16 @@ export function askUserQuestionTools() {
 			parameters: obj({
 				questions: arr(
 					obj({
-						question: str({ description: "The complete question, clear and specific, ending with a question mark." }),
-						header: str({ max: 16, description: "Short chip label, max 16 characters (for example: Auth method, Library, Approach)." }),
+						question: described(str(), "The complete question, clear and specific, ending with a question mark."),
+						header: described(str({ max: 16 }), "Short chip label, max 16 characters (for example: Auth method, Library, Approach)."),
 						options: arr(
 							obj({
-								label: str({ max: 60, description: "Option label, 1-5 words, max 60 characters." }),
-								description: str({ description: "What this option means or what happens if chosen; the trade-off." }),
-								preview: opt(str({ description: "Optional markdown preview shown next to the options (single-select only)." })),
+								label: described(str({ max: 60 }), "Option label, 1-5 words, max 60 characters."),
+								description: described(str(), "What this option means or what happens if chosen; the trade-off."),
+								preview: opt(described(str(), "Optional markdown preview shown next to the options (single-select only).")),
 							}),
 						),
-						multiSelect: opt(bool({ description: "Allow selecting several options (default false)." })),
+						multiSelect: opt(described(bool(), "Allow selecting several options (default false).")),
 					}),
 				),
 			}),

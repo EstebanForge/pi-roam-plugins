@@ -20,7 +20,7 @@ describe("rtk-optimizer hooks", () => {
 
 	it("compacts bash output and leaves write tools alone", () => {
 		const ansi = "\u001b[31merror\u001b[0m plain text that should lose its escape codes";
-		const output = [{ type: "text", text: ansi }];
+		const output = [{ type: "text" as const, text: ansi }];
 		const compacted = compactResultOutput("bash", { command: "echo" }, output);
 		assert.ok(compacted !== undefined);
 		assert.equal((compacted[0] as { text: string }).text.includes("\u001b["), false);

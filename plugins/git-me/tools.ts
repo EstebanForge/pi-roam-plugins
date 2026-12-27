@@ -49,7 +49,7 @@ export const GUIDANCE = [
 ].join(" ");
 
 function text(content: string) {
-	return { output: [{ type: "text", text: content }] };
+	return { output: [{ type: "text" as const, text: content }] };
 }
 
 /** The git-me tools as Pi Roam tools: the model calls them directly. */

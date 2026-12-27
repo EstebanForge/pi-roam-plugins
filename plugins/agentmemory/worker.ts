@@ -38,7 +38,7 @@ export default defineFacet((host) => {
 				again:
 					read === undefined
 						? undefined
-						: againWhen([read.autostart, read.npxFallback, read.autoRecall, read.recallLimit, read.observe], (value) => value),
+						: againWhen<unknown, unknown>([read.autostart, read.npxFallback, read.autoRecall, read.recallLimit, read.observe], (value) => value),
 			};
 		});
 	});

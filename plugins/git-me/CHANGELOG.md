@@ -8,6 +8,8 @@
 - the shell-commit block also covers `bash_background` and `rtk git commit`, and its message no longer mentions a removed toggle or dialog.
 - the approval card names the repository (and the branch and base for a pull request); dead dialog-era summary code is gone.
 - `fromTitleBodyPrefill` gets its fallback title again, so deleting the separator no longer throws.
+- tool parameter descriptions are attached with `described()` (Chord's schema helpers drop unknown options, so they were not reaching the model); type errors fixed and `tsc --noEmit` now runs in `check`.
+
 
 ## [0.1.2] - 2026-12-27
 

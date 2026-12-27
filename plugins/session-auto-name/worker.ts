@@ -3,9 +3,9 @@
 // when due, asks a model for a name and renames the session. With no thing held the defaults apply.
 
 import { basename } from "node:path";
-import { contribute, defineFacet, withTicks } from "@earendil-works/pi-roam/v1";
+import { type Context, contribute, defineFacet, withTicks } from "@earendil-works/pi-roam/v1";
 import { conversationKey } from "@earendil-works/pi-roam/v1/harness";
-import { defineTask, GenerationTask, hook, hookTask, type HookApi, type Context, WorkerRuntime } from "@earendil-works/pi-roam/v1/worker";
+import { defineTask, GenerationTask, hook, hookTask, type HookApi, WorkerRuntime } from "@earendil-works/pi-roam/v1/worker";
 import { againWhen, SessionHarness, thingHarness, type OpenHarness } from "@earendil-works/pi-roam/v1/worker/harness";
 import { DEFAULTS } from "./config.ts";
 import { SessionAutoNameSettingsKind, SETTINGS_KEYS, type SessionAutoNameSettings } from "./contract.ts";
@@ -93,7 +93,7 @@ export default defineFacet((host) => {
 				again:
 					read === undefined
 						? undefined
-						: againWhen(
+						: againWhen<unknown, unknown>(
 								[read.enabled, read.trigger, read.model, read.thinking, read.style, read.language, read.reRenameEveryNTurns, read.maxLength],
 								(value) => value,
 							),
