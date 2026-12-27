@@ -1,6 +1,6 @@
 {
 	"name": "@estebanforge/pi-roam-session-auto-name",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"description": "Automatic semantic session names for Pi Roam, ported from @tangentyh/pi-auto-rename.",
 	"license": "MIT",
 	"repository": {

@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.1.6] - 2026-12-27
+
+### Changed
+
+- the agy model grammar (tier order, tier suffix split, effort-capable families, hidden-family filter) comes from the shared `@estebanforge/pi-roam-agy-models` package, shared with ask-peer.
+
 ## [0.1.5] - 2026-12-27
 
 ### Changed

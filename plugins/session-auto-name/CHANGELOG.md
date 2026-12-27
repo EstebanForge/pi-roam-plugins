@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.1.1] - 2026-12-27
+
+### Changed
+
+- the settings shape is declared once in `contract.ts` (schema, derived type and `SETTINGS_KEYS`): the worker passes the settings whole to the task, the server derives its fields from the key list, and the settings page drives both its make form and its Settings part from one field descriptor table.
+
 ## [0.1.0] - 2026-12-25
 
 ### Added

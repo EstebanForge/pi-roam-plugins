@@ -3,7 +3,7 @@
 
 import { readFileSync, realpathSync, statSync } from "node:fs";
 import { basename, resolve, sep } from "node:path";
-import { MAX_FILE_BYTES, MAX_URL_CHARS } from "../contract.ts";
+import { type ArtifactType, MAX_FILE_BYTES, MAX_MARKDOWN_CHARS, MAX_URL_CHARS } from "../contract.ts";
 
 /** An image's type as its magic bytes say it, or undefined for anything else (misnamed files never pass as images). */
 export function sniffImage(bytes: Uint8Array): { readonly mime: string; readonly ext: string } | undefined {
@@ -91,4 +91,64 @@ export function decodeArtifactBase64(base64: string, maxBytes: number = MAX_FILE
 	if (bytes.length === 0) throw new Error("empty_file");
 	if (bytes.length > maxBytes) throw new Error("file_too_large");
 	return bytes;
+}
+
+/** A refusal of an artifact input: the tool's error code, the server's message and, when it has one, its message key. */
+export type ArtifactInputRefusal = {
+	readonly ok: false;
+	readonly code: string;
+	readonly message: string;
+	readonly messageKey?: "missingContent" | "badUrl" | "allowNetworkOnly";
+};
+
+/** A validated artifact input: the normalized kind, content, url and allowNetwork flag. */
+export type ArtifactInputCheck =
+	| { readonly ok: true; readonly kind: ArtifactType; readonly content: string; readonly url: string; readonly allowNetwork: boolean }
+	| ArtifactInputRefusal;
+
+/**
+ * The artifact input rules, in one place: the artifact tool maps a refusal's code to its reply and the kind server
+ * throws `invalid` from the same refusal's message and key, so the two cannot drift. Markdown needs a non-blank body
+ * within the length cap; a link needs an http(s) address; content belongs to markdown only, a url to links only;
+ * allowNetwork belongs to HTML only.
+ */
+export function validateArtifactInput(input: {
+	readonly kind: string;
+	readonly content?: string;
+	readonly url?: string;
+	readonly allowNetwork?: boolean;
+}): ArtifactInputCheck {
+	const kind: ArtifactType = input.kind === "html" || input.kind === "images" || input.kind === "url" ? input.kind : "markdown";
+	const content = input.content ?? "";
+	const url = input.url ?? "";
+	const allowNetwork = input.allowNetwork === true;
+	if (kind === "markdown") {
+		if (content.trim() === "") {
+			return { ok: false, code: "missing_content", message: "artifacts: a markdown artifact needs a body", messageKey: "missingContent" };
+		}
+		if (content.length > MAX_MARKDOWN_CHARS) {
+			return { ok: false, code: "content_too_large", message: `artifacts: the markdown body is over ${MAX_MARKDOWN_CHARS} characters` };
+		}
+	}
+	let checkedUrl = "";
+	if (kind === "url") {
+		if (url.trim() === "") {
+			return { ok: false, code: "bad_url", message: "artifacts: a link artifact needs an address", messageKey: "badUrl" };
+		}
+		const checked = validHttpUrl(url);
+		if (checked === undefined) {
+			return { ok: false, code: "bad_url", message: "artifacts: a link artifact needs an http or https address", messageKey: "badUrl" };
+		}
+		checkedUrl = checked;
+	}
+	if (kind !== "markdown" && content !== "") {
+		return { ok: false, code: "content_not_allowed", message: "artifacts: content is only for markdown artifacts" };
+	}
+	if (kind !== "url" && url !== "") {
+		return { ok: false, code: "url_not_allowed", message: "artifacts: url is only for link artifacts" };
+	}
+	if (allowNetwork && kind !== "html") {
+		return { ok: false, code: "allow_network_html_only", message: "artifacts: allowNetwork is only for html artifacts", messageKey: "allowNetworkOnly" };
+	}
+	return { ok: true, kind, content: kind === "markdown" ? content : "", url: checkedUrl, allowNetwork };
 }

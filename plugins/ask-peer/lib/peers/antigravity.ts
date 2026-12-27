@@ -17,6 +17,14 @@
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
+import {
+	AGY_TIER_RANK,
+	agyTierFromLevel,
+	isAgyEffortCapable,
+	isHiddenAgyModel,
+	nearestAgyTier,
+	splitAgyTier,
+} from "@estebanforge/pi-roam-agy-models";
 import { compareVersionsDesc } from "../versions.ts";
 
 // --- Types -----------------------------------------------------------------
@@ -51,24 +59,11 @@ export const FAMILY_DEFAULT_TIER: Record<Family, ThinkingTier> = {
 	other: "medium",
 };
 
-export const TIER_RANK: Record<ThinkingTier, number> = { low: 0, medium: 1, high: 2, xhigh: 3 };
+export const TIER_RANK: Record<ThinkingTier, number> = AGY_TIER_RANK;
 
-/** pi thinking-level vocabulary -> agy tier, for the thinking/effort tool
- *  params. Unknown values fall to low (agy always thinks something). */
+/** pi thinking-level vocabulary -> agy tier (shared grammar; unknown values fall to low). */
 export function levelToTier(level: string): ThinkingTier {
-	switch (level) {
-		case "minimal":
-		case "low":
-			return "low";
-		case "medium":
-			return "medium";
-		case "high":
-		case "xhigh":
-		case "max":
-			return "high";
-		default:
-			return "low";
-	}
+	return agyTierFromLevel(level);
 }
 
 // --- Model catalog ----------------------------------------------------------
@@ -98,15 +93,10 @@ const STATIC_SHORT_ALIAS: ReadonlyMap<string, string> = new Map([
 	["opus", "claude-opus-5-5"],
 ]);
 
-/** Families dropped outright even while `agy models` still lists them: the
- *  fixed-thinking single slug loses to the cheaper effort-tiered options and
- *  its removal upstream is already announced, so we stop offering it now. */
-const HIDDEN_FAMILY_RE = /^gpt-oss-/;
-
-/** Drop families we refuse to offer. Exported pure so tests exercise the
+/** Drop families we refuse to offer (the shared agy grammar's hidden families). Exported pure so tests exercise the
  *  same filter the live parse runs; discovery applies it per load. */
 export function filterHiddenModels(entries: ModelEntry[]): ModelEntry[] {
-	return entries.filter((e) => !HIDDEN_FAMILY_RE.test(e.full));
+	return entries.filter((e) => !isHiddenAgyModel(e.full));
 }
 
 /** Merge the live catalog with the static alias overlay. Live entries win on
@@ -149,13 +139,7 @@ export function parseModelLine(line: string): ModelEntry | null {
  *  ties (e.g. Low/High around Medium) break toward the higher tier so
  *  "latest and greatest" wins when a family lacks the requested tier. */
 function nearestTier(available: ThinkingTier[], preferred: ThinkingTier): ThinkingTier {
-	if (available.includes(preferred)) return preferred;
-	const sorted = [...available].sort((a, b) => {
-		const da = Math.abs(TIER_RANK[a] - TIER_RANK[preferred]);
-		const db = Math.abs(TIER_RANK[b] - TIER_RANK[preferred]);
-		return da !== db ? da - db : TIER_RANK[b] - TIER_RANK[a];
-	});
-	return sorted[0] ?? preferred;
+	return nearestAgyTier(available, preferred);
 }
 
 /** Build the argv-facing resolution from a picked catalog entry. Gemini and
@@ -165,11 +149,10 @@ function nearestTier(available: ThinkingTier[], preferred: ThinkingTier): Thinki
  *  (agy rejects a bare base: "requires --effort"). Only unverified families
  *  keep agy's exact slug whole, so an unknown suffix can never trigger an
  *  unsupported --effort. */
-const TIER_SUFFIX_RE = /-(xhigh|high|medium|low)$/;
-
 function toResolved(full: string, tier: ThinkingTier | null): ResolvedModel {
-	if (tier && /^(gemini|claude)-/.test(full.toLowerCase())) {
-		return { model: full.replace(TIER_SUFFIX_RE, ""), effort: tier };
+	const split = tier === null ? undefined : splitAgyTier(full);
+	if (tier && split && isAgyEffortCapable(split.base)) {
+		return { model: split.base, effort: tier };
 	}
 	return { model: full };
 }

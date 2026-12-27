@@ -1,7 +1,7 @@
 import { defineFacet } from "@earendil-works/pi-roam/v1";
 import { thingServer } from "@earendil-works/pi-roam/v1/server";
 import { DEFAULTS } from "./config.ts";
-import { SessionAutoNameSettings, SessionAutoNameSettingsKind } from "./contract.ts";
+import { SessionAutoNameSettings, SessionAutoNameSettingsKind, SETTINGS_KEYS } from "./contract.ts";
 import { sessionAutoNamePlugin } from "./plugin.ts";
 
 /** Each settings thing's values, a value per thing: written by `making` from its input, retired with its thing. */
@@ -25,15 +25,10 @@ export default defineFacet((host, self) => {
 		implement: ({ thing, self }) => {
 			const value = SettingsValue.at(self, thing);
 			const stored = value.value;
+			const fields: Record<string, unknown> = {};
+			for (const key of SETTINGS_KEYS) fields[key] = () => self.derive([stored], ([s]) => s[key]);
 			return {
-				enabled: () => self.derive([stored], ([s]) => s.enabled),
-				trigger: () => self.derive([stored], ([s]) => s.trigger),
-				model: () => self.derive([stored], ([s]) => s.model),
-				thinking: () => self.derive([stored], ([s]) => s.thinking),
-				style: () => self.derive([stored], ([s]) => s.style),
-				language: () => self.derive([stored], ([s]) => s.language),
-				reRenameEveryNTurns: () => self.derive([stored], ([s]) => s.reRenameEveryNTurns),
-				maxLength: () => self.derive([stored], ([s]) => s.maxLength),
+				...fields,
 				set: async (change, ctx) => {
 					await value.update((now) => ({ ...now, ...defined(change) }), ctx);
 					return null;

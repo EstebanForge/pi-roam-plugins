@@ -1,26 +1,9 @@
-// The session auto name settings and their defaults.
+// The session auto name settings' defaults and the `provider/id` model parser. The settings' shape lives in contract.ts.
 
-export const TRIGGERS = ["first-reply", "first-input"] as const;
-export const STYLES = ["natural", "slug", "topic-project"] as const;
-export const THINKING_LEVELS = ["off", "minimal", "low", "medium", "high", "xhigh", "max"] as const;
+import type { AutoNameStyle, AutoNameThinking, AutoNameTrigger, SessionAutoNameSettings } from "./contract.ts";
 
-export type AutoNameTrigger = (typeof TRIGGERS)[number];
-export type AutoNameStyle = (typeof STYLES)[number];
-export type AutoNameThinking = (typeof THINKING_LEVELS)[number];
-
-export interface SessionAutoNameSettings {
-	enabled: boolean;
-	trigger: AutoNameTrigger;
-	/** The naming model as `provider/id`; "" uses the session's model. */
-	model: string;
-	thinking: AutoNameThinking;
-	style: AutoNameStyle;
-	/** BCP-47 output language tag. */
-	language: string;
-	/** Re-name every N answered runs (0 = never). Only a name this plugin set is replaced. */
-	reRenameEveryNTurns: number;
-	maxLength: number;
-}
+export type { AutoNameStyle, AutoNameThinking, AutoNameTrigger, SessionAutoNameSettings } from "./contract.ts";
+export { STYLES, THINKING_LEVELS, TRIGGERS } from "./contract.ts";
 
 export const DEFAULTS: SessionAutoNameSettings = {
 	enabled: true,

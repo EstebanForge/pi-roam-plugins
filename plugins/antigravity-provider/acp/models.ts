@@ -1,16 +1,21 @@
+import {
+	AGY_TIER_ORDER,
+	AGY_TIER_RANK,
+	type AgyTier,
+	isAgyEffortCapable,
+	isHiddenAgyModel,
+	splitAgyTier,
+} from "@estebanforge/pi-roam-agy-models";
 import type { Api, Model, ThinkingLevel } from "@earendil-works/pi-roam/v1";
 
 export const PROVIDER_ID = "antigravity";
 export const API_ID = "antigravity-acp" as Api;
 
-export type AgyEffort = "low" | "medium" | "high" | "xhigh";
+export type AgyEffort = AgyTier;
 
-export const AGY_EFFORT_ORDER: readonly AgyEffort[] = ["low", "medium", "high", "xhigh"];
-const EFFORT_RANK: Record<AgyEffort, number> = { low: 0, medium: 1, high: 2, xhigh: 3 };
-const EFFORT_SUFFIX_RE = /^(.+)-(low|medium|high|xhigh)$/;
+export const AGY_EFFORT_ORDER: readonly AgyEffort[] = AGY_TIER_ORDER;
+const EFFORT_RANK = AGY_TIER_RANK;
 const MODEL_LINE_RE = /^[A-Za-z0-9][A-Za-z0-9._]*-[A-Za-z0-9._-]*$/;
-const EFFORT_CAPABLE_FAMILIES: readonly RegExp[] = [/^gemini-/, /^claude-/];
-const HIDDEN_FAMILY_RE = /^gpt-oss-/;
 
 export interface DiscoveredAgyModel {
 	id: string;
@@ -69,10 +74,6 @@ function familyOf(slug: string): string {
 	return "other";
 }
 
-function isEffortCapable(base: string): boolean {
-	return EFFORT_CAPABLE_FAMILIES.some((re) => re.test(base));
-}
-
 /** Parse `agy models` stdout into collapsed, picker-ready model entries. */
 export function parseAgyModels(stdout: string): DiscoveredAgyModel[] {
 	const grouped = new Map<string, { name: string; efforts: Set<AgyEffort>; order: number }>();
@@ -85,13 +86,13 @@ export function parseAgyModels(stdout: string): DiscoveredAgyModel[] {
 		const parts = line.split(/\t+|\s{2,}/);
 		const slug = (parts[0] ?? "").trim();
 		if (!MODEL_LINE_RE.test(slug)) continue;
-		if (HIDDEN_FAMILY_RE.test(slug)) continue;
+		if (isHiddenAgyModel(slug)) continue;
 		const label = (parts.slice(1).join(" ") || slug).trim();
 
-		const match = EFFORT_SUFFIX_RE.exec(slug);
-		if (match && match[1] && match[2] && isEffortCapable(match[1])) {
-			const base = match[1];
-			const effort = match[2] as AgyEffort;
+		const match = splitAgyTier(slug);
+		if (match && isAgyEffortCapable(match.base)) {
+			const base = match.base;
+			const effort = match.tier;
 			const existing = grouped.get(base);
 			if (existing) {
 				existing.efforts.add(effort);

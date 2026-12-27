@@ -15,7 +15,7 @@ import {
 	type OpenHarness,
 } from "@earendil-works/pi-roam/v1/worker/harness";
 import { ArtifactKind, MAX_IMAGES, MAX_MARKDOWN_CHARS, MAX_URL_CHARS } from "./contract.ts";
-import { readArtifactFile, sniffImage, validHttpUrl } from "./lib/artifacts.ts";
+import { readArtifactFile, sniffImage, validateArtifactInput } from "./lib/artifacts.ts";
 
 /** What a failed call answers: the error's code, as the tool's own words. */
 type ArtifactReply =
@@ -85,15 +85,16 @@ export function artifactTool(harness: { readonly value: OpenHarness | undefined 
 				let url = "";
 				const files: { readonly name: string; readonly mime: string; readonly base64: string }[] = [];
 				const allowNetwork = params.allowNetwork === true;
-				if (allowNetwork && params.kind !== "html") return fail("allow_network_html_only");
-				if (params.kind === "markdown") {
-					content = typeof params.content === "string" ? params.content : "";
-					if (content.trim() === "") return fail("missing_content");
-					if (content.length > MAX_MARKDOWN_CHARS) return fail("content_too_large");
-				} else if (params.kind === "url") {
-					const checked = validHttpUrl(typeof params.url === "string" ? params.url : "");
-					if (checked === undefined) return fail("bad_url");
-					url = checked;
+				if (params.kind === "markdown" || params.kind === "url") {
+					const check = validateArtifactInput({
+						kind: params.kind,
+						content: typeof params.content === "string" ? params.content : "",
+						url: typeof params.url === "string" ? params.url : "",
+						allowNetwork,
+					});
+					if (!check.ok) return fail(check.code);
+					content = check.content;
+					url = check.url;
 				} else {
 					const cwd = await sessionCwd(harness, api.conversationId, context);
 					const tmp = process.env.TMPDIR || tmpdir();
@@ -113,6 +114,8 @@ export function artifactTool(harness: { readonly value: OpenHarness | undefined 
 						}
 					}
 				}
+				const checked = validateArtifactInput({ kind: params.kind, content, url, allowNetwork });
+				if (!checked.ok) return fail(checked.code);
 				const objects = harness?.value?.objects;
 				if (objects === undefined) return fail("session_not_ready");
 				const result = await chord(async (ctx) => {

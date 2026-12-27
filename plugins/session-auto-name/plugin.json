@@ -1,7 +1,7 @@
 {
 	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
 	"name": "estebanforge.sessionautoname",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"title": "Session Auto Name",
 	"description": "Names a session from its first message with a small model call, replacing Pi Roam's mechanical first-message name while it is still that name, ported from @tangentyh/pi-auto-rename.",
 	"icon": "title"

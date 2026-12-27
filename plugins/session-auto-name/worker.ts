@@ -7,8 +7,8 @@ import { contribute, defineFacet, withTicks } from "@earendil-works/pi-roam/v1";
 import { conversationKey } from "@earendil-works/pi-roam/v1/harness";
 import { defineTask, GenerationTask, hook, hookTask, type HookApi, type Context, WorkerRuntime } from "@earendil-works/pi-roam/v1/worker";
 import { againWhen, SessionHarness, thingHarness, type OpenHarness } from "@earendil-works/pi-roam/v1/worker/harness";
-import { DEFAULTS, type SessionAutoNameSettings } from "./config.ts";
-import { SessionAutoNameSettingsKind } from "./contract.ts";
+import { DEFAULTS } from "./config.ts";
+import { SessionAutoNameSettingsKind, SETTINGS_KEYS, type SessionAutoNameSettings } from "./contract.ts";
 import { sessionAutoNamePlugin } from "./plugin.ts";
 import { nameCommandOfMessage, renameSession } from "./lib/session.ts";
 import { AutoNameTask, standaloneCommand, type AutoNameInput } from "./task.ts";
@@ -40,28 +40,11 @@ export default defineFacet((host) => {
 			const settings: SessionAutoNameSettings =
 				read === undefined
 					? DEFAULTS
-					: {
-							enabled: read.enabled.value,
-							trigger: read.trigger.value,
-							model: read.model.value,
-							thinking: read.thinking.value,
-							style: read.style.value,
-							language: read.language.value,
-							reRenameEveryNTurns: read.reRenameEveryNTurns.value,
-							maxLength: read.maxLength.value,
-						};
+					: (Object.fromEntries(SETTINGS_KEYS.map((key) => [key, read[key].value])) as SessionAutoNameSettings);
 			const input = (projectName: string | undefined): AutoNameInput => ({
 				session: runtime.value.session,
 				...(projectName === undefined ? {} : { projectName }),
-				settings: {
-					trigger: settings.trigger,
-					model: settings.model,
-					thinking: settings.thinking,
-					style: settings.style,
-					language: settings.language,
-					reRenameEveryNTurns: settings.reRenameEveryNTurns,
-					maxLength: settings.maxLength,
-				},
+				settings,
 			});
 			return {
 				tasks: [AutoNameTask],

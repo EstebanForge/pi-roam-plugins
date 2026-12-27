@@ -25,6 +25,7 @@ import {
 } from "@earendil-works/pi-roam/v1/server";
 import { SignIns } from "@earendil-works/pi-roam/v1/server/sign-in";
 import { ArtifactId, ArtifactKind, MAX_IMAGES } from "./contract.ts";
+import { validateArtifactInput } from "./lib/artifacts.ts";
 import { messages } from "./messages.ts";
 import { artifactHeaders, isFileRef, VIEW_PATH, viewPath } from "./own.ts";
 import { artifactsPlugin } from "./plugin.ts";
@@ -66,24 +67,18 @@ export default defineFacet((host) => {
 		},
 		/** A new artifact's metadata row, before the commit that makes the thing; a throw makes nothing. */
 		making: async ({ thing, input }, ctx) => {
-			const { kind } = input;
-			const content = input.content ?? "";
-			const url = input.url ?? "";
-			if (kind === "markdown" && content.trim() === "") {
-				throw invalid("args", "artifacts: a markdown artifact needs a body", { message: messages.message("missingContent") });
+			const check = validateArtifactInput(input);
+			if (!check.ok) {
+				throw invalid(
+					"args",
+					check.message,
+					check.messageKey === undefined ? undefined : { message: messages.message(check.messageKey) },
+				);
 			}
-			if (kind === "url" && url.trim() === "") {
-				throw invalid("args", "artifacts: a link artifact needs an address", { message: messages.message("badUrl") });
-			}
-			if (kind !== "markdown" && content !== "") {
-				throw invalid("args", "artifacts: content is only for markdown artifacts");
-			}
-			if (kind !== "url" && url !== "") throw invalid("args", "artifacts: url is only for link artifacts");
-			const allowNetwork = input.allowNetwork === true;
-			if (allowNetwork && kind !== "html") {
-				throw invalid("args", "artifacts: allowNetwork is only for html artifacts", { message: messages.message("allowNetworkOnly") });
-			}
-			await (await ctx.get(ArtifactsStore, {})).create({ artifact: thing, kind, content, url, allowNetwork }, ctx);
+			await (await ctx.get(ArtifactsStore, {})).create(
+				{ artifact: thing, kind: check.kind, content: check.content, url: check.url, allowNetwork: check.allowNetwork },
+				ctx,
+			);
 		},
 		/** Its metadata and files go with it. The things layer may run this again: `clear` is safe to repeat. */
 		deleted: async (thing, ctx) => {

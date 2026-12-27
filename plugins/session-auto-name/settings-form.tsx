@@ -1,5 +1,6 @@
-// The Session auto name settings thing's page parts: its make form and its Settings part. Switches and picks save at
-// once; the model, language and number fields are typed in place and saved on Enter.
+// The Session auto name settings thing's page parts: its make form and its Settings part, both driven by one descriptor
+// table over the settings' field names (contract.ts SETTINGS_KEYS): a new setting is one schema field and one entry
+// here. Switches and picks save at once; the model, language and number fields are typed in place and saved on Enter.
 
 import type { Context } from "@earendil-works/pi-roam/v1";
 import { Stack } from "@earendil-works/elanor-react";
@@ -19,10 +20,10 @@ import {
 } from "@earendil-works/pi-roam/v1/web";
 import { useState } from "react";
 import { DEFAULTS, type SessionAutoNameSettings } from "./config.ts";
-import { SessionAutoNameSettingsKind, type SomeSettings } from "./contract.ts";
+import { SessionAutoNameSettingsKind, SETTINGS_KEYS, type SomeSettings } from "./contract.ts";
 
-/** What the Settings part reads. */
-export const SETTINGS_READ = ["enabled", "trigger", "model", "thinking", "style", "language", "reRenameEveryNTurns", "maxLength"] as const;
+/** What the Settings part reads: every setting. */
+export const SETTINGS_READ = SETTINGS_KEYS;
 
 const NOTE =
 	"After the first answered run (or every N answered runs), a small model names the session from its first message and renames it. Only Pi Roam's mechanical first-message name, or a name this plugin set, is replaced: a name someone chose is never overwritten.";
@@ -48,6 +49,25 @@ const THINKING_OPTIONS = [
 	{ value: "max", label: "max" },
 ] as const;
 
+type PickOptions = readonly { readonly value: string; readonly label: string }[];
+type Field =
+	| { readonly key: keyof SessionAutoNameSettings; readonly kind: "switch"; readonly label: string; readonly description: string }
+	| { readonly key: keyof SessionAutoNameSettings; readonly kind: "pick"; readonly label: string; readonly description: string; readonly options: PickOptions }
+	| { readonly key: keyof SessionAutoNameSettings; readonly kind: "text"; readonly label: string; readonly description: string }
+	| { readonly key: keyof SessionAutoNameSettings; readonly kind: "number"; readonly label: string; readonly description: string; readonly min: number; readonly max: number };
+
+/** Every setting's row: label, description, control and, for picks and numbers, its choices and bounds. */
+const FIELDS: readonly Field[] = [
+	{ key: "enabled", kind: "switch", label: "Enabled", description: "Name the session with a small model call." },
+	{ key: "trigger", kind: "pick", label: "Trigger", description: "When the first naming runs.", options: TRIGGER_OPTIONS },
+	{ key: "style", kind: "pick", label: "Style", description: "The shape of the generated name.", options: STYLE_OPTIONS },
+	{ key: "thinking", kind: "pick", label: "Thinking", description: "Reasoning effort for the naming call (off sends none).", options: THINKING_OPTIONS },
+	{ key: "model", kind: "text", label: "Naming model (provider/id)", description: "Empty uses the session's model." },
+	{ key: "language", kind: "text", label: "Language", description: "BCP-47 tag of the name's language, e.g. en, es, pt-BR." },
+	{ key: "reRenameEveryNTurns", kind: "number", label: "Re-rename every N answered runs", description: "0 never renames again; only a name this plugin set is replaced.", min: 0, max: 100 },
+	{ key: "maxLength", kind: "number", label: "Max name length", description: "Most characters in the generated name (1-200).", min: 1, max: 200 },
+];
+
 /** The make form: the settings starting from `prefill` (the overridden thing's) or the defaults. */
 export function SettingsMake(props: MakeProps<SomeSettings>) {
 	const [shown, setShown] = useState<SessionAutoNameSettings>({ ...DEFAULTS, ...props.prefill });
@@ -56,40 +76,60 @@ export function SettingsMake(props: MakeProps<SomeSettings>) {
 		() => ({ kind: "ready", input: shown }),
 		[shown],
 	);
+	const change = (key: keyof SessionAutoNameSettings, value: unknown) => setShown({ ...shown, [key]: value });
 	return (
 		<div data-session-auto-name-make="">
 			<RowNote>{NOTE}</RowNote>
 			<RowList>
-				<CheckRow checked={shown.enabled} label="Enabled" description="Name the session with a small model call." onChange={(on) => setShown({ ...shown, enabled: on })} />
-				<PickRow label="Trigger" description="When the first naming runs." options={[...TRIGGER_OPTIONS]} value={shown.trigger} onPick={(value) => setShown({ ...shown, trigger: value as SessionAutoNameSettings["trigger"] })} />
-				<PickRow label="Style" description="The shape of the generated name." options={[...STYLE_OPTIONS]} value={shown.style} onPick={(value) => setShown({ ...shown, style: value as SessionAutoNameSettings["style"] })} />
-				<PickRow label="Thinking" description="Reasoning effort for the naming call (off sends none)." options={[...THINKING_OPTIONS]} value={shown.thinking} onPick={(value) => setShown({ ...shown, thinking: value as SessionAutoNameSettings["thinking"] })} />
-				<li>
-					<InputRow label="Naming model (provider/id)" description="Empty uses the session's model." value={shown.model} onChange={(text) => setShown({ ...shown, model: text })} />
-				</li>
-				<li>
-					<InputRow label="Language" description="BCP-47 tag of the name's language, e.g. en, es, pt-BR." value={shown.language} onChange={(text) => setShown({ ...shown, language: text })} />
-				</li>
-				<li>
-					<MakeNumberRow
-						label="Re-rename every N answered runs"
-						description="0 never renames again; only a name this plugin set is replaced."
-						value={shown.reRenameEveryNTurns}
-						min={0}
-						max={100}
-						onChange={(n) => setShown({ ...shown, reRenameEveryNTurns: n })}
-					/>
-				</li>
-				<li>
-					<MakeNumberRow
-						label="Max name length"
-						description="Most characters in the generated name (1-200)."
-						value={shown.maxLength}
-						min={1}
-						max={200}
-						onChange={(n) => setShown({ ...shown, maxLength: n })}
-					/>
-				</li>
+				{FIELDS.map((field) => {
+					switch (field.kind) {
+						case "switch":
+							return (
+								<CheckRow
+									key={field.key}
+									checked={shown[field.key] as boolean}
+									label={field.label}
+									description={field.description}
+									onChange={(on) => change(field.key, on)}
+								/>
+							);
+						case "pick":
+							return (
+								<PickRow
+									key={field.key}
+									label={field.label}
+									description={field.description}
+									options={[...field.options]}
+									value={shown[field.key] as string}
+									onPick={(value) => change(field.key, value)}
+								/>
+							);
+						case "text":
+							return (
+								<li key={field.key}>
+									<InputRow
+										label={field.label}
+										description={field.description}
+										value={shown[field.key] as string}
+										onChange={(text) => change(field.key, text)}
+									/>
+								</li>
+							);
+						case "number":
+							return (
+								<li key={field.key}>
+									<MakeNumberRow
+										label={field.label}
+										description={field.description}
+										value={shown[field.key] as number}
+										min={field.min}
+										max={field.max}
+										onChange={(n) => change(field.key, n)}
+									/>
+								</li>
+							);
+					}
+				})}
 			</RowList>
 		</div>
 	);
@@ -99,18 +139,63 @@ export function SettingsMake(props: MakeProps<SomeSettings>) {
 export function SettingsSettings({ held, readOnly }: ThingSettingsProps<typeof SessionAutoNameSettingsKind, typeof SETTINGS_READ>) {
 	const data = held.data;
 	const set = readOnly ? undefined : held.can.edit?.set;
+	const save = (key: keyof SessionAutoNameSettings, value: unknown, ctx: Context) => set?.({ [key]: value } as SomeSettings, ctx);
 	return (
 		<Stack gap="xxSmall">
 			<RowNote>{NOTE}</RowNote>
 			<RowList>
-				<EnabledRow key={`enabled:${String(data.enabled)}`} checked={data.enabled} held={held} save={set === undefined ? undefined : (on, ctx) => set({ enabled: on }, ctx)} />
-				<PickKeyRow key={`trigger:${data.trigger}`} label="Trigger" description="When the first naming runs." options={TRIGGER_OPTIONS} value={data.trigger} held={held} save={set === undefined ? undefined : (value, ctx) => set({ trigger: value as SessionAutoNameSettings["trigger"] }, ctx)} />
-				<PickKeyRow key={`style:${data.style}`} label="Style" description="The shape of the generated name." options={STYLE_OPTIONS} value={data.style} held={held} save={set === undefined ? undefined : (value, ctx) => set({ style: value as SessionAutoNameSettings["style"] }, ctx)} />
-				<PickKeyRow key={`thinking:${data.thinking}`} label="Thinking" description="Reasoning effort for the naming call (off sends none)." options={THINKING_OPTIONS} value={data.thinking} held={held} save={set === undefined ? undefined : (value, ctx) => set({ thinking: value as SessionAutoNameSettings["thinking"] }, ctx)} />
-				<TextKeyRow key={`model:${data.model}`} label="Naming model (provider/id)" description="Empty uses the session's model." value={data.model} held={held} save={set === undefined ? undefined : (value, ctx) => set({ model: value }, ctx)} />
-				<TextKeyRow key={`language:${data.language}`} label="Language" description="BCP-47 tag of the name's language, e.g. en, es, pt-BR." value={data.language} held={held} save={set === undefined ? undefined : (value, ctx) => set({ language: value }, ctx)} />
-				<NumberKeyRow key={`reRename:${data.reRenameEveryNTurns}`} label="Re-rename every N answered runs" description="0 never renames again; only a name this plugin set is replaced." value={data.reRenameEveryNTurns} min={0} max={100} held={held} save={set === undefined ? undefined : (n, ctx) => set({ reRenameEveryNTurns: n }, ctx)} />
-				<NumberKeyRow key={`maxLength:${data.maxLength}`} label="Max name length" description="Most characters in the generated name (1-200)." value={data.maxLength} min={1} max={200} held={held} save={set === undefined ? undefined : (n, ctx) => set({ maxLength: n }, ctx)} />
+				{FIELDS.map((field) => {
+					const value = data[field.key];
+					switch (field.kind) {
+						case "switch":
+							return (
+								<EnabledRow
+									key={`${field.key}:${String(value)}`}
+									checked={value as boolean}
+									label={field.label}
+									description={field.description}
+									held={held}
+									save={set === undefined ? undefined : (on, ctx) => save(field.key, on, ctx)}
+								/>
+							);
+						case "pick":
+							return (
+								<PickKeyRow
+									key={`${field.key}:${String(value)}`}
+									label={field.label}
+									description={field.description}
+									options={field.options}
+									value={value as string}
+									held={held}
+									save={set === undefined ? undefined : (next, ctx) => save(field.key, next, ctx)}
+								/>
+							);
+						case "text":
+							return (
+								<TextKeyRow
+									key={`${field.key}:${String(value)}`}
+									label={field.label}
+									description={field.description}
+									value={value as string}
+									held={held}
+									save={set === undefined ? undefined : (next, ctx) => save(field.key, next, ctx)}
+								/>
+							);
+						case "number":
+							return (
+								<NumberKeyRow
+									key={`${field.key}:${String(value)}`}
+									label={field.label}
+									description={field.description}
+									value={value as number}
+									min={field.min}
+									max={field.max}
+									held={held}
+									save={set === undefined ? undefined : (n, ctx) => save(field.key, n, ctx)}
+								/>
+							);
+					}
+				})}
 			</RowList>
 		</Stack>
 	);
@@ -118,17 +203,21 @@ export function SettingsSettings({ held, readOnly }: ThingSettingsProps<typeof S
 
 function EnabledRow({
 	checked,
+	label,
+	description,
 	held,
 	save,
 }: {
 	readonly checked: boolean;
+	readonly label: string;
+	readonly description: string;
 	readonly held: Owned;
 	readonly save: ((on: boolean, context: Context) => Promise<unknown>) | undefined;
 }) {
 	const action = useAction(held);
 	return (
 		<>
-			<SwitchRow checked={checked} label="Enabled" description="Name the session with a small model call." disabled={action.pending} onChange={save === undefined ? undefined : (on) => action.run((ctx) => save(on, ctx))} />
+			<SwitchRow checked={checked} label={label} description={description} disabled={action.pending} onChange={save === undefined ? undefined : (on) => action.run((ctx) => save(on, ctx))} />
 			{action.error === undefined ? null : (
 				<li>
 					<ErrorLine text={action.error} />
@@ -148,7 +237,7 @@ function PickKeyRow({
 }: {
 	readonly label: string;
 	readonly description: string;
-	readonly options: readonly { readonly value: string; readonly label: string }[];
+	readonly options: PickOptions;
 	readonly value: string;
 	readonly held: Owned;
 	readonly save: ((value: string, context: Context) => Promise<unknown>) | undefined;

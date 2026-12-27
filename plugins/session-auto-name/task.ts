@@ -7,7 +7,8 @@
 import type { Context } from "@earendil-works/pi-roam/v1";
 import { inputAuthor, saidParts } from "@earendil-works/pi-roam/v1/harness";
 import { defineDoc, defineTask, type TaskRuntime, type TextContent } from "@earendil-works/pi-roam/v1/worker";
-import { parseModel, type SessionAutoNameSettings } from "./config.ts";
+import { parseModel } from "./config.ts";
+import type { SessionAutoNameSettings } from "./contract.ts";
 import { nameFromFirstMessage, sanitizeName, systemPromptFor, userPromptFor } from "./lib/naming.ts";
 import { currentSessionName, parseNameCommand, renameSession } from "./lib/session.ts";
 import { sessionAutoNamePlugin } from "./plugin.ts";
@@ -28,15 +29,7 @@ export const SessionNameDoc = defineDoc<SessionNameState>({
 export type AutoNameInput = {
 	session: string;
 	projectName?: string;
-	settings: {
-		trigger: "first-reply" | "first-input";
-		model: string;
-		thinking: "off" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max";
-		style: "natural" | "slug" | "topic-project";
-		language: string;
-		reRenameEveryNTurns: number;
-		maxLength: number;
-	};
+	settings: SessionAutoNameSettings;
 };
 
 export type AutoNameState = { phase: "name" };

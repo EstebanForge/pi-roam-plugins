@@ -1,53 +1,55 @@
-// The session auto name settings thing: one switch, the trigger, the naming model, thinking, style, language, the
-// re-rename interval and the name length cap. Seeded in Pi; a nearer one replaces it for its subtree.
+// The session auto name settings thing: one schema, one type, one list of field names. The schema is the source of truth:
+// the TypeScript type is derived from it, the settings thing reads and writes the fields it lists, the task receives
+// the settings whole, and the settings page drives both its make form and its Settings part from one descriptor table
+// keyed by these names. Seeded in Pi; a nearer one replaces it for its subtree.
 
-import { admin, bool, editor, method, num, obj, oneOf, opt, str, viewer } from "@earendil-works/pi-roam/v1";
+import {
+	type Static,
+	admin,
+	bool,
+	editor,
+	method,
+	num,
+	obj,
+	oneOf,
+	opt,
+	str,
+	viewer,
+} from "@earendil-works/pi-roam/v1";
 import { messages } from "./messages.ts";
 import { sessionAutoNamePlugin } from "./plugin.ts";
 
+export const TRIGGERS = ["first-reply", "first-input"] as const;
+export const STYLES = ["natural", "slug", "topic-project"] as const;
+export const THINKING_LEVELS = ["off", "minimal", "low", "medium", "high", "xhigh", "max"] as const;
+
+export type AutoNameTrigger = (typeof TRIGGERS)[number];
+export type AutoNameStyle = (typeof STYLES)[number];
+export type AutoNameThinking = (typeof THINKING_LEVELS)[number];
+
 export const SETTINGS_FIELDS = {
 	enabled: bool(),
-	trigger: oneOf("first-reply", "first-input"),
+	trigger: oneOf(...TRIGGERS),
 	model: str({ max: 300 }),
-	thinking: oneOf("off", "minimal", "low", "medium", "high", "xhigh", "max"),
-	style: oneOf("natural", "slug", "topic-project"),
+	thinking: oneOf(...THINKING_LEVELS),
+	style: oneOf(...STYLES),
 	language: str({ max: 40 }),
 	reRenameEveryNTurns: num({ min: 0, max: 100 }),
 	maxLength: num({ min: 1, max: 200 }),
 };
 
 export const SessionAutoNameSettings = obj(SETTINGS_FIELDS);
-export type SessionAutoNameSettings = {
-	enabled: boolean;
-	trigger: "first-reply" | "first-input";
-	model: string;
-	thinking: "off" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max";
-	style: "natural" | "slug" | "topic-project";
-	language: string;
-	reRenameEveryNTurns: number;
-	maxLength: number;
-};
+export type SessionAutoNameSettings = Static<typeof SessionAutoNameSettings>;
 
-export const SomeSettings = obj({
-	enabled: opt(bool()),
-	trigger: opt(oneOf("first-reply", "first-input")),
-	model: opt(str({ max: 300 })),
-	thinking: opt(oneOf("off", "minimal", "low", "medium", "high", "xhigh", "max")),
-	style: opt(oneOf("natural", "slug", "topic-project")),
-	language: opt(str({ max: 40 })),
-	reRenameEveryNTurns: opt(num({ min: 0, max: 100 })),
-	maxLength: opt(num({ min: 1, max: 200 })),
-});
-export type SomeSettings = {
-	enabled?: boolean;
-	trigger?: "first-reply" | "first-input";
-	model?: string;
-	thinking?: "off" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max";
-	style?: "natural" | "slug" | "topic-project";
-	language?: string;
-	reRenameEveryNTurns?: number;
-	maxLength?: number;
-};
+/** The settings' field names, in one place: reads, derives, input and the forms use this list. */
+export const SETTINGS_KEYS = Object.keys(SETTINGS_FIELDS) as readonly (keyof SessionAutoNameSettings)[];
+
+/** Some settings: each field optional (a partial update, or a make's input). */
+const SOME_FIELDS = Object.fromEntries(
+	Object.entries(SETTINGS_FIELDS).map(([key, schema]) => [key, opt(schema)]),
+) as unknown as typeof SETTINGS_FIELDS;
+export const SomeSettings = obj(SOME_FIELDS);
+export type SomeSettings = { [K in keyof SessionAutoNameSettings]?: SessionAutoNameSettings[K] };
 
 export const SessionAutoNameSettingsKind = sessionAutoNamePlugin.thing("settings", {
 	version: 1,
@@ -60,7 +62,7 @@ export const SessionAutoNameSettingsKind = sessionAutoNamePlugin.thing("settings
 	ticks: {
 		read: {
 			label: messages.message("read"),
-			gives: ["enabled", "trigger", "model", "thinking", "style", "language", "reRenameEveryNTurns", "maxLength"],
+			gives: [...SETTINGS_KEYS],
 			atLeast: viewer,
 		},
 		edit: {

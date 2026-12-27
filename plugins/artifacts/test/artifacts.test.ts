@@ -10,6 +10,7 @@ import {
 	readArtifactFile,
 	sniffImage,
 	validHttpUrl,
+	validateArtifactInput,
 } from "../lib/artifacts.ts";
 import { messages } from "../messages.ts";
 import { ARTIFACT_CSP, ARTIFACT_CSP_NETWORK, artifactHeaders, isFileRef, VIEW_PATH, viewPath } from "../own.ts";
@@ -183,5 +184,51 @@ describe("artifact tool", () => {
 		const failed = await call({ title: "T", kind: "markdown", content: "  " });
 		assert.equal(failed.isError, true);
 		assert.deepEqual(failed.details, { ok: false, error: "missing_content" });
+	});
+});
+
+describe("validateArtifactInput", () => {
+	it("accepts valid markdown, link, html and images inputs", () => {
+		assert.deepEqual(validateArtifactInput({ kind: "markdown", content: "# Plan" }), {
+			ok: true,
+			kind: "markdown",
+			content: "# Plan",
+			url: "",
+			allowNetwork: false,
+		});
+		assert.deepEqual(validateArtifactInput({ kind: "url", url: " https://example.com/x " }), {
+			ok: true,
+			kind: "url",
+			content: "",
+			url: "https://example.com/x",
+			allowNetwork: false,
+		});
+		assert.equal(validateArtifactInput({ kind: "html", allowNetwork: true }).ok, true);
+		assert.equal(validateArtifactInput({ kind: "images" }).ok, true);
+	});
+
+	it("refuses every invalid combination with its code, message and message key", () => {
+		assert.deepEqual(validateArtifactInput({ kind: "markdown", content: "  " }), {
+			ok: false,
+			code: "missing_content",
+			message: "artifacts: a markdown artifact needs a body",
+			messageKey: "missingContent",
+		});
+		assert.equal((validateArtifactInput({ kind: "markdown", content: "x".repeat(512_001) }) as { code: string }).code, "content_too_large");
+		assert.deepEqual(validateArtifactInput({ kind: "url" }), {
+			ok: false,
+			code: "bad_url",
+			message: "artifacts: a link artifact needs an address",
+			messageKey: "badUrl",
+		});
+		assert.equal((validateArtifactInput({ kind: "url", url: "ftp://x" }) as { code: string }).code, "bad_url");
+		assert.equal((validateArtifactInput({ kind: "url", url: "https://example.com", content: "extra" }) as { code: string }).code, "content_not_allowed");
+		assert.equal((validateArtifactInput({ kind: "markdown", content: "# ok", url: "https://example.com" }) as { code: string }).code, "url_not_allowed");
+		assert.deepEqual(validateArtifactInput({ kind: "markdown", content: "# ok", allowNetwork: true }), {
+			ok: false,
+			code: "allow_network_html_only",
+			message: "artifacts: allowNetwork is only for html artifacts",
+			messageKey: "allowNetworkOnly",
+		});
 	});
 });
