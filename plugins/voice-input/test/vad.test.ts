@@ -43,7 +43,7 @@ describe("voice activity detection", () => {
 
 	it("tracks a noisy room's floor and sets thresholds above it", () => {
 		let floor = 0.004;
-		for (let i = 0; i < 200; i++) floor = nextFloor(floor, 0.03, false);
+		for (let i = 0; i < 200; i++) floor = nextFloor(floor, 0.03, false, 0.1);
 		assert.ok(floor > 0.025 && floor < 0.031, `floor tracked to ${floor}`);
 		const noisy = thresholdsFor(floor, 800);
 		assert.ok(noisy.onRms > 0.03 * 2, "speech must stand well above a noisy floor");
@@ -52,8 +52,11 @@ describe("voice activity detection", () => {
 		const quiet = thresholdsFor(0.001, 800);
 		assert.equal(quiet.onRms, 0.01);
 		assert.equal(quiet.offRms, 0.006);
-		// Never updated while speaking or on a loud frame.
+		// Never updated while speaking, on a loud frame, or on a frame at or above the speech threshold (attack frames).
 		assert.equal(nextFloor(0.02, 0.15, true), 0.02);
-		assert.equal(nextFloor(0.02, 0.5, false), 0.02);
+		assert.equal(nextFloor(0.02, 0.5, false, 0.01), 0.02);
+		assert.equal(nextFloor(0.02, 0.03, false, 0.02), 0.02);
+		// Quiet frames below the speech threshold still lift it slowly.
+		assert.ok(nextFloor(0.01, 0.03, false, 0.1) > 0.01);
 	});
 });

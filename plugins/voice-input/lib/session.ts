@@ -10,8 +10,10 @@ import { voiceLog } from "./log.ts";
 import { nextFloor, thresholdsFor, VAD_IDLE, type VadState, vadStep } from "./vad.ts";
 
 const PROMPT_TIMEOUT_MS = 120_000;
+const RESUME_TIMEOUT_MS = 6_000;
+const FLUSH_TIMEOUT_MS = 1_500;
 const LEVEL_INTERVAL_MS = 50;
-const MIN_UTTERANCE_MS = 300;
+const MIN_DECODED_SECONDS = 0.2;
 const MIME_CANDIDATES = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"];
 
 export type SessionCallbacks = {
@@ -60,6 +62,9 @@ export function withTimeout<T>(promise: Promise<T>, ms: number, label: string, l
 	});
 }
 
+/** One utterance being recorded: its recorder, the chunks collected so far and when it began. */
+type Utterance = { readonly rec: MediaRecorder; readonly parts: Blob[]; readonly startedAt: number };
+
 export async function startSession(cb: SessionCallbacks): Promise<VoiceSession | null> {
 	if (
 		typeof MediaRecorder === "undefined" ||
@@ -72,6 +77,7 @@ export async function startSession(cb: SessionCallbacks): Promise<VoiceSession |
 	playCue("up");
 	// The context is made inside the tap's gesture so iOS may run it.
 	const ctx = new AudioContext();
+	void ctx.resume().catch(() => {});
 	let stream: MediaStream;
 	try {
 		stream = await withTimeout(
@@ -90,7 +96,7 @@ export async function startSession(cb: SessionCallbacks): Promise<VoiceSession |
 
 	let analyser: AnalyserNode;
 	try {
-		await ctx.resume();
+		await withTimeout(ctx.resume(), RESUME_TIMEOUT_MS, "context resume");
 		const source = ctx.createMediaStreamSource(stream);
 		analyser = ctx.createAnalyser();
 		analyser.fftSize = 1024;
@@ -101,7 +107,8 @@ export async function startSession(cb: SessionCallbacks): Promise<VoiceSession |
 		source.connect(analyser);
 		analyser.connect(silence);
 		silence.connect(ctx.destination);
-	} catch {
+	} catch (e) {
+		voiceLog(`session: audio graph failed: ${e instanceof Error ? e.message : String(e)}`);
 		for (const track of stream.getTracks()) track.stop();
 		await ctx.close().catch(() => {});
 		cb.onError({ key: "audioFailed" });
@@ -112,13 +119,12 @@ export async function startSession(cb: SessionCallbacks): Promise<VoiceSession |
 	const pauseMs = Math.max(300, cb.pauseMs);
 	let floor = 0.004;
 	let vad: VadState = VAD_IDLE;
-	voiceLog("session start");
-	let recorder: MediaRecorder | undefined;
-	let chunks: Blob[] = [];
-	let startedAt = 0;
+	let active: Utterance | undefined;
 	let stopped = false;
 	let cancelled = false;
+	let shutDown = false;
 	let queue: Promise<void> = Promise.resolve();
+	voiceLog("session start");
 
 	const stopTracks = () => {
 		for (const track of stream.getTracks()) track.stop();
@@ -131,62 +137,96 @@ export async function startSession(cb: SessionCallbacks): Promise<VoiceSession |
 		}
 	};
 
+	const fail = (failure: DictateFailure): void => {
+		voiceLog(`session: ${failure.key}${"detail" in failure ? ` ${failure.detail}` : ""}`);
+		cb.onError(failure);
+	};
+
 	const startUtterance = () => {
-		if (recorder !== undefined || stopped) return;
-		chunks = [];
-		startedAt = Date.now();
+		if (active !== undefined || stopped) return;
+		let rec: MediaRecorder;
 		try {
-			recorder = mime === undefined ? new MediaRecorder(stream) : new MediaRecorder(stream, { mimeType: mime });
-		} catch {
-			recorder = undefined;
+			rec = mime === undefined ? new MediaRecorder(stream) : new MediaRecorder(stream, { mimeType: mime });
+		} catch (e) {
+			voiceLog(`recorder: create failed: ${e instanceof Error ? e.message : String(e)}`);
 			return;
 		}
-		const rec = recorder;
+		const utterance: Utterance = { rec, parts: [], startedAt: Date.now() };
 		rec.ondataavailable = (event) => {
-			if (event.data.size > 0) chunks.push(event.data);
+			if (event.data.size > 0) utterance.parts.push(event.data);
 		};
 		rec.onerror = () => {
-			if (recorder === rec) recorder = undefined;
-			chunks = [];
+			voiceLog("recorder: error");
+			if (active === utterance) active = undefined;
+			vad = VAD_IDLE;
+			fail({ key: "audioFailed" });
 		};
 		try {
 			rec.start();
-		} catch {
-			recorder = undefined;
+			active = utterance;
+		} catch (e) {
+			voiceLog(`recorder: start failed: ${e instanceof Error ? e.message : String(e)}`);
 		}
 	};
 
 	const emit = async (parts: readonly Blob[], type: string, durationMs: number): Promise<void> => {
-		if (cancelled || durationMs < MIN_UTTERANCE_MS) return;
+		if (cancelled) return;
 		const blob = parts.length === 0 ? undefined : new Blob(parts, { type: type || "audio/webm" });
-		if (blob === undefined || blob.size === 0) return;
+		if (blob === undefined || blob.size === 0) {
+			voiceLog(`emit: no audio (${parts.length} chunks, ${durationMs} ms)`);
+			return;
+		}
+		let pcm: Float32Array;
+		let seconds: number;
 		try {
 			const decoded = await ctx.decodeAudioData(await blob.arrayBuffer());
-			const pcm = await resampleTo16k(mixDown(decoded), decoded.sampleRate);
-			if (cancelled) return;
-			cb.onClip(audioWav(pcm, 16000));
-		} catch {
-			if (!cancelled) cb.onError({ key: "audioFailed" });
+			seconds = decoded.duration;
+			if (seconds < MIN_DECODED_SECONDS) {
+				voiceLog(`emit: too short (${seconds.toFixed(2)} s, ${blob.size} bytes)`);
+				return;
+			}
+			pcm = await resampleTo16k(mixDown(decoded), decoded.sampleRate);
+		} catch (e) {
+			voiceLog(
+				`emit: decode failed: ${e instanceof Error ? e.message : String(e)} (${blob.size} bytes, ${durationMs} ms)`,
+			);
+			fail({ key: "audioFailed" });
+			return;
 		}
+		if (cancelled) return;
+		voiceLog(`emit: ${blob.size} bytes, ${seconds.toFixed(2)} s`);
+		cb.onClip(audioWav(pcm, 16000));
 	};
 
 	const finishUtterance = () => {
-		const rec = recorder;
-		recorder = undefined;
-		if (rec === undefined) return;
-		const parts = chunks;
-		chunks = [];
-		const durationMs = Date.now() - startedAt;
-		const type = rec.mimeType;
-		rec.ondataavailable = null;
-		rec.onstop = () => {
-			queue = queue.then(() => emit(parts, type, durationMs));
-		};
-		try {
-			rec.stop();
-		} catch {
-			queue = queue.then(() => emit(parts, type, durationMs));
-		}
+		const utterance = active;
+		active = undefined;
+		if (utterance === undefined) return;
+		const durationMs = Date.now() - utterance.startedAt;
+		const type = utterance.rec.mimeType;
+		// MediaRecorder with no timeslice delivers its one chunk between stop() and onstop: wait for the flush before
+		// emitting, and chain the emit onto the queue now so a following shutdown() waits for it.
+		const flushed = new Promise<void>((resolve) => {
+			let done = false;
+			const finish = () => {
+				if (done) return;
+				done = true;
+				clearTimeout(timer);
+				resolve();
+			};
+			const timer = setTimeout(finish, FLUSH_TIMEOUT_MS);
+			utterance.rec.onstop = finish;
+			utterance.rec.onerror = finish;
+			try {
+				utterance.rec.stop();
+			} catch {
+				finish();
+			}
+		});
+		queue = queue
+			.then(() => flushed)
+			.then(() => emit(utterance.parts, type, durationMs))
+			.catch(() => {});
 	};
 
 	const buffer = new Float32Array(analyser.fftSize);
@@ -199,7 +239,7 @@ export async function startSession(cb: SessionCallbacks): Promise<VoiceSession |
 		cb.onLevel?.(rms);
 		const options = thresholdsFor(floor, pauseMs);
 		const step = vadStep(vad, rms, LEVEL_INTERVAL_MS, options);
-		floor = nextFloor(floor, rms, step.state.speaking);
+		floor = nextFloor(floor, rms, step.state.speaking || step.state.speechMs > 0, options.onRms);
 		vad = step.state;
 		if (step.event === "start") {
 			voiceLog(`vad start rms=${rms.toFixed(4)} floor=${floor.toFixed(4)} on=${options.onRms.toFixed(4)}`);
@@ -210,7 +250,21 @@ export async function startSession(cb: SessionCallbacks): Promise<VoiceSession |
 		}
 	}, LEVEL_INTERVAL_MS);
 
+	// The mic revoked (a call, lost audio focus): end the session instead of listening to silence forever.
+	for (const track of stream.getTracks()) {
+		track.addEventListener("ended", () => {
+			if (stopped || cancelled) return;
+			voiceLog("session: track ended");
+			stopped = true;
+			clearInterval(timer);
+			finishUtterance();
+			void queue.then(shutdown);
+		});
+	}
+
 	const shutdown = async (): Promise<void> => {
+		if (shutDown) return;
+		shutDown = true;
 		clearInterval(timer);
 		playCue("down");
 		stopTracks();
@@ -222,7 +276,7 @@ export async function startSession(cb: SessionCallbacks): Promise<VoiceSession |
 		if (stopped) return;
 		stopped = true;
 		clearInterval(timer);
-		voiceLog(`session stop speaking=${recorder !== undefined} floor=${floor.toFixed(4)}`);
+		voiceLog(`session stop speaking=${active !== undefined} floor=${floor.toFixed(4)}`);
 		finishUtterance();
 		void queue.then(shutdown);
 	};
@@ -232,15 +286,14 @@ export async function startSession(cb: SessionCallbacks): Promise<VoiceSession |
 		cancelled = true;
 		stopped = true;
 		clearInterval(timer);
-		const rec = recorder;
-		recorder = undefined;
-		chunks = [];
-		if (rec !== undefined) {
-			rec.onstop = null;
-			rec.ondataavailable = null;
-			rec.onerror = null;
+		const utterance = active;
+		active = undefined;
+		if (utterance !== undefined) {
+			utterance.rec.onstop = null;
+			utterance.rec.ondataavailable = null;
+			utterance.rec.onerror = null;
 			try {
-				rec.stop();
+				utterance.rec.stop();
 			} catch {
 				// not started
 			}

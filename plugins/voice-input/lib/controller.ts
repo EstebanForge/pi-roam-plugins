@@ -56,8 +56,8 @@ const IDLE: Omit<DictateSnapshot, "mode" | "setup" | "polish" | "keyReady"> = {
 /** The polish pass's budget (pi-couch ADR-0019: one call, no retries, ~20s). */
 const POLISH_TIMEOUT_MS = 20_000;
 
-/** The probe's budget: the sidecar answers /healthz at once or is not there. */
-const PROBE_TIMEOUT_MS = 800;
+/** The probe's budget: the server asks the sidecar's /healthz (up to 800 ms) plus a lookup and the phone's RTT. */
+const PROBE_TIMEOUT_MS = 5_000;
 
 /** Batch Parakeet on CPU can transcribe slower than realtime near the clip ceiling. */
 const TRANSCRIBE_TIMEOUT_MS = 900_000;
@@ -87,6 +87,13 @@ export class DictateController {
 	#generation = 0;
 	#probing: Promise<void> | undefined;
 	#poll: ReturnType<typeof setInterval> | undefined;
+	// A start under way (the probe or the mic permission prompt): a second tap cancels it instead of starting another.
+	#starting = false;
+	// Clips transcribe strictly in utterance order; one queue per controller.
+	#transcripts: Promise<void> = Promise.resolve();
+	#pending = 0;
+	// Clips of generations at or below this were discarded (Cancel or a failure): they never insert.
+	#discardThrough = 0;
 	readonly #onEmpty: () => void;
 	readonly #workspace: string;
 	readonly #startSession: typeof startSession;
@@ -148,7 +155,12 @@ export class DictateController {
 
 	toggle(): void {
 		if (this.#snapshot.listening) this.#stop();
-		else void this.#start();
+		else if (this.#starting) {
+			// A second tap while the probe or the mic prompt is out: forget that start.
+			this.#starting = false;
+			this.#generation += 1;
+			this.#set({ listening: false, level: 0 });
+		} else void this.#start();
 	}
 
 	/** Drops the listening attempt and its utterance without transcribing them. */
@@ -163,7 +175,9 @@ export class DictateController {
 	}
 
 	#abandon(): void {
+		this.#starting = false;
 		this.#generation += 1;
+		this.#discardThrough = this.#generation;
 		const session = this.#session;
 		this.#session = undefined;
 		session?.cancel();
@@ -174,56 +188,76 @@ export class DictateController {
 	}
 
 	async #start(): Promise<void> {
-		if (this.#snapshot.mode === "unknown") await this.#probe();
-		const mode = this.#snapshot.mode;
-		if (mode === "none") {
-			this.#set({ failure: { key: "micUnsupported" } });
-			return;
-		}
-		const generation = ++this.#generation;
-		this.#set({ failure: undefined, busy: undefined, level: 0 });
-		if (mode === "speech") {
-			const speech = startSpeech({
-				onFinal: (text) => {
-					if (generation === this.#generation) this.#insert(text);
+		this.#starting = true;
+		try {
+			if (this.#snapshot.mode === "unknown") await this.#probe();
+			const mode = this.#snapshot.mode;
+			if (mode === "none") {
+				this.#set({ failure: { key: "micUnsupported" } });
+				return;
+			}
+			const generation = ++this.#generation;
+			this.#set({ failure: undefined, busy: undefined, level: 0 });
+			if (mode === "speech") {
+				const speech = startSpeech({
+					onFinal: (text) => {
+						if (generation === this.#generation) this.#insert(text);
+					},
+					onEnd: () => {
+						if (generation === this.#generation) this.#set({ listening: false, level: 0 });
+					},
+					onError: (failure) => this.#fail(generation, failure),
+				});
+				if (speech === null) return; // the engine already reported its failure
+				this.#speech = speech;
+				this.#set({ listening: true });
+				return;
+			}
+			if (this.#snapshot.setup.state !== "ready") await this.#probe();
+			if (generation !== this.#generation) return;
+			if (this.#snapshot.setup.state !== "ready") {
+				// The status line says why: nothing to record into.
+				this.#set({ failure: { key: "serverUnreachable" } });
+				return;
+			}
+			const session = await this.#startSession({
+				pauseMs: this.#binding?.pauseMs ?? 800,
+				onClip: (wav) => {
+					this.#enqueue(generation, wav);
 				},
+				onLevel: (rms) => {
+					if (generation === this.#generation) this.#set({ level: rms });
+				},
+				onError: (failure) => this.#fail(generation, failure),
 				onEnd: () => {
 					if (generation === this.#generation) this.#set({ listening: false, level: 0 });
 				},
-				onError: (failure) => this.#fail(generation, failure),
 			});
-			if (speech === null) return; // the engine already reported its failure
-			this.#speech = speech;
+			if (session === null) return; // the engine already reported its failure
+			if (generation !== this.#generation) {
+				session.cancel();
+				return;
+			}
+			this.#session = session;
 			this.#set({ listening: true });
-			return;
+		} finally {
+			this.#starting = false;
 		}
-		if (this.#snapshot.setup.state !== "ready") await this.#probe();
-		if (generation !== this.#generation) return;
-		if (this.#snapshot.setup.state !== "ready") {
-			// The status line says why: nothing to record into.
-			this.#set({ failure: { key: "serverUnreachable" } });
-			return;
-		}
-		const session = await this.#startSession({
-			pauseMs: this.#binding?.pauseMs ?? 800,
-			onClip: (wav) => {
-				if (generation === this.#generation) void this.#transcribe(generation, wav);
-			},
-			onLevel: (rms) => {
-				if (generation === this.#generation) this.#set({ level: rms });
-			},
-			onError: (failure) => this.#fail(generation, failure),
-			onEnd: () => {
-				if (generation === this.#generation) this.#set({ listening: false, level: 0 });
-			},
-		});
-		if (session === null) return; // the engine already reported its failure
-		if (generation !== this.#generation) {
-			session.cancel();
-			return;
-		}
-		this.#session = session;
-		this.#set({ listening: true });
+	}
+
+	/** Queues one utterance's transcription: clips run strictly in utterance order. */
+	#enqueue(generation: number, wav: Blob): void {
+		if (generation <= this.#discardThrough) return;
+		this.#pending += 1;
+		if (this.#snapshot.busy === undefined) this.#set({ busy: "transcribing" });
+		this.#transcripts = this.#transcripts
+			.then(() => this.#transcribe(generation, wav))
+			.catch(() => {})
+			.finally(() => {
+				this.#pending -= 1;
+				if (this.#pending === 0) this.#set({ busy: undefined });
+				else if (this.#snapshot.busy === "polishing") this.#set({ busy: "transcribing" });
+			});
 	}
 
 	#stop(): void {
@@ -248,7 +282,7 @@ export class DictateController {
 
 	/** One finished utterance: transcribe it, polish it (fail-open) and insert the text. */
 	async #transcribe(generation: number, wav: Blob): Promise<void> {
-		if (generation !== this.#generation) return;
+		if (generation <= this.#discardThrough) return;
 		this.#set({ busy: "transcribing" });
 		let res: Response;
 		try {
@@ -278,19 +312,18 @@ export class DictateController {
 		const raw = out.text.trim();
 		if (raw === "") {
 			voiceLog(`transcribe: ${wav.size} bytes, no speech`);
-			if (generation === this.#generation) this.#set({ busy: undefined });
 			return;
 		}
 		let text = raw;
 		if (this.#snapshot.polish && this.#snapshot.keyReady) {
-			if (generation === this.#generation) this.#set({ busy: "polishing" });
+			this.#set({ busy: "polishing" });
 			const polished = await this.#polish(raw);
-			if (generation !== this.#generation) return;
+			if (generation <= this.#discardThrough) return;
 			if (polished !== undefined) text = polished;
+			if (this.#pending > 1) this.#set({ busy: "transcribing" });
 		}
-		if (generation !== this.#generation) return;
+		if (generation <= this.#discardThrough) return;
 		this.#insert(text);
-		this.#set({ busy: undefined });
 		voiceLog(`transcribe: ${raw.length} chars inserted`);
 	}
 
@@ -317,7 +350,9 @@ export class DictateController {
 
 	#fail(generation: number, failure: DictateFailure): void {
 		if (generation !== this.#generation) return;
+		this.#starting = false;
 		this.#generation += 1;
+		this.#discardThrough = this.#generation;
 		const session = this.#session;
 		this.#session = undefined;
 		session?.cancel();

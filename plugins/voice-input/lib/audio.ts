@@ -17,20 +17,24 @@ export function mergeChunks(chunks: readonly Float32Array[]): Float32Array {
 // Resamples mono float samples to 16 kHz through OfflineAudioContext, the browser's own converter; a linear fallback
 // covers contexts where offline rendering is unavailable.
 export async function resampleTo16k(samples: Float32Array, fromRate: number): Promise<Float32Array> {
-	if (fromRate === 16000) return samples;
+	if (fromRate === 16000 || samples.length === 0) return samples;
 	const OfflineCtor: typeof OfflineAudioContext | undefined =
 		typeof OfflineAudioContext === "undefined" ? undefined : OfflineAudioContext;
 	if (OfflineCtor !== undefined) {
-		const frames = Math.max(1, Math.ceil((samples.length / fromRate) * 16000));
-		const off = new OfflineCtor(1, frames, 16000);
-		const buf = off.createBuffer(1, samples.length, fromRate);
-		buf.getChannelData(0).set(samples);
-		const src = off.createBufferSource();
-		src.buffer = buf;
-		src.connect(off.destination);
-		src.start();
-		const rendered = await off.startRendering();
-		return rendered.getChannelData(0);
+		try {
+			const frames = Math.max(1, Math.ceil((samples.length / fromRate) * 16000));
+			const off = new OfflineCtor(1, frames, 16000);
+			const buf = off.createBuffer(1, samples.length, fromRate);
+			buf.getChannelData(0).set(samples);
+			const src = off.createBufferSource();
+			src.buffer = buf;
+			src.connect(off.destination);
+			src.start();
+			const rendered = await off.startRendering();
+			return rendered.getChannelData(0);
+		} catch {
+			// Fall through to the linear fallback below.
+		}
 	}
 	return linearResample(samples, fromRate, 16000);
 }

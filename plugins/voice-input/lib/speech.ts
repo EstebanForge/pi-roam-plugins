@@ -100,11 +100,26 @@ export function startSpeech(cb: SpeechCallbacks): Speech | null {
 	}
 	return {
 		stop: () => {
-			finish(); // an explicit stop is not an error and not an end
+			if (!alive) return;
+			// An explicit stop flushes a final result before onend: keep the handlers attached for that flush.
+			clearTimeout(watchdog);
+			const closed = () => {
+				if (alive) finish();
+			};
+			const timer = setTimeout(closed, 1_500);
+			rec.onend = () => {
+				clearTimeout(timer);
+				if (alive) finish();
+			};
+			rec.onerror = () => {
+				clearTimeout(timer);
+				if (alive) finish();
+			};
 			try {
 				rec.stop();
 			} catch {
-				// already stopped
+				clearTimeout(timer);
+				closed();
 			}
 		},
 	};

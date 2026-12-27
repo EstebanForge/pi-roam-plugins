@@ -180,22 +180,17 @@ function DictateButton({ where, insert, focus }: ComposerButtonProps) {
 					? t("retry")
 					: t("dictate");
 	return (
-		<>
-			<IconButton
-				aria-label={label}
-				title={label}
-				data-voice-input="button"
-				data-state={listening ? "listening" : (busy ?? (failure !== undefined ? "failed" : "off"))}
-				hierarchy="tertiary"
-				semantic={listening || failure !== undefined ? "negative" : "neutral"}
-				onClick={() => controller.toggle()}
-			>
-				{listening ? <StopCircleIcon /> : failure !== undefined ? <WarningIcon /> : <MicIcon />}
-			</IconButton>
-			{where.session !== undefined && where.conversation !== undefined ? (
-				<VoiceModeHold session={where.session} conversation={where.conversation} listening={listening} />
-			) : null}
-		</>
+		<IconButton
+			aria-label={label}
+			title={label}
+			data-voice-input="button"
+			data-state={listening ? "listening" : (busy ?? (failure !== undefined ? "failed" : "off"))}
+			hierarchy="tertiary"
+			semantic={listening || failure !== undefined ? "negative" : "neutral"}
+			onClick={() => controller.toggle()}
+		>
+			{listening ? <StopCircleIcon /> : failure !== undefined ? <WarningIcon /> : <MicIcon />}
+		</IconButton>
 	);
 }
 
@@ -227,6 +222,10 @@ function DictateStatus({ where, insert, focus }: ComposerButtonProps) {
 	const { t } = useMessages(messages);
 	const { controller, snapshot } = useDictation(where, insert, focus);
 	const { listening, busy, level, mode, setup, failure, polish, keyReady } = snapshot;
+	const hold =
+		where.session !== undefined && where.conversation !== undefined ? (
+			<VoiceModeHold session={where.session} conversation={where.conversation} listening={listening} />
+		) : null;
 	if (failure !== undefined) {
 		const f = failure;
 		const text = (() => {
@@ -256,73 +255,88 @@ function DictateStatus({ where, insert, focus }: ComposerButtonProps) {
 			}
 		})();
 		return (
-			<div className={styles.status} data-voice-input="status" data-state="failed" role="status">
-				<WarningIcon className={styles.icon} />
-				<span className={styles.text}>{text}</span>
-				<IconButton
-					aria-label={t("dismiss")}
-					title={t("dismiss")}
-					hierarchy="tertiary"
-					density="compact"
-					onClick={() => controller.dismiss()}
-				>
-					<CloseIcon />
-				</IconButton>
-			</div>
+			<>
+				{hold}
+				<div className={styles.status} data-voice-input="status" data-state="failed" role="status">
+					<WarningIcon className={styles.icon} />
+					<span className={styles.text}>{text}</span>
+					<IconButton
+						aria-label={t("dismiss")}
+						title={t("dismiss")}
+						hierarchy="tertiary"
+						density="compact"
+						onClick={() => controller.dismiss()}
+					>
+						<CloseIcon />
+					</IconButton>
+				</div>
+			</>
 		);
 	}
 	if (listening) {
 		const label =
 			busy === "transcribing" ? t("transcribing") : busy === "polishing" ? t("improving") : t("listening");
 		return (
-			<div className={styles.status} data-voice-input="status" data-state={busy ?? "listening"} role="status">
-				{busy === undefined ? (
-					<Meter.Root className={styles.meter} value={Math.min(1, level * 8)} max={1} aria-hidden>
-						<Meter.Track className={styles.meterTrack}>
-							<Meter.Indicator className={styles.meterIndicator} />
-						</Meter.Track>
-					</Meter.Root>
-				) : (
-					<WorkingMark working className={styles.mark} />
-				)}
-				<span className={styles.text}>{label}</span>
-				<IconButton
-					aria-label={t("cancel")}
-					title={t("cancel")}
-					hierarchy="tertiary"
-					density="compact"
-					onClick={() => controller.cancel()}
-				>
-					<CloseIcon />
-				</IconButton>
-			</div>
+			<>
+				{hold}
+				<div className={styles.status} data-voice-input="status" data-state={busy ?? "listening"} role="status">
+					{busy === undefined ? (
+						<Meter.Root className={styles.meter} value={Math.min(1, level * 8)} max={1} aria-hidden>
+							<Meter.Track className={styles.meterTrack}>
+								<Meter.Indicator className={styles.meterIndicator} />
+							</Meter.Track>
+						</Meter.Root>
+					) : (
+						<WorkingMark working className={styles.mark} />
+					)}
+					<span className={styles.text}>{label}</span>
+					<IconButton
+						aria-label={t("cancel")}
+						title={t("cancel")}
+						hierarchy="tertiary"
+						density="compact"
+						onClick={() => controller.cancel()}
+					>
+						<CloseIcon />
+					</IconButton>
+				</div>
+			</>
 		);
 	}
 	if (busy !== undefined) {
 		const label = busy === "transcribing" ? t("transcribing") : t("improving");
 		return (
-			<div className={styles.status} data-voice-input="status" data-state={busy} role="status">
-				<WorkingMark working className={styles.mark} />
-				<span className={styles.text}>{label}</span>
-			</div>
+			<>
+				{hold}
+				<div className={styles.status} data-voice-input="status" data-state={busy} role="status">
+					<WorkingMark working className={styles.mark} />
+					<span className={styles.text}>{label}</span>
+				</div>
+			</>
 		);
 	}
 	const line = setupLine(t, mode, setup);
 	if (line !== undefined) {
 		return (
-			<div className={styles.status} data-voice-input="status" data-state="setup" role="status">
-				<WarningIcon className={styles.icon} />
-				<span className={styles.text}>{line}</span>
-			</div>
+			<>
+				{hold}
+				<div className={styles.status} data-voice-input="status" data-state="setup" role="status">
+					<WarningIcon className={styles.icon} />
+					<span className={styles.text}>{line}</span>
+				</div>
+			</>
 		);
 	}
 	if (polish && !keyReady && mode !== "none") {
 		return (
-			<div className={styles.status} data-voice-input="status" data-state="nokey" role="status">
-				<WarningIcon className={styles.icon} />
-				<span className={styles.text}>{t("polishNoKey")}</span>
-			</div>
+			<>
+				{hold}
+				<div className={styles.status} data-voice-input="status" data-state="nokey" role="status">
+					<WarningIcon className={styles.icon} />
+					<span className={styles.text}>{t("polishNoKey")}</span>
+				</div>
+			</>
 		);
 	}
-	return null;
+	return hold;
 }

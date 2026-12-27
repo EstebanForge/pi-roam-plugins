@@ -24,9 +24,10 @@ export const VAD_DEFAULTS: VadOptions = {
 };
 
 /** The noise floor's slow moving average: updated while quiet, never while speaking or on a loud frame. */
-export function nextFloor(floor: number, rms: number, speaking: boolean): number {
-	if (speaking || rms > 0.2) return floor;
-	return Math.max(0.0005, floor * 0.98 + rms * 0.02);
+export function nextFloor(floor: number, rms: number, speaking: boolean, onRms = 0.01): number {
+	// Speech (or the attack frames before it is called speech) never lifts the floor.
+	if (speaking || rms >= onRms || rms > 0.2) return floor;
+	return Math.max(0.0005, Math.min(0.03, floor * 0.98 + rms * 0.02));
 }
 
 /**
@@ -37,7 +38,7 @@ export function thresholdsFor(floor: number, pauseMs: number): VadOptions {
 	return {
 		onRms: Math.max(0.01, floor * 2.5),
 		offRms: Math.max(0.006, floor * 1.3),
-		attackMs: 120,
+		attackMs: 80,
 		pauseMs,
 		maxUtteranceMs: 30_000,
 	};
