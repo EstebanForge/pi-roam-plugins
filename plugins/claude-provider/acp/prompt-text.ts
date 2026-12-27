@@ -105,14 +105,16 @@ export async function applySessionOptions(
 	sessionId: string,
 	configOptions: AcpConfigOption[],
 	modelValue: string,
-	effort: string | undefined,
+	effort: { readonly id: string; readonly value: string } | undefined,
 ): Promise<void> {
 	let current = configOptions;
 	if (supportsConfigOption(current, "model", modelValue)) {
-		current = (await client.setConfigOption(sessionId, "model", modelValue)) ?? current;
+		const updated = await client.setConfigOption(sessionId, "model", modelValue);
+		// An empty list means the adapter gave no option details: keep what we knew.
+		if (updated !== undefined && updated.length > 0) current = updated;
 	}
-	if (effort !== undefined && supportsConfigOption(current, "effort", effort)) {
-		await client.setConfigOption(sessionId, "effort", effort);
+	if (effort !== undefined && supportsConfigOption(current, effort.id, effort.value)) {
+		await client.setConfigOption(sessionId, effort.id, effort.value);
 	}
 }
 

@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.1.4] - 2026-12-27
+
+### Fixed
+
+- steering cancels the in-flight turn and waits for it to settle before sending the new prompt (the void `cancel()` was also awaited with `.catch`, which threw), and late calls of a superseded turn are refused instead of parked.
+- `applySessionOptions` keeps the previous options when the adapter answers with an empty option list.
+- a prompt that ends with only thoughts and no answer (for example after a refused native tool cancels the agent's cascade) is now continued in the same session with a corrective prompt, up to twice, instead of returning an empty answer; only then does it fail with "Claude ended the turn without an answer".
+- a refused native tool call now selects the adapter's reject option when one is offered instead of ACP cancelled, and the refusal is recorded per prompt to pick the right corrective prompt.
+- usage adds up across the prompts of one stream call, and the estimate buffers reset per prompt.
+
 ## [0.1.3] - 2026-12-27
 
 ### Fixed

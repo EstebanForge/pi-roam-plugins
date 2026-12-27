@@ -41,6 +41,8 @@ export type AgentSession = {
 	ttl?: NodeJS.Timeout;
 	/** The in-flight the agent prompt, kept across parked stream calls. */
 	turn?: { promise: Promise<AcpPromptResult>; done: boolean };
+	/** Whether a native tool was refused in the prompt under way (the model needs telling to use the MCP tools). */
+	refusedNative?: boolean;
 	/** The active stream call's listeners. */
 	onUpdate?: (update: MappedUpdate) => void;
 	onToolCall?: () => void;

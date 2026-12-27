@@ -54,6 +54,16 @@ const PARK_TTL_MS = 10 * 60 * 1000;
 /** How long parallel MCP tools/call requests are collected into one toolUse turn. */
 const PARALLEL_WINDOW_MS = 50;
 
+/** How many times a prompt that ended with only thoughts is continued before it is reported as failed. */
+const MAX_EMPTY_RETRIES = 2;
+
+/** What the agent is sent when a prompt ended without a reply: `refusedNative` when it tried a disabled native tool. */
+export function emptyAnswerNudge(refusedNative: boolean): string {
+	return refusedNative
+		? "Your previous turn tried to use a native tool, which is disabled in this environment. Do not call native tools: use only the pi_roam MCP tools (call_mcp_tool) for files, shell and other work, then answer the user."
+		: "Your previous turn ended without a reply to the user (only internal reasoning was produced). Reply to the user's last message now; call a pi_roam MCP tool first if you need to act. Do not repeat tool calls that already succeeded.";
+}
+
 /** Told to the agent when tools are bridged: use the MCP tools, not its native ones. */
 const TOOLS_NOTE =
 	"\n\nTools: use only the MCP tools listed by the pi_roam server (your own native file and shell tools are disabled; calls to them are refused). Call the tools you need, wait for their results, then continue.";
@@ -84,7 +94,7 @@ async function closeSession(sessionId: string): Promise<void> {
 	if (session === undefined) return;
 	dropSession(session);
 	try {
-		if (session.acpSessionId !== "") await session.client.cancel(session.acpSessionId);
+		if (session.acpSessionId !== "") session.client.cancel(session.acpSessionId);
 	} catch {
 		// The session may already be gone.
 	}
@@ -98,16 +108,30 @@ async function closeSession(sessionId: string): Promise<void> {
 	}
 }
 
-/** Only the agent's MCP bridge tool (`call_mcp_tool`) is allowed; every native tool is refused. */
-function permissionOutcome(params: unknown): { outcome: { outcome: "selected"; optionId: string } | { outcome: "cancelled" } } {
-	const p = params as { toolCall?: { name?: unknown }; options?: Array<{ optionId?: unknown; kind?: unknown }> } | null;
+/** Whether `params` asks permission for the MCP bridge tool (the only tool allowed through). */
+export function isBridgePermission(params: unknown): boolean {
+	const p = params as { toolCall?: { name?: unknown } } | null;
 	const name = typeof p?.toolCall?.name === "string" ? p.toolCall.name : "";
+	return name === "call_mcp_tool" || name.startsWith("mcp__pi_roam__") || name.endsWith("__call_mcp_tool");
+}
+
+/**
+ * Only the MCP bridge tool is allowed; every native tool is refused. A refused native call picks the reject option
+ * when the agent offers one (ACP "cancelled" cancels the agent's cascade and ends the turn with only thoughts), else
+ * cancels.
+ */
+export function permissionOutcome(params: unknown): { outcome: { outcome: "selected"; optionId: string } | { outcome: "cancelled" } } {
+	const p = params as { options?: Array<{ optionId?: unknown; kind?: unknown }> } | null;
 	const options = Array.isArray(p?.options) ? p.options : [];
-	const allow = options.find(
-		(option) => typeof option?.kind === "string" && option.kind.startsWith("allow") && typeof option.optionId === "string",
-	);
-	if (name.startsWith("mcp__pi_roam__") && allow !== undefined) {
+	const pick = (test: (kind: string) => boolean) =>
+		options.find((option) => typeof option?.kind === "string" && test(option.kind) && typeof option.optionId === "string");
+	const allow = pick((kind) => kind.startsWith("allow"));
+	if (isBridgePermission(params) && allow !== undefined) {
 		return { outcome: { outcome: "selected", optionId: allow.optionId as string } };
+	}
+	const reject = pick((kind) => kind === "reject_once") ?? pick((kind) => kind.startsWith("reject")) ?? pick((kind) => kind.startsWith("deny"));
+	if (reject !== undefined) {
+		return { outcome: { outcome: "selected", optionId: reject.optionId as string } };
 	}
 	return { outcome: { outcome: "cancelled" } };
 }
@@ -131,7 +155,10 @@ async function openSession(
 		env,
 		mcpServers: () => (created === undefined ? [] : [mcpServerEntry(created, port)]),
 		onUpdate: (_sid, update) => created?.onUpdate?.(update),
-		onPermission: async (params) => permissionOutcome(params),
+		onPermission: async (params) => {
+			if (created !== undefined && !isBridgePermission(params)) created.refusedNative = true;
+			return permissionOutcome(params);
+		},
 	});
 	let session: AgentSession | undefined;
 	try {
@@ -165,7 +192,13 @@ async function applyModelOptions(
 ): Promise<void> {
 	const modelValue = options.discovered?.configValue ?? model.id;
 	const effort = toClaudeEffort(options.reasoning, options.discovered?.efforts ?? [], options.discovered?.defaultEffort);
-	await applySessionOptions(client, acpSessionId, configOptions, modelValue, effort);
+	await applySessionOptions(
+		client,
+		acpSessionId,
+		configOptions,
+		modelValue,
+		effort === undefined ? undefined : { id: "effort", value: effort },
+	);
 }
 
 function mcpResultOf(msg: ToolResultMessage): McpToolResult {
@@ -300,9 +333,9 @@ export function streamClaudeBridged(
 				stream.push({ type: "toolcall_end", contentIndex: index, toolCall, partial: output });
 			}
 			const est = synthesizeUsage("", textBuf, thoughtBuf);
-			output.usage.output = est.outputTokens;
-			output.usage.reasoning = est.reasoningTokens;
-			output.usage.totalTokens = est.totalTokens;
+			output.usage.output += est.outputTokens;
+			output.usage.reasoning = (output.usage.reasoning ?? 0) + est.reasoningTokens;
+			output.usage.totalTokens += est.totalTokens;
 			calculateCost(model, output.usage);
 			output.stopReason = "toolUse";
 			stream.push({ type: "done", reason: "toolUse", message: output });
@@ -346,120 +379,172 @@ export function streamClaudeBridged(
 					if (emitted.has(toolCallId)) rejectCall(session, toolCallId, "No tool result arrived for this call.");
 				}
 				if (session.pending.size > 0) {
-					// Late calls: emit them now instead of waiting on the turn.
-					park(session);
-					return;
+					if (steering) {
+						// Late calls of a superseded turn: refuse them so no tool of the old turn runs now.
+						for (const toolCallId of [...session.pending.keys()]) {
+							rejectCall(session, toolCallId, "The turn was superseded by a new message.");
+						}
+					} else {
+						// Late calls: emit them now instead of waiting on the turn.
+						park(session);
+						return;
+					}
 				}
 				if (matched === 0) {
 					// No result for any parked call: the park was lost. Start a fresh Claude session.
 					await closeSession(sessionId);
 					session = undefined;
 				} else if (steering) {
+					// Cancel the in-flight turn and let it settle before the new prompt, so its late updates cannot reach it.
+					const previous = session.turn;
 					session.turn = undefined;
-					await session.client.cancel(session.acpSessionId).catch(() => {});
+					session.client.cancel(session.acpSessionId);
+					if (previous !== undefined) {
+						try {
+							await previous.promise;
+						} catch {
+							await closeSession(sessionId);
+							session = undefined;
+						}
+					}
 				}
 			}
 
 			if (session === undefined) session = await openSession(sessionId, model, options, tools);
-			session.tools = tools;
+			const active = session;
+			active.tools = tools;
 
-			// A parked turn resumes the agent; a new user turn sends the new message (or the full transcript on a fresh session).
-			if (session.turn !== undefined && session.turn.done) session.turn = undefined;
-			if (session.turn === undefined) {
-				const fresh = !session.started;
-				const base = fresh ? buildPromptText(context) : (lastUserText(context) ?? buildPromptText(context));
-				const text = tools.length > 0 ? `${base}${TOOLS_NOTE}` : base;
-				session.started = true;
-				const turn: { promise: Promise<AcpPromptResult>; done: boolean } = {
-					promise: session.client.prompt(session.acpSessionId, [{ type: "text", text }]),
-					done: false,
+			/** A corrective prompt for the next prompt (a continuation after one that ended with only thoughts). */
+			let pendingPrompt: string | undefined;
+			let emptyRetries = 0;
+			for (;;) {
+				if (options.signal?.aborted) {
+					finishAborted();
+					return;
+				}
+				// A parked turn resumes the agent; a new user turn sends the new message (or the full transcript on a fresh session).
+				if (active.turn !== undefined && active.turn.done) active.turn = undefined;
+				if (active.turn === undefined) {
+					const fresh = !active.started;
+					const base = pendingPrompt ?? (fresh ? buildPromptText(context) : (lastUserText(context) ?? buildPromptText(context)));
+					const text = pendingPrompt === undefined && tools.length > 0 ? `${base}${TOOLS_NOTE}` : base;
+					pendingPrompt = undefined;
+					// A new prompt: its own usage estimate and its own native-tool refusal record (a parked turn keeps both).
+					textBuf = "";
+					thoughtBuf = "";
+					active.refusedNative = false;
+					active.started = true;
+					const turn: { promise: Promise<AcpPromptResult>; done: boolean } = {
+						promise: active.client.prompt(active.acpSessionId, [{ type: "text", text }]),
+						done: false,
+					};
+					active.turn = turn;
+					void turn.promise.then(
+						() => {
+							turn.done = true;
+						},
+						() => {
+							turn.done = true;
+						},
+					);
+				}
+
+				const turn = active.turn;
+				let settled = false;
+				let releaseRun: (() => void) | undefined;
+				const runDone = new Promise<void>((resolve) => {
+					releaseRun = resolve;
+				});
+				const release = () => {
+					if (settled) return;
+					settled = true;
+					releaseRun?.();
 				};
-				session.turn = turn;
-				void turn.promise.then(
-					() => {
-						turn.done = true;
-					},
-					() => {
-						turn.done = true;
-					},
+				active.onUpdate = (update) => {
+					if (update.kind === "text") appendDelta("text", update.delta);
+					else if (update.kind === "thought") appendDelta("thinking", update.delta);
+				};
+				active.onToolCall = () => {
+					// Collect parallel tools/call requests that arrive together, then park.
+					setTimeout(release, PARALLEL_WINDOW_MS);
+				};
+				active.onTurnEnd = release;
+				turn.promise.then(release, release);
+				await runDone;
+				active.onUpdate = undefined;
+				active.onToolCall = undefined;
+				active.onTurnEnd = undefined;
+
+				if (options.signal?.aborted) {
+					finishAborted();
+					return;
+				}
+
+				if (active.pending.size > 0) {
+					// Park: the toolCall blocks go to Pi Roam, which runs the tools and calls us again with their results.
+					park(active);
+					return;
+				}
+
+				let result: AcpPromptResult;
+				try {
+					result = await turn.promise;
+				} catch (error) {
+					const message = error instanceof Error ? error.message : String(error);
+					await closeSession(sessionId);
+					finishError(redactText(message));
+					return;
+				}
+				active.turn = undefined;
+				ensureStart();
+				closeActiveBlock();
+				// Usage adds up across the prompts of this stream call (a continued turn runs several).
+				if (result.usage) {
+					const input = result.usage.inputTokens ?? 0;
+					const outputTokens = result.usage.outputTokens ?? 0;
+					const cacheRead = result.usage.cacheReadTokens ?? 0;
+					const cacheWrite = result.usage.cacheWriteTokens ?? 0;
+					output.usage.input += input;
+					output.usage.output += outputTokens;
+					output.usage.cacheRead += cacheRead;
+					output.usage.cacheWrite += cacheWrite;
+					if (result.usage.reasoningTokens !== undefined) {
+						output.usage.reasoning = (output.usage.reasoning ?? 0) + result.usage.reasoningTokens;
+					}
+					output.usage.totalTokens += result.usage.totalTokens ?? input + outputTokens + cacheRead + cacheWrite;
+				} else {
+					const est = synthesizeUsage("", textBuf, thoughtBuf);
+					output.usage.output += est.outputTokens;
+					output.usage.reasoning = (output.usage.reasoning ?? 0) + est.reasoningTokens;
+					output.usage.totalTokens += est.totalTokens;
+				}
+				calculateCost(model, output.usage);
+				const mapped = mapStopReason(result.stopReason);
+				const answered = output.content.some(
+					(block) => (block.type === "text" && block.text.trim() !== "") || block.type === "toolCall",
 				);
-			}
-
-			const turn = session.turn;
-			let settled = false;
-			let releaseRun: (() => void) | undefined;
-			const runDone = new Promise<void>((resolve) => {
-				releaseRun = resolve;
-			});
-			const release = () => {
-				if (settled) return;
-				settled = true;
-				releaseRun?.();
-			};
-			session.onUpdate = (update) => {
-				if (update.kind === "text") appendDelta("text", update.delta);
-				else if (update.kind === "thought") appendDelta("thinking", update.delta);
-			};
-			session.onToolCall = () => {
-				// Collect parallel tools/call requests that arrive together, then park.
-				setTimeout(release, PARALLEL_WINDOW_MS);
-			};
-			session.onTurnEnd = release;
-			turn.promise.then(release, release);
-			await runDone;
-			session.onUpdate = undefined;
-			session.onToolCall = undefined;
-			session.onTurnEnd = undefined;
-
-			if (options.signal?.aborted) {
-				finishAborted();
+				if (mapped.stopReason === "stop" && !answered) {
+					// The agent ended the prompt with only thoughts (for example after a refused native tool cancelled its
+					// cascade): continue the same session with a corrective prompt before reporting a failure.
+					if (emptyRetries < MAX_EMPTY_RETRIES) {
+						emptyRetries++;
+						pendingPrompt = emptyAnswerNudge(active.refusedNative === true);
+						active.refusedNative = false;
+						continue;
+					}
+					finishError("Claude ended the turn without an answer (only reasoning was returned). Retry the message.");
+					return;
+				}
+				output.stopReason = mapped.stopReason;
+				if (mapped.errorMessage) output.errorMessage = mapped.errorMessage;
+				if (mapped.stopReason === "aborted" || mapped.stopReason === "error") {
+					stream.push({ type: "error", reason: mapped.stopReason, error: output });
+				} else {
+					stream.push({ type: "done", reason: mapped.stopReason, message: output });
+				}
+				stream.end(output);
 				return;
 			}
-
-			if (session.pending.size > 0) {
-				// Park: the toolCall blocks go to Pi Roam, which runs the tools and calls us again with their results.
-				park(session);
-				return;
-			}
-
-			let result: AcpPromptResult;
-			try {
-				result = await turn.promise;
-			} catch (error) {
-				const message = error instanceof Error ? error.message : String(error);
-				await closeSession(sessionId);
-				finishError(redactText(message));
-				return;
-			}
-			session.turn = undefined;
-			ensureStart();
-			closeActiveBlock();
-			if (result.usage) {
-				output.usage.input = result.usage.inputTokens ?? 0;
-				output.usage.output = result.usage.outputTokens ?? 0;
-				output.usage.cacheRead = result.usage.cacheReadTokens ?? 0;
-				output.usage.cacheWrite = result.usage.cacheWriteTokens ?? 0;
-				if (result.usage.reasoningTokens !== undefined) output.usage.reasoning = result.usage.reasoningTokens;
-				output.usage.totalTokens =
-					result.usage.totalTokens ??
-					output.usage.input + output.usage.output + output.usage.cacheRead + output.usage.cacheWrite;
-			} else {
-				const est = synthesizeUsage("", textBuf, thoughtBuf);
-				output.usage.output = est.outputTokens;
-				output.usage.reasoning = est.reasoningTokens;
-				output.usage.totalTokens = est.totalTokens;
-			}
-			calculateCost(model, output.usage);
-			const mapped = mapStopReason(result.stopReason);
-			output.stopReason = mapped.stopReason;
-			if (mapped.errorMessage) output.errorMessage = mapped.errorMessage;
-			if (mapped.stopReason === "aborted" || mapped.stopReason === "error") {
-				stream.push({ type: "error", reason: mapped.stopReason, error: output });
-			} else {
-				stream.push({ type: "done", reason: mapped.stopReason, message: output });
-			}
-			stream.end(output);
-			return;
 		} catch (error) {
 			const message = error instanceof Error ? error.message : String(error);
 			finishError(redactText(message));

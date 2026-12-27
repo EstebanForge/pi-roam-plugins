@@ -180,7 +180,13 @@ export function streamClaudeText(
 
 			const modelValue = options?.discovered?.configValue ?? model.id;
 			const effort = toClaudeEffort(options?.reasoning, options?.discovered?.efforts ?? [], options?.discovered?.defaultEffort);
-			await applySessionOptions(client, sessionId, session.configOptions, modelValue, effort);
+			await applySessionOptions(
+				client,
+				sessionId,
+				session.configOptions,
+				modelValue,
+				effort === undefined ? undefined : { id: "effort", value: effort },
+			);
 			if (options?.signal?.aborted) {
 				finishAborted();
 				return;
