@@ -14,6 +14,8 @@ const RESUME_TIMEOUT_MS = 6_000;
 const FLUSH_TIMEOUT_MS = 1_500;
 const LEVEL_INTERVAL_MS = 50;
 const MIN_DECODED_SECONDS = 0.2;
+/** How much audio before the VAD's start is kept: the recorder runs ahead of speech so its onset is never clipped. */
+const PRE_ROLL_MS = 1_500;
 const MIME_CANDIDATES = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"];
 
 export type SessionCallbacks = {
@@ -62,8 +64,8 @@ export function withTimeout<T>(promise: Promise<T>, ms: number, label: string, l
 	});
 }
 
-/** One utterance being recorded: its recorder, the chunks collected so far and when it began. */
-type Utterance = { readonly rec: MediaRecorder; readonly parts: Blob[]; readonly startedAt: number };
+/** The recorder running ahead of speech: its chunks and whether speech has begun in it. */
+type Armed = { readonly rec: MediaRecorder; readonly parts: Blob[]; readonly startedAt: number; spoke: boolean };
 
 export async function startSession(cb: SessionCallbacks): Promise<VoiceSession | null> {
 	if (
@@ -119,7 +121,7 @@ export async function startSession(cb: SessionCallbacks): Promise<VoiceSession |
 	const pauseMs = Math.max(300, cb.pauseMs);
 	let floor = 0.004;
 	let vad: VadState = VAD_IDLE;
-	let active: Utterance | undefined;
+	let armed: Armed | undefined;
 	let stopped = false;
 	let cancelled = false;
 	let shutDown = false;
@@ -142,8 +144,10 @@ export async function startSession(cb: SessionCallbacks): Promise<VoiceSession |
 		cb.onError(failure);
 	};
 
-	const startUtterance = () => {
-		if (active !== undefined || stopped) return;
+	/** Starts a recorder ahead of speech (or right after an utterance): what it captures before the VAD's start is the
+	 * pre-roll, so the first word of an utterance is never clipped by the attack window or recorder startup. */
+	const arm = () => {
+		if (armed !== undefined || stopped) return;
 		let rec: MediaRecorder;
 		try {
 			rec = mime === undefined ? new MediaRecorder(stream) : new MediaRecorder(stream, { mimeType: mime });
@@ -151,21 +155,36 @@ export async function startSession(cb: SessionCallbacks): Promise<VoiceSession |
 			voiceLog(`recorder: create failed: ${e instanceof Error ? e.message : String(e)}`);
 			return;
 		}
-		const utterance: Utterance = { rec, parts: [], startedAt: Date.now() };
+		const utterance: Armed = { rec, parts: [], startedAt: Date.now(), spoke: false };
 		rec.ondataavailable = (event) => {
 			if (event.data.size > 0) utterance.parts.push(event.data);
 		};
 		rec.onerror = () => {
 			voiceLog("recorder: error");
-			if (active === utterance) active = undefined;
+			if (armed === utterance) armed = undefined;
 			vad = VAD_IDLE;
 			fail({ key: "audioFailed" });
 		};
 		try {
 			rec.start();
-			active = utterance;
+			armed = utterance;
 		} catch (e) {
 			voiceLog(`recorder: start failed: ${e instanceof Error ? e.message : String(e)}`);
+		}
+	};
+
+	/** Stops the armed recorder without emitting what it holds. */
+	const dropArmed = () => {
+		const utterance = armed;
+		armed = undefined;
+		if (utterance === undefined) return;
+		utterance.rec.ondataavailable = null;
+		utterance.rec.onstop = null;
+		utterance.rec.onerror = null;
+		try {
+			utterance.rec.stop();
+		} catch {
+			// not started
 		}
 	};
 
@@ -198,10 +217,22 @@ export async function startSession(cb: SessionCallbacks): Promise<VoiceSession |
 		cb.onClip(audioWav(pcm, 16000));
 	};
 
-	const finishUtterance = () => {
-		const utterance = active;
-		active = undefined;
+	const finishArmed = (send: boolean) => {
+		const utterance = armed;
+		armed = undefined;
 		if (utterance === undefined) return;
+		if (!send || !utterance.spoke) {
+			// Nothing was said in it (or we are stopping): drop it without emitting.
+			utterance.rec.ondataavailable = null;
+			utterance.rec.onstop = null;
+			utterance.rec.onerror = null;
+			try {
+				utterance.rec.stop();
+			} catch {
+				// not started
+			}
+			return;
+		}
 		const durationMs = Date.now() - utterance.startedAt;
 		const type = utterance.rec.mimeType;
 		// MediaRecorder with no timeslice delivers its one chunk between stop() and onstop: wait for the flush before
@@ -243,12 +274,23 @@ export async function startSession(cb: SessionCallbacks): Promise<VoiceSession |
 		vad = step.state;
 		if (step.event === "start") {
 			voiceLog(`vad start rms=${rms.toFixed(4)} floor=${floor.toFixed(4)} on=${options.onRms.toFixed(4)}`);
-			startUtterance();
+			if (armed !== undefined) armed.spoke = true;
 		} else if (step.event === "end") {
 			voiceLog(`vad end rms=${rms.toFixed(4)} floor=${floor.toFixed(4)} off=${options.offRms.toFixed(4)}`);
-			finishUtterance();
+			finishArmed(true);
+			arm();
+		} else if (
+			!step.state.speaking &&
+			armed !== undefined &&
+			!armed.spoke &&
+			Date.now() - armed.startedAt > PRE_ROLL_MS
+		) {
+			// Idle too long: rotate the pre-roll so an utterance never carries minutes of silence.
+			finishArmed(false);
+			arm();
 		}
 	}, LEVEL_INTERVAL_MS);
+	arm();
 
 	// The mic revoked (a call, lost audio focus): end the session instead of listening to silence forever.
 	for (const track of stream.getTracks()) {
@@ -257,7 +299,7 @@ export async function startSession(cb: SessionCallbacks): Promise<VoiceSession |
 			voiceLog("session: track ended");
 			stopped = true;
 			clearInterval(timer);
-			finishUtterance();
+			finishArmed(true);
 			void queue.then(shutdown);
 		});
 	}
@@ -276,8 +318,8 @@ export async function startSession(cb: SessionCallbacks): Promise<VoiceSession |
 		if (stopped) return;
 		stopped = true;
 		clearInterval(timer);
-		voiceLog(`session stop speaking=${active !== undefined} floor=${floor.toFixed(4)}`);
-		finishUtterance();
+		voiceLog(`session stop speaking=${armed?.spoke === true} floor=${floor.toFixed(4)}`);
+		finishArmed(true);
 		void queue.then(shutdown);
 	};
 
@@ -286,18 +328,7 @@ export async function startSession(cb: SessionCallbacks): Promise<VoiceSession |
 		cancelled = true;
 		stopped = true;
 		clearInterval(timer);
-		const utterance = active;
-		active = undefined;
-		if (utterance !== undefined) {
-			utterance.rec.onstop = null;
-			utterance.rec.ondataavailable = null;
-			utterance.rec.onerror = null;
-			try {
-				utterance.rec.stop();
-			} catch {
-				// not started
-			}
-		}
+		dropArmed();
 		void shutdown();
 	};
 
