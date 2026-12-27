@@ -4,7 +4,7 @@
 // and the controller is forgotten.
 
 import type { MentionWhere } from "@earendil-works/pi-roam/v1/mentions";
-import { POLISH_PATH, PROBE_PATH, TRANSCRIBE_PATH } from "../own.ts";
+import { POLISH_PATH, PROBE_PATH, TRANSCRIBE_PATH, workspaceRoute } from "../own.ts";
 import { authHeaders } from "./auth.ts";
 import type { DictateFailure } from "./failures.ts";
 import { type Recorder, startRecorder } from "./recorder.ts";
@@ -60,14 +60,12 @@ export class DictateController {
 	// The workspace whose settings the server reads for this composer (`?workspace=`).
 	readonly #workspace: string;
 
-	constructor(onEmpty: () => void, workspace: string) {
+	readonly #startRecorder: typeof startRecorder;
+
+	constructor(onEmpty: () => void, workspace: string, start: typeof startRecorder = startRecorder) {
 		this.#onEmpty = onEmpty;
 		this.#workspace = workspace;
-	}
-
-	/** A route of this plugin, naming the workspace whose settings apply. */
-	#route(path: string): string {
-		return `${path}?workspace=${encodeURIComponent(this.#workspace)}`;
+		this.#startRecorder = start;
 	}
 
 	readonly subscribe = (listener: () => void): (() => void) => {
@@ -162,8 +160,8 @@ export class DictateController {
 		}
 		// The polish flag may have changed in the config: refresh it without holding up the recording.
 		void this.#probe();
-		const recorder = await startRecorder({
-			transcribePath: TRANSCRIBE_PATH,
+		const recorder = await this.#startRecorder({
+			transcribePath: workspaceRoute(TRANSCRIBE_PATH, this.#workspace),
 			onFinal: (text) => {
 				if (session === this.#session) void this.#deliver(session, text);
 			},
@@ -216,7 +214,7 @@ export class DictateController {
 
 	async #polish(text: string): Promise<string | undefined> {
 		try {
-			const res = await fetch(this.#route(POLISH_PATH), {
+			const res = await fetch(workspaceRoute(POLISH_PATH, this.#workspace), {
 				method: "POST",
 				headers: { "Content-Type": "application/json", ...authHeaders() },
 				body: JSON.stringify({ text }),
@@ -261,7 +259,7 @@ export class DictateController {
 		let configured: boolean | undefined;
 		let enhance = false;
 		try {
-			const res = await fetch(this.#route(PROBE_PATH), {
+			const res = await fetch(workspaceRoute(PROBE_PATH, this.#workspace), {
 				headers: { Accept: "application/json", ...authHeaders() },
 				signal: AbortSignal.timeout(PROBE_TIMEOUT_MS),
 			});
