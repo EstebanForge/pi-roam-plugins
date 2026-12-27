@@ -10,6 +10,16 @@ Monorepo of Pi Roam plugins. Each folder in `plugins/` is both a standalone npm 
 - All TypeScript uses `allowImportingTsExtensions`, `verbatimModuleSyntax`, and `erasableSyntaxOnly` (no enums, no parameter properties).
 - `files` in each plugin `package.json` stays minimal (runtime files, `plugin.json`, `CHANGELOG.md`). Never ship `test/`, `tsconfig.json`, or `biome.json` in a tarball.
 
+## UX checklist (panes and settings)
+
+- **Host controls first.** Pi Roam: `TitleRow`, `RowList` (`CheckRow`, `PickRow`, `ValueRow`), `RowNote`, `SearchField`, `ConfirmPopover` / `ConfirmSheet`, `ErrorLine`, `NotAvailable`, `WorkingMark`. Elanor: `EmptyState`, `Button` (with `pending` for actions), `IconButton` with a translated `aria-label`, `Field.Root`, `Stack`, `Menu` / `Popover` wrappers. Build a local control only when the host has none.
+- **Loading, empty and refused look different.** Loading uses `LoadingStatus` (the `WorkingMark` comet beside a translated label) or `Button pending`; never a blank pane. Empty is its own message (`EmptyState` or a translated line). Refused or unavailable uses `NotAvailable` / `ErrorLine` with the reason.
+- **Review before sending.** A pane control that sends content to the agent shows a bounded preview (at most 4,000 UTF-16 code units, truncated marked) and an optional note first. Check access to the source and the conversation separately; use the pane's own session and conversation.
+- **Read-only content is selectable.** Mark the content region `data-selectable` with `user-select: text`; keep buttons, inputs and toolbars outside it.
+- **Keyboard and focus.** Escape closes menus, popovers and sheets and returns focus to the trigger; if the action removed the trigger, focus the next row or a heading. Test cancel, refusal, retry and repeated clicks while pending.
+- **Tokens and themes.** Use Elanor semantic tokens (`--semantic-*`) only; check narrow and wide panes in light and dark schemes.
+- **Shared source is copied, not depended on.** Code borrowed from another MIT repo (for example `rcarmo/pi-roam-plugins/shared/`) lives inside the consuming plugin with an attribution comment; never add it as a runtime dependency.
+
 ## Commands
 
 ```sh
