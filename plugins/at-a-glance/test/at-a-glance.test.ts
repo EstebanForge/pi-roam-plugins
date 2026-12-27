@@ -3,7 +3,7 @@ import test from "node:test";
 import type { EpochMs, KindName, RequestId, WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { CodingApp } from "@earendil-works/pi-roam/v1/coding";
 import { ReadAt, SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
-import { ActiveSessions, AttentionHomeApp, RecentSessions, UnreadSessions } from "../contract.ts";
+import { ActiveSessions, AtAGlanceApp, RecentSessions, UnreadSessions } from "../contract.ts";
 import {
 	dedupeSections,
 	inboxHref,
@@ -41,7 +41,7 @@ function makeRow(
 }
 
 test("selection contracts target sessions below root sorted newest first", () => {
-	assert.equal(AttentionHomeApp, "estebanforge.attentionhome.app");
+	assert.equal(AtAGlanceApp, "estebanforge.ataglance.app");
 	for (const selection of [ActiveSessions, UnreadSessions, RecentSessions]) {
 		assert.deepEqual(selection.spec.rows, { kind: "kinds", kinds: [SessionWorkspace.name] });
 		assert.equal(selection.spec.depth, "below");

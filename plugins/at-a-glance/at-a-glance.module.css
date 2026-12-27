@@ -376,12 +376,12 @@
 	color: var(--semantic-color-icon-secondary);
 }
 
-.rowLink[data-attention-home-status="failed"] .rowIcon {
+.rowLink[data-at-a-glance-status="failed"] .rowIcon {
 	color: var(--semantic-color-text-negative);
 }
 
-.rowLink[data-attention-home-status="working"] .rowIcon,
-.rowLink[data-attention-home-status="unread"] .rowIcon {
+.rowLink[data-at-a-glance-status="working"] .rowIcon,
+.rowLink[data-at-a-glance-status="unread"] .rowIcon {
 	color: var(--semantic-color-icon-information);
 }
 

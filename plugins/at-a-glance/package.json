@@ -1,12 +1,12 @@
 {
-	"name": "@estebanforge/pi-roam-attention-home",
-	"version": "0.1.0",
-	"description": "Attention home app for Pi Roam: pending Inbox requests, active, unread, and recent sessions, plus the quick-chat composer.",
+	"name": "@estebanforge/pi-roam-at-a-glance",
+	"version": "0.1.1",
+	"description": "At a glance app for Pi Roam: pending Inbox requests, active, unread, and recent sessions, plus the quick-chat composer.",
 	"license": "MIT",
 	"repository": {
 		"type": "git",
 		"url": "git+https://github.com/EstebanForge/pi-roam-plugins.git",
-		"directory": "plugins/attention-home"
+		"directory": "plugins/at-a-glance"
 	},
 	"type": "module",
 	"exports": {

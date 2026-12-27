@@ -1,11 +1,11 @@
-# Attention home
+# At a glance
 
-A global home app for Pi Roam that brings pending Inbox requests and cross-project sessions onto one startup screen.
+A global at-a-glance app for Pi Roam that brings pending Inbox requests and cross-project sessions onto one startup screen.
 
 ## Install
 
 ```sh
-pi-roam plugin install npm:@estebanforge/pi-roam-attention-home
+pi-roam plugin install npm:@estebanforge/pi-roam-at-a-glance
 ```
 
 ## What it shows
@@ -22,4 +22,4 @@ Clicking any session opens it in Coding (`pi.coding.app`).
 
 1. Install or reload this plugin in Pi Roam.
 2. Open **Settings > Preferences > This Pi > Start app**.
-3. Pick **Attention home**.
+3. Pick **At a glance**.

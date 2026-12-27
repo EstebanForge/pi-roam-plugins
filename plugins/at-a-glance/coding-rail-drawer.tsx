@@ -101,7 +101,7 @@ export function CodingRailDrawer({
 				<Drawer.Viewport className={belowBar}>
 					<Drawer.Popup
 						className={styles.drawer}
-						data-attention-home-drawer={open ? "" : undefined}
+						data-at-a-glance-drawer={open ? "" : undefined}
 						initialFocus={swipe.swiping ? false : undefined}
 						ref={swipe.popup}
 					>
@@ -345,7 +345,7 @@ function SessionTreeRow({
 	const href = links.href(target, to);
 
 	return (
-		<div className={styles.line} data-attention-home-rail-session={row.workspace}>
+		<div className={styles.line} data-at-a-glance-rail-session={row.workspace}>
 			<a
 				className={styles.sessionLink}
 				href={href}

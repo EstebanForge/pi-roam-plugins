@@ -12,7 +12,7 @@ export type InboxState =
 	| { readonly kind: "failed"; readonly retry: () => void }
 	| { readonly kind: "ready"; readonly count: number; readonly page: InboxPage };
 
-export function useAttentionInbox(person: PersonId | undefined): InboxState {
+export function useAtAGlanceInbox(person: PersonId | undefined): InboxState {
 	const [retryTick, setRetryTick] = useState(0);
 	const hold = useHeld(RequestInbox, person === undefined ? undefined : {}, ["revision"]);
 	const held = hold.kind === "ready" ? hold.held : undefined;

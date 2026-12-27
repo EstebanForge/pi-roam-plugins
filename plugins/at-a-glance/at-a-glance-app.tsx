@@ -28,10 +28,10 @@ import { TitleBarItem, usePhoneNavigation, useSharedPhoneBar } from "@earendil-w
 import { StartComposer, useDrawerSwipe } from "@earendil-works/pi-roam/v1/web/coding";
 import { markOf, reasonOf, SessionMark, TimeAgo } from "@earendil-works/pi-roam/v1/web/sessions";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import styles from "./attention-home.module.css";
+import styles from "./at-a-glance.module.css";
 import { CodingRailDrawer } from "./coding-rail-drawer.tsx";
 import { ActiveSessions, RecentSessions, UnreadSessions } from "./contract.ts";
-import { type InboxState, useAttentionInbox } from "./inbox-state.ts";
+import { type InboxState, useAtAGlanceInbox } from "./inbox-state.ts";
 import { messages } from "./messages.ts";
 import {
 	dedupeSections,
@@ -45,20 +45,20 @@ import {
 
 const INFO = ["info"] as const;
 
-export function AttentionHomeView(_props: AppProps) {
+export function AtAGlanceView(_props: AppProps) {
 	const pi = useWorkspace(PI_WORKSPACE, INFO);
 	if (pi.kind === "unavailable") return <NotAvailable />;
 	if (pi.kind === "failed") return <ErrorLine text={pi.error} />;
 	if (pi.kind !== "ready") return null;
-	return <AttentionHomeContent pi={pi.held.data.info.workspace} />;
+	return <AtAGlanceContent pi={pi.held.data.info.workspace} />;
 }
 
-function AttentionHomeContent({ pi }: { readonly pi: WorkspaceId }) {
+function AtAGlanceContent({ pi }: { readonly pi: WorkspaceId }) {
 	const { t, locale } = useMessages(messages);
 	const links = useLinks();
 	const me = useMe();
 	const person = me?.kind === "person" ? me.person : undefined;
-	const inbox = useAttentionInbox(person);
+	const inbox = useAtAGlanceInbox(person);
 	const activeHold = useSelection(ActiveSessions, { workspace: pi });
 	const unreadHold = useSelection(UnreadSessions, { workspace: pi });
 	const recentHold = useSelection(RecentSessions, { workspace: pi });
@@ -95,7 +95,7 @@ function AttentionHomeContent({ pi }: { readonly pi: WorkspaceId }) {
 			<IconButton
 				aria-label={t("openSessions")}
 				className={shared ? undefined : styles.menuBtn}
-				data-attention-home-menu=""
+				data-at-a-glance-menu=""
 				density={shared ? "default" : "compact"}
 				hierarchy="tertiary"
 				onClick={openDrawer}
@@ -144,11 +144,11 @@ function AttentionHomeContent({ pi }: { readonly pi: WorkspaceId }) {
 		grouped.unread.length === 0;
 
 	return (
-		<section className={styles.page} data-attention-home="" aria-label={t("app")} ref={pageRef}>
+		<section className={styles.page} data-at-a-glance="" aria-label={t("app")} ref={pageRef}>
 			{shared ? (
 				<SharedSessionsNav button={drawerButton} />
 			) : narrow ? (
-				<TitleBarItem id="estebanforge.attentionhome.rail-open">{drawerButton}</TitleBarItem>
+				<TitleBarItem id="estebanforge.ataglance.rail-open">{drawerButton}</TitleBarItem>
 			) : null}
 
 			<div className={styles.content}>
@@ -164,7 +164,7 @@ function AttentionHomeContent({ pi }: { readonly pi: WorkspaceId }) {
 						{Composer !== undefined && (
 							<Button
 								className={styles.newBtn}
-								data-attention-home-new=""
+								data-at-a-glance-new=""
 								hierarchy="secondary"
 								iconStart={composerOpen ? <CloseIcon /> : <AddIcon />}
 								onClick={() => setComposerOpen((open) => !open)}
@@ -181,7 +181,7 @@ function AttentionHomeContent({ pi }: { readonly pi: WorkspaceId }) {
 						<input
 							aria-label={t("searchPlaceholder")}
 							className={styles.searchInput}
-							data-attention-home-search=""
+							data-at-a-glance-search=""
 							onChange={(event) => setQuery(event.currentTarget.value)}
 							placeholder={t("searchPlaceholder")}
 							type="search"
@@ -236,7 +236,7 @@ function AttentionHomeContent({ pi }: { readonly pi: WorkspaceId }) {
 				</header>
 
 				{composerOpen && Composer !== undefined && (
-					<section className={styles.composerCard} data-attention-home-composer="">
+					<section className={styles.composerCard} data-at-a-glance-composer="">
 						<Composer
 							onStarted={(session) => {
 								setComposerOpen(false);
@@ -248,7 +248,7 @@ function AttentionHomeContent({ pi }: { readonly pi: WorkspaceId }) {
 				)}
 
 				{allCaughtUp && (
-					<div className={styles.caughtUp} data-attention-home-caught-up="">
+					<div className={styles.caughtUp} data-at-a-glance-caught-up="">
 						<span className={styles.caughtUpLead}>
 							<span aria-hidden="true" className={styles.caughtUpIcon}>
 								<TaskAltIcon />
@@ -317,7 +317,7 @@ function AttentionHomeContent({ pi }: { readonly pi: WorkspaceId }) {
 							recentHold.kind === "ready" && recentHold.moreAfter ? (
 								<div className={styles.moreRow}>
 									<Button
-										data-attention-home-more=""
+										data-at-a-glance-more=""
 										hierarchy="tertiary"
 										onClick={() => moreAction.run(recentHold.more)}
 										pending={moreAction.pending}
@@ -362,12 +362,12 @@ function NeedsYouSection({
 	const remaining = inbox.kind === "ready" ? Math.max(0, inbox.count - inbox.page.rows.length) : 0;
 
 	return (
-		<section className={styles.section} data-attention-home-section="needs-you">
+		<section className={styles.section} data-at-a-glance-section="needs-you">
 			<div className={styles.sectionHeader}>
 				<h2 className={styles.sectionTitle}>
 					{t("needsYou")}
 					{inbox.kind === "ready" && count > 0 && (
-						<span className={`${styles.badge} ${styles.badgeAlert}`} data-attention-home-count="needs-you">
+						<span className={`${styles.badge} ${styles.badgeAlert}`} data-at-a-glance-count="needs-you">
 							{t("inboxWaitingBadge", count.toLocaleString(locale))}
 						</span>
 					)}
@@ -432,7 +432,7 @@ function RequestRow({ row }: { readonly row: RequestView }) {
 		<a
 			aria-label={t("openRequestInInbox", row.description)}
 			className={styles.rowLink}
-			data-attention-home-request={row.request}
+			data-at-a-glance-request={row.request}
 			href={href}
 			onClick={(event) => {
 				if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
@@ -486,12 +486,12 @@ function SessionSection({
 }) {
 	const { t } = useMessages(messages);
 	return (
-		<section className={styles.section} data-attention-home-section={dataKey}>
+		<section className={styles.section} data-at-a-glance-section={dataKey}>
 			<div className={styles.sectionHeader}>
 				<h2 className={styles.sectionTitle}>
 					{title}
 					{rows.length > 0 && (
-						<span className={styles.badge} data-attention-home-count={dataKey}>
+						<span className={styles.badge} data-at-a-glance-count={dataKey}>
 							{rows.length.toLocaleString(locale)}
 						</span>
 					)}
@@ -554,8 +554,8 @@ function SessionRowItem({ pi, row }: { readonly pi: WorkspaceId; readonly row: S
 		<a
 			aria-label={t("openSessionInCoding", name)}
 			className={styles.rowLink}
-			data-attention-home-session={row.row}
-			data-attention-home-status={status}
+			data-at-a-glance-session={row.row}
+			data-at-a-glance-status={status}
 			href={href}
 			onClick={(event) => {
 				if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;

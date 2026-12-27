@@ -1,8 +1,8 @@
-import { attentionHomePlugin } from "./plugin.ts";
+import { atAGlancePlugin } from "./plugin.ts";
 
-export const messages = attentionHomePlugin.messages({
+export const messages = atAGlancePlugin.messages({
 	en: {
-		app: "Attention home",
+		app: "At a glance",
 		subtitle: "Pending actions and sessions across every project.",
 		openSessions: "Open sessions menu",
 		closeSessions: "Close sessions menu",
