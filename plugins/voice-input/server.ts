@@ -25,9 +25,17 @@ import {
 	withTicks,
 } from "@earendil-works/pi-roam/v1";
 import { Http, type HttpRequest, type HttpResponse, thingServer } from "@earendil-works/pi-roam/v1/server";
+import { Preferences } from "@earendil-works/pi-roam/v1/server/preferences";
 import { Secrets, withSecret } from "@earendil-works/pi-roam/v1/server/secrets";
 import { DEFAULTS, envKeyFor, polishAvailable } from "./config.ts";
-import { SETTINGS_KEYS, SomeSettings, VoiceInputSettings, VoiceInputSettingsKind } from "./contract.ts";
+import {
+	PausePreference,
+	PolishPreference,
+	SETTINGS_KEYS,
+	SomeSettings,
+	VoiceInputSettings,
+	VoiceInputSettingsKind,
+} from "./contract.ts";
 import { concatBytes } from "./lib/audio.ts";
 import { OwnSpeech, ownBinary, ownModelDir } from "./lib/own.ts";
 import { polishText } from "./lib/polish.ts";
@@ -103,7 +111,8 @@ function serveKeys(host: FacetHost<PiRoamPrincipal>): void {
 	});
 }
 
-export default defineFacet((host) => {
+export default defineFacet((host, self) => {
+	self.contribute(Preferences, [PolishPreference, PausePreference]);
 	host.serve(SpeechProcess, (_params, self) => {
 		self.open(
 			async () => {
