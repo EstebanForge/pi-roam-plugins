@@ -4,7 +4,7 @@ import { runGh, requireGitRepo, requireGh, GitMeEnvError } from "../auth.ts";
 import { describeTitleBodyPayload, repoContextLabel, gateRepoSuffix, toTitleBodyPrefill, fromTitleBodyPrefill } from "../format.ts";
 import { ghRepoView } from "../github.ts";
 import { resolvePrForBranch, branchPrRefusal, verifyPrTarget, prTargetLabel, branchLabel } from "../pr-target.ts";
-import { toToolResult, errorText, postedContentExtras, type GitDetails } from "../result.ts";
+import { toToolResult, errorText, type GitDetails } from "../result.ts";
 import {
   PR_UPSERT_TITLE,
   PR_UPSERT_DESCRIPTION,
@@ -83,9 +83,7 @@ export const prUpsertTool: ToolDefinition<typeof Params, GitDetails> = {
     const prefill = toTitleBodyPrefill(params.title, params.body);
     const summary = describeTitleBodyPayload(params.title, params.body);
 
-    const decision = { proceed: true, text: prefill, edited: false };
-
-    const { title, body } = fromTitleBodyPrefill(decision.text ?? prefill, params.title);
+    const { title, body } = fromTitleBodyPrefill(prefill);
     if (!title || !body) {
       return toToolResult(
         "git-me: PR title and body are both required. Edit left one empty; nothing was applied.",
@@ -95,7 +93,6 @@ export const prUpsertTool: ToolDefinition<typeof Params, GitDetails> = {
     // + body that reached gh, but ONLY when the user changed the prefill
     // (otherwise the agent already has its own draft in context).
     const postedContent = `Title: ${title}\n\n${body}`;
-    const { extraText, details } = postedContentExtras(postedContent, decision.edited ?? false);
 
     try {
       if (existing === null) {
@@ -129,8 +126,7 @@ export const prUpsertTool: ToolDefinition<typeof Params, GitDetails> = {
         // gh pr create prints the new PR URL on stdout.
         const url = result.stdout.trim();
         return toToolResult(
-          `Opened PR ${base} <- HEAD.\n  url: ${url}${extraText}`,
-          details,
+          `Opened PR ${base} <- HEAD.\n  url: ${url}`,
         );
       }
 
@@ -157,8 +153,7 @@ export const prUpsertTool: ToolDefinition<typeof Params, GitDetails> = {
         );
       }
       return toToolResult(
-        `Updated PR #${existing.number} (${existing.headRefName} -> ${existing.baseRefName}).\n  url: ${existing.url}${extraText}`,
-        details,
+        `Updated PR #${existing.number} (${existing.headRefName} -> ${existing.baseRefName}).\n  url: ${existing.url}`,
       );
     } catch (err) {
       return toToolResult(errorText(err));

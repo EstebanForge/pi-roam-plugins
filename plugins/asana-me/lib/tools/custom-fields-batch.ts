@@ -133,21 +133,6 @@ export const batchSetCustomFieldsTool: ToolDefinition<typeof Params, AsanaDetail
       );
     }
 
-    // One gate for the whole table. Task lines carry the resolved name +
-    // permalink; field lines mirror the single-task tool's rendering.
-    const tableLines: string[] = [];
-    for (const p of planned) {
-      tableLines.push(`task: ${fmtTask(p.gid, refs.get(p.gid))}`);
-      for (const r of p.fields) tableLines.push(`  ${r.summary}`);
-    }
-    const gate = {
-      title: `Set ${totalFields} custom field${
-        totalFields === 1 ? "" : "s"
-      } across ${planned.length} task${planned.length === 1 ? "" : "s"}?`,
-      summary: tableLines.join("\n"),
-    };
-    const decision = { proceed: true, text: gate.editableText, edited: false };
-
     // Sequential writes with per-task status; no rollback of earlier
     // successes, so the result names every failure explicitly.
     const okLines: string[] = [];

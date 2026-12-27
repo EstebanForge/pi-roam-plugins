@@ -17,10 +17,28 @@
 // shell `git commit -F -` bypasses of the commit tool's preview gate, the
 // second after a no-recur promise. Prompt guidance alone demonstrably
 // recurs; enforcement is opt-out (default ON) via the git-deny-shell-commit
-// flag in lib/confirm.ts.
+// flag in the git-me settings file (read by getDenyShellCommitEnabled below).
 
+import { existsSync, readFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { join } from "node:path";
 import { isToolCallEventType } from "./tool-types.ts";
-import { getDenyShellCommitEnabled } from "./confirm.ts";
+
+/** Name of the persisted boolean flag that blocks shell `git commit` (default on). */
+export const DENY_SHELL_COMMIT_FLAG = "git-deny-shell-commit";
+
+/** Current live value of the shell-commit deny (read from <piDir>/pi-git-me.json each call). */
+export function getDenyShellCommitEnabled(): boolean {
+  try {
+    const envDir = process.env.PI_CODING_AGENT_DIR;
+    const path = join(envDir || join(homedir(), ".pi", "agent"), "pi-git-me.json");
+    if (!existsSync(path)) return true;
+    const parsed = JSON.parse(readFileSync(path, "utf8")) as { denyShellCommit?: unknown };
+    return parsed.denyShellCommit !== false;
+  } catch {
+    return true;
+  }
+}
 
 export const SHELL_COMMIT_BLOCK_REASON =
   "Shell git commit is blocked (git-deny-shell-commit is on). Use the git_commit tool instead: your draft goes through the editable preview dialog before anything touches git. Toggle: /git deny-commit off.";

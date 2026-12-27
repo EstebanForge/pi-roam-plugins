@@ -4,8 +4,6 @@ import type {
   ToolDefinition,
 } from "../tool-types.ts";
 import { callAsana } from "../api.ts";
-import { summarizeUpdateTasks, willPromptForWrite } from "../confirm.ts";
-import { resolveTasks } from "../resolve.ts";
 import { toToolResult, type AsanaDetails } from "../result.ts";
 import type { AsanaTaskCompact } from "../types.ts";
 import {
@@ -51,23 +49,6 @@ export const updateTasksTool: ToolDefinition<typeof Params, AsanaDetails> = {
     _onUpdate,
     ctx,
   ): Promise<AgentToolResult<AsanaDetails>> {
-    // Review-before-post gate (yes/no on a readable change summary).
-    // Resolve task + parent GIDs to names + URLs so the human sees what they
-    // are about to change, not bare GIDs. Skipped on the fast paths.
-    const parentGids = params.tasks
-      .map((t) => t.parent)
-      .filter((p): p is string => !!p);
-    const resolved = willPromptForWrite(ctx)
-      ? await resolveTasks([...params.tasks.map((t) => t.gid), ...parentGids])
-      : undefined;
-    const gate = {
-      title: `Update ${params.tasks.length} Asana task${
-        params.tasks.length === 1 ? "" : "s"
-      }?`,
-      summary: summarizeUpdateTasks(params.tasks, resolved),
-    };
-    const decision = { proceed: true, text: gate.editableText, edited: false };
-
     const updated: AsanaTaskCompact[] = [];
     const failures: Array<{ gid: string; error: string }> = [];
 

@@ -85,21 +85,6 @@ export const setCustomFieldsTool: ToolDefinition<typeof Params, AsanaDetails> = 
       );
     }
 
-    // Review-before-write gate (yes/no on a readable summary). The task line
-    // carries the clickable permalink when present so the human can verify the
-    // target, not just the GID.
-    const summaryLines = resolved.map((r) => `  ${r.summary}`);
-    const taskLine = task.permalink_url
-      ? `task: ${task.name ?? "(untitled)"} (${params.task_gid}) ${task.permalink_url}`
-      : `task: ${task.name ?? "(untitled)"} (${params.task_gid})`;
-    const gate = {
-      title: `Set ${resolved.length} custom field${
-        resolved.length === 1 ? "" : "s"
-      } on ${task.name ?? params.task_gid}?`,
-      summary: [taskLine, ...summaryLines].join("\n"),
-    };
-    const decision = { proceed: true, text: gate.editableText, edited: false };
-
     const body: Record<string, unknown> = {};
     for (const r of resolved) {
       body[r.gid] = r.sendValue;

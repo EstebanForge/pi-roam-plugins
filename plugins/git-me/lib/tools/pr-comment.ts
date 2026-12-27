@@ -14,7 +14,7 @@ import {
   appendAttachments,
   type UploadedAttachment,
 } from "../attachment-upload.ts";
-import { toToolResult, errorText, postedContentExtras, type GitDetails } from "../result.ts";
+import { toToolResult, errorText, type GitDetails } from "../result.ts";
 import {
   PR_COMMENT_TITLE,
   PR_COMMENT_DESCRIPTION,
@@ -134,9 +134,7 @@ export const prCommentTool: ToolDefinition<typeof Params, GitDetails> = {
       branch = repoInput.kind === "ok" ? null : branchLabel(cwd);
     }
 
-    const decision = { proceed: true, text: params.body, edited: false };
-
-    let body = (decision.text ?? params.body).trimEnd();
+    let body = (params.body).trimEnd();
     if (!body) {
       return toToolResult(
         "git-me: PR comment body is empty after edit; nothing was posted.",
@@ -189,8 +187,7 @@ export const prCommentTool: ToolDefinition<typeof Params, GitDetails> = {
       // resolved earlier when stdout carries none.
       const url = extractUrl(result.stdout) ?? resolved?.url;
       const urlLine = url ? `\n  url: ${url}` : "";
-      const { extraText, details } = postedContentExtras(body, decision.edited ?? false);
-      return toToolResult(`Posted comment on PR #${prNumber}.${attachPart}${urlLine}${extraText}`, details);
+      return toToolResult(`Posted comment on PR #${prNumber}.${attachPart}${urlLine}`);
     } catch (err) {
       return toToolResult(errorText(err));
     }

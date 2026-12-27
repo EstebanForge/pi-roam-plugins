@@ -5,14 +5,13 @@ import type {
   ToolDefinition,
 } from "../tool-types.ts";
 import { callAsana, callAsanaUpload, AsanaError } from "../api.ts";
-import { willPromptForWrite } from "../confirm.ts";
-import { resolveTasks, fmtTask, type ResolvedRef } from "../resolve.ts";
+import { resolveTasks } from "../resolve.ts";
 import {
   validateImagePaths,
   readImage,
   buildStoryHtml,
 } from "../attachments.ts";
-import { toToolResult, errorText, postedContentExtras, type AsanaDetails } from "../result.ts";
+import { toToolResult, errorText, type AsanaDetails } from "../result.ts";
 import type { AsanaStory } from "../types.ts";
 import {
   ADD_COMMENT_TITLE,
@@ -141,29 +140,7 @@ export const addCommentTool: ToolDefinition<typeof Params, AsanaDetails> = {
       }
     }
 
-    // Review-before-post gate. The editable path lets the user trim the
-    // model's prose; Esc cancels the whole write. We also resolve the task
-    // once up front so the confirm title AND the success summary can show a
-    // clickable task URL. resolveTasks only fires when a prompt will actually
-    // be shown (gate on + interactive UI); the headless / gate-off fast path
-    // defers the lookup to after a successful post.
-    let resolved: Map<string, ResolvedRef> | undefined;
-    let title = `Post comment to task ${params.task_gid}?`;
-    if (willPromptForWrite(ctx)) {
-      resolved = await resolveTasks([params.task_gid]);
-      title = `Post comment to ${fmtTask(params.task_gid, resolved.get(params.task_gid))}?`;
-    }
-    const gate = {
-      title,
-      editableText: params.text,
-      summary:
-        params.text +
-        (imagePaths.length > 0
-          ? `\n\n[attach: ${imagePaths.map((p) => p.split("/").pop()).join(", ")}]`
-          : ""),
-    };
-    const decision = { proceed: true, text: gate.editableText, edited: false };
-    const text = decision.text ?? params.text;
+    const text = params.text;
 
     try {
       // Upload images BEFORE composing the story: each attachment returns the
@@ -219,10 +196,9 @@ export const addCommentTool: ToolDefinition<typeof Params, AsanaDetails> = {
         },
       );
       // Best-effort task permalink so the agent can cite a clickable URL in
-      // its recap. Reuse the pre-prompt resolve when present; otherwise fetch
-      // once. resolveTasks swallows per-GID failures, so a miss just omits the
-      // URL rather than failing an otherwise-successful post.
-      let permalink = resolved?.get(params.task_gid)?.permalink_url;
+      // its recap. resolveTasks swallows per-GID failures, so a miss just omits
+      // the URL rather than failing an otherwise-successful post.
+      let permalink: string | undefined;
       if (!permalink) {
         permalink = (await resolveTasks([params.task_gid])).get(
           params.task_gid,
@@ -233,12 +209,10 @@ export const addCommentTool: ToolDefinition<typeof Params, AsanaDetails> = {
         attached.length > 0
           ? ` Attached ${attached.length} image(s): ${attached.map((a) => a.filename).join(", ")} (inline on the comment + in the task's Files).`
           : "";
-      const { extraText, details } = postedContentExtras(text, decision.edited ?? false);
       return toToolResult(
         `Asana: comment added to task ${params.task_gid} (story gid: ${story.gid}, at ${
           story.created_at ?? "(no timestamp)"
-        }).${urlPart}${imagePart}${extraText}`,
-        details,
+        }).${urlPart}${imagePart}`,
       );
     } catch (err) {
       if (err instanceof AsanaError && err.status === 404) {

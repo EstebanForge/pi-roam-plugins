@@ -7,7 +7,7 @@ import {
   validateImagePaths,
   slackUploadAndShare,
 } from "../upload.ts";
-import { toToolResult, errorText, postedContentExtras, type SlackDetails } from "../result.ts";
+import { toToolResult, errorText, type SlackDetails } from "../result.ts";
 import {
   POST_MESSAGE_TITLE,
   POST_MESSAGE_DESCRIPTION,
@@ -141,10 +141,8 @@ export const postMessageTool: ToolDefinition<typeof Params, SlackDetails> = {
           });
           const kind = params.thread_ts ? "threaded reply" : "message";
           const tsPart = uploaded.ts ? ` (ts: ${uploaded.ts})` : "";
-          const { extraText, details } = postedContentExtras(text, false);
           return toToolResult(
-            `Slack: ${kind} with ${imagePaths.length} image(s) sent to ${where}${tsPart}.${extraText}`,
-            details,
+            `Slack: ${kind} with ${imagePaths.length} image(s) sent to ${where}${tsPart}.`,
           );
         } catch (err) {
           if (err instanceof SlackApiError && err.isAuthError) {
@@ -158,10 +156,8 @@ export const postMessageTool: ToolDefinition<typeof Params, SlackDetails> = {
 
       const resp = await slackPost<ChatPostResponse>("chat.postMessage", { body });
       const kind = params.thread_ts ? "threaded reply" : "message";
-      const { extraText, details } = postedContentExtras(text, false);
       return toToolResult(
-        `Slack: ${kind} sent to ${where} (ts: ${resp.ts ?? "(unknown)"}).${extraText}`,
-        details,
+        `Slack: ${kind} sent to ${where} (ts: ${resp.ts ?? "(unknown)"}).`,
       );
     } catch (err) {
       if (err instanceof SlackApiError && err.isAuthError) {

@@ -2,28 +2,18 @@
 // before the call runs. Raised by the gate from the call it parks (`notice: false`: its settlement wakes the call).
 
 import { admin, bool, editor, method, obj, opt, participant, str, viewer, type Static } from "@earendil-works/pi-roam/v1";
+import { ApprovalAnswerSchema, ApprovalInputSchema } from "@estebanforge/pi-roam-approval-core/schema";
 import { messages } from "./messages.ts";
 import { atlassianPlugin } from "./plugin.ts";
 
-const ApprovalInput = obj({
-	tool: str({ max: 100 }),
-	title: str({ max: 400 }),
-	summary: str({ max: 20_000 }),
-	draft: opt(str({ max: 20_000 })),
-	draftLabel: opt(str({ max: 100 })),
-	field: opt(str({ max: 100 })),
-	});
-
-const ApprovalAnswer = obj({ allow: bool(), text: opt(str({ max: 20_000 })) });
-
 export const AtlassianApproval = atlassianPlugin.request("approval", {
 	version: 2,
-	input: ApprovalInput,
-	answer: ApprovalAnswer,
+	input: ApprovalInputSchema,
+	answer: ApprovalAnswerSchema,
 	// Version 1 was { tool, title, summary } answered with { allow }: both carry over as they are.
 	migrate: {
-	input: (old) => old as Static<typeof ApprovalInput>,
-	answer: (old) => old as Static<typeof ApprovalAnswer>,
+	input: (old) => old as Static<typeof ApprovalInputSchema>,
+	answer: (old) => old as Static<typeof ApprovalAnswerSchema>,
 	},
 	answeredBy: { atLeast: participant },
 	raisedBy: "agents",

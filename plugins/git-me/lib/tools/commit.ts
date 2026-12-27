@@ -4,7 +4,7 @@ import { spawn } from "node:child_process";
 import { runGit, requireGitRepo, GitMeEnvError } from "../auth.ts";
 import { gitCommitWebUrl, gitToplevel, stagedDiffDigest } from "../git.ts";
 import { formatCommitMessage, oneLine, repoContextLabel } from "../format.ts";
-import { toToolResult, errorText, postedContentExtras, type GitDetails } from "../result.ts";
+import { toToolResult, errorText, type GitDetails } from "../result.ts";
 import {
   COMMIT_TITLE,
   COMMIT_DESCRIPTION,
@@ -100,9 +100,7 @@ export const commitTool: ToolDefinition<typeof Params, GitDetails> = {
     const toplevel = gitToplevel(cwd);
     const repoLabel = toplevel ? ` (repo: ${toplevel})` : repoContextLabel(cwd, ctx.cwd);
 
-    const decision = { proceed: true, text: prefill, edited: false };
-
-    const message = (decision.text ?? prefill).trimEnd() + "\n";
+    const message = (prefill).trimEnd() + "\n";
     if (!message.trim()) {
       return toToolResult(
         "git-me: commit message is empty after edit; nothing committed.",
@@ -137,14 +135,13 @@ export const commitTool: ToolDefinition<typeof Params, GitDetails> = {
       // message ends with a single trailing newline (git requires it); strip
       // it so the echo (when there is one) does not add a blank last line.
       const finalMessage = message.trimEnd();
-      const { extraText, details } = postedContentExtras(finalMessage, decision.edited ?? false);
       // Web URL for the new commit, derived from the configured remote. Only
       // added when the repo has a parseable remote; otherwise the line is
       // omitted (local-only repos, unusual remotes).
       const sha = runGit(["rev-parse", "HEAD"], cwd);
       const url = sha.exitCode === 0 ? gitCommitWebUrl(cwd, sha.stdout.trim()) : null;
       const urlLine = url ? `\n  url: ${url}` : "";
-      return toToolResult(`${verb} message.${urlLine}${extraText}`, details);
+      return toToolResult(`${verb} message.${urlLine}`);
     } catch (err) {
       return toToolResult(errorText(err));
     }

@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.1.2] - 2026-12-27
+
+### Changed
+
+- the approval gate now comes from the shared `@estebanforge/pi-roam-approval-core` package (gate loop, request schemas, approval card form); this plugin keeps only its questions, its policy and, where it applies, its edited-draft mapping and state fingerprint. The gate now also refuses a summary over the approval card limit for every plugin.
+
+### Removed
+
+- the dead pre-approval `confirm.ts` dialog layer, the `decision`/`postedContentExtras` plumbing, and the local copies of the approval form and request schemas.
+
 ## [0.1.1] - 2026-12-24
 
 ### Fixed

@@ -12,7 +12,7 @@ import {
   appendAttachments,
   type UploadedAttachment,
 } from "../attachment-upload.ts";
-import { toToolResult, errorText, postedContentExtras, type GitDetails } from "../result.ts";
+import { toToolResult, errorText, type GitDetails } from "../result.ts";
 import {
   ISSUE_COMMENT_TITLE,
   ISSUE_COMMENT_DESCRIPTION,
@@ -84,9 +84,7 @@ export const issueCommentTool: ToolDefinition<typeof Params, GitDetails> = {
       }
     }
 
-    const decision = { proceed: true, text: params.body, edited: false };
-
-    let body = (decision.text ?? params.body).trimEnd();
+    let body = (params.body).trimEnd();
     if (!body) {
       return toToolResult(
         "git-me: issue comment body is empty after edit; nothing was posted.",
@@ -130,8 +128,7 @@ export const issueCommentTool: ToolDefinition<typeof Params, GitDetails> = {
       // gh prints the new comment URL on stdout; no url line when it does not.
       const url = extractUrl(result.stdout);
       const urlLine = url ? `\n  url: ${url}` : "";
-      const { extraText, details } = postedContentExtras(body, decision.edited ?? false);
-      return toToolResult(`Posted comment on issue #${params.number}.${attachPart}${urlLine}${extraText}`, details);
+      return toToolResult(`Posted comment on issue #${params.number}.${attachPart}${urlLine}`);
     } catch (err) {
       return toToolResult(errorText(err));
     }

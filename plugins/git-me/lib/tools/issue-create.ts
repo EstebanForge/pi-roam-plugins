@@ -4,7 +4,7 @@ import { runGh, requireGitRepo, requireGh, GitMeEnvError } from "../auth.ts";
 import { describeTitleBodyPayload, repoContextLabel, gateRepoSuffix, toTitleBodyPrefill, fromTitleBodyPrefill } from "../format.ts";
 import { ghRepoView } from "../github.ts";
 import { parseRepoParam, repoParamConflict } from "../repo-target.ts";
-import { toToolResult, errorText, postedContentExtras, type GitDetails } from "../result.ts";
+import { toToolResult, errorText, type GitDetails } from "../result.ts";
 import {
   ISSUE_CREATE_TITLE,
   ISSUE_CREATE_DESCRIPTION,
@@ -60,16 +60,13 @@ export const issueCreateTool: ToolDefinition<typeof Params, GitDetails> = {
     const prefill = toTitleBodyPrefill(params.title, params.body);
     const summary = describeTitleBodyPayload(params.title, params.body);
 
-    const decision = { proceed: true, text: prefill, edited: false };
-
-    const { title, body } = fromTitleBodyPrefill(decision.text ?? prefill, params.title);
+    const { title, body } = fromTitleBodyPrefill(prefill);
     if (!title || !body) {
       return toToolResult(
         "git-me: issue title and body are both required. Edit left one empty; nothing was created.",
       );
     }
     const postedContent = `Title: ${title}\n\n${body}`;
-    const { extraText, details } = postedContentExtras(postedContent, decision.edited ?? false);
 
     try {
       // Repeated flags (not comma-joined) so a label or login containing a
@@ -90,7 +87,7 @@ export const issueCreateTool: ToolDefinition<typeof Params, GitDetails> = {
       // gh issue create prints the new issue URL on stdout. A label or
       // assignee gh rejects fails the whole call, so the URL means created.
       const url = result.stdout.trim();
-      return toToolResult(`Created issue.\n  url: ${url}${extraText}`, details);
+      return toToolResult(`Created issue.\n  url: ${url}`);
     } catch (err) {
       return toToolResult(errorText(err));
     }

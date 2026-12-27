@@ -13,7 +13,7 @@ import {
   resolveDiscussionCommentNodeId,
 } from "../github.ts";
 import { parseRepoParam, repoParamConflict } from "../repo-target.ts";
-import { toToolResult, errorText, postedContentExtras, type GitDetails } from "../result.ts";
+import { toToolResult, errorText, type GitDetails } from "../result.ts";
 import {
   validateAttachmentPaths,
   uploadAttachmentsForComment,
@@ -125,9 +125,7 @@ export const discussionCommentTool: ToolDefinition<typeof Params, GitDetails> = 
         }
       }
 
-      const decision = { proceed: true, text: params.body, edited: false };
-
-      let body = (decision.text ?? params.body).trimEnd();
+      let body = (params.body).trimEnd();
       if (!body) {
         return toToolResult(
           "git-me: discussion comment body is empty after edit; nothing was posted.",
@@ -191,12 +189,10 @@ export const discussionCommentTool: ToolDefinition<typeof Params, GitDetails> = 
           "git-me: the addDiscussionComment mutation returned no comment url; verify on GitHub whether it was posted.",
         );
       }
-      const { extraText, details } = postedContentExtras(body, decision.edited ?? false);
       const what = params.replyTo ? "Reply posted" : "Comment posted";
       const attachPart = uploaded.length > 0 ? ` Attached ${uploaded.length} image(s).` : "";
       return toToolResult(
-        `${what} on discussion #${params.number}.${attachPart}\n  url: ${comment.url}${extraText}`,
-        details,
+        `${what} on discussion #${params.number}.${attachPart}\n  url: ${comment.url}`,
       );
     } catch (err) {
       if (err instanceof GhGraphqlError) return toToolResult(err.message);

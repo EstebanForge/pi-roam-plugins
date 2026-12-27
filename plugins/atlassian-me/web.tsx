@@ -1,6 +1,6 @@
 import { defineFacet, Translations } from "@earendil-works/pi-roam/v1";
 import { DescriptionIcon, requestForm, thingPage } from "@earendil-works/pi-roam/v1/web";
-import { ApprovalForm } from "./approval-form.tsx";
+import { ApprovalForm } from "@estebanforge/pi-roam-approval-core/form";
 import { AtlassianApproval, AtlassianToolsKind } from "./contract.ts";
 import { messages } from "./messages.ts";
 import { TOOLS_READ, ToolsMake, ToolsSettings } from "./tools-form.tsx";

@@ -6,7 +6,7 @@ import { resolvePrForBranch, branchPrRefusal, ghPrByNumber, verifyPrTarget, prTa
 import type { GhPullRequest } from "../types.ts";
 import { ghRepoView } from "../github.ts";
 import { parseRepoParam, repoParamConflict } from "../repo-target.ts";
-import { toToolResult, errorText, postedContentExtras, type GitDetails } from "../result.ts";
+import { toToolResult, errorText, type GitDetails } from "../result.ts";
 import {
   PR_REVIEW_TITLE,
   PR_REVIEW_DESCRIPTION,
@@ -129,9 +129,7 @@ export const prReviewTool: ToolDefinition<typeof Params, GitDetails> = {
           ? `Request changes on ${prTargetLabel(resolved, branch)}`
           : `Post this review comment on ${prTargetLabel(resolved, branch)}`) + gateRepoSuffix(targetRepo) + "?" + repoContextLabel(cwd, ctx.cwd);
 
-    const decision = { proceed: true, text: params.body, edited: false };
-
-    const body = (decision.text ?? params.body).trimEnd();
+    const body = (params.body).trimEnd();
     if (!body) {
       return toToolResult(
         "git-me: review body is empty after edit; nothing was posted.",
@@ -175,8 +173,7 @@ export const prReviewTool: ToolDefinition<typeof Params, GitDetails> = {
       // already carries the PR url for both resolution paths.
       const url = resolved?.url;
       const urlLine = url ? `\n  url: ${url}` : "";
-      const { extraText, details } = postedContentExtras(body, decision.edited ?? false);
-      return toToolResult(`${verb} PR #${prNumber}.${urlLine}${extraText}`, details);
+      return toToolResult(`${verb} PR #${prNumber}.${urlLine}`);
     } catch (err) {
       return toToolResult(errorText(err));
     }

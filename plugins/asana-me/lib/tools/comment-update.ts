@@ -4,7 +4,7 @@ import type {
   ToolDefinition,
 } from "../tool-types.ts";
 import { callAsana, AsanaError } from "../api.ts";
-import { toToolResult, errorText, postedContentExtras, type AsanaDetails } from "../result.ts";
+import { toToolResult, errorText, type AsanaDetails } from "../result.ts";
 import type { AsanaStory } from "../types.ts";
 import { validateHtmlText } from "./comment-add.ts";
 import {
@@ -87,15 +87,7 @@ export const updateCommentTool: ToolDefinition<typeof Params, AsanaDetails> = {
       );
     }
 
-    // Review-before-write gate. The editor is prefilled with the NEW text so
-    // the human edits the replacement, not the old body.
-    const gate = {
-      title: `Edit comment ${params.story_gid}?`,
-      editableText: params.text,
-      summary: params.text,
-    };
-    const decision = { proceed: true, text: gate.editableText, edited: false };
-    const text = decision.text ?? params.text;
+    const text = params.text;
 
     try {
       const body = params.html ? { html_text: text } : { text };
@@ -107,12 +99,10 @@ export const updateCommentTool: ToolDefinition<typeof Params, AsanaDetails> = {
           body,
         },
       );
-      const { extraText, details } = postedContentExtras(text, decision.edited ?? false);
       return toToolResult(
         `Asana: comment ${params.story_gid} updated (story gid: ${story.gid}, at ${
           story.created_at ?? existing.created_at ?? "(no timestamp)"
-        }).${extraText}`,
-        details,
+        }).`,
       );
     } catch (err) {
       if (err instanceof AsanaError && (err.status === 400 || err.status === 403)) {

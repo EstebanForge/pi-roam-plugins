@@ -32,7 +32,7 @@ import { resolvePrForBranch, branchPrRefusal } from "../pr-target.ts";
 import type { GhPullRequest } from "../types.ts";
 import { ghRepoView } from "../github.ts";
 import { parseRepoParam, repoParamConflict } from "../repo-target.ts";
-import { toToolResult, errorText, postedContentExtras, type GitDetails } from "../result.ts";
+import { toToolResult, errorText, type GitDetails } from "../result.ts";
 import {
   COMMENT_EDIT_BODY_DESCRIPTION,
   COMMENT_EDIT_COMMENT_ID_DESCRIPTION,
@@ -307,9 +307,8 @@ export function buildCommentEditTool(
 
       const threadLabel =
         number !== undefined ? `your comment on ${kindNoun} #${String(number)}` : "your comment";
-      const decision = { proceed: true, text: nextBody, edited: false };
 
-      const body = (decision.text ?? nextBody).trimEnd();
+      const body = (nextBody).trimEnd();
       if (!body) {
         return toToolResult(
           "git-me: edited body is empty; an empty body would delete the comment. Nothing was sent (GitHub has no comment-erase via this API; delete by hand if that is the goal).",
@@ -351,10 +350,8 @@ export function buildCommentEditTool(
             ? updated.html_url
             : resolvedPr?.url;
         const urlLine = url ? `\n  url: ${url}` : "";
-        const { extraText, details } = postedContentExtras(body, decision.edited ?? false);
         return toToolResult(
-          `Edited your comment on ${kindNoun} #${number}.${urlLine}${extraText}`,
-          details,
+          `Edited your comment on ${kindNoun} #${number}.${urlLine}`,
         );
       } catch (err) {
         return toToolResult(errorText(err));

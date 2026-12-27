@@ -11,7 +11,7 @@ import {
   parseDiscussionCategories,
 } from "../github.ts";
 import { parseRepoParam, repoParamConflict } from "../repo-target.ts";
-import { toToolResult, errorText, postedContentExtras, type GitDetails } from "../result.ts";
+import { toToolResult, errorText, type GitDetails } from "../result.ts";
 import {
   DISCUSSION_CREATE_TITLE,
   DISCUSSION_CREATE_DESCRIPTION,
@@ -92,16 +92,13 @@ export const discussionCreateTool: ToolDefinition<typeof Params, GitDetails> = {
       const prefill = toTitleBodyPrefill(params.title, params.body);
       const summary = describeTitleBodyPayload(params.title, params.body);
 
-      const decision = { proceed: true, text: prefill, edited: false };
-
-      const { title, body } = fromTitleBodyPrefill(decision.text ?? prefill, params.title);
+      const { title, body } = fromTitleBodyPrefill(prefill);
       if (!title || !body) {
         return toToolResult(
           "git-me: discussion title and body are both required. Edit left one empty; nothing was created.",
         );
       }
       const postedContent = `Title: ${title}\n\n${body}`;
-      const { extraText, details } = postedContentExtras(postedContent, decision.edited ?? false);
 
       const data = ghGraphql(
         CREATE_DISCUSSION_MUTATION,
@@ -115,8 +112,7 @@ export const discussionCreateTool: ToolDefinition<typeof Params, GitDetails> = {
         );
       }
       return toToolResult(
-        `Created discussion #${discussion.number} in ${repo.nameWithOwner} / ${category.name}.\n  url: ${discussion.url}${extraText}`,
-        details,
+        `Created discussion #${discussion.number} in ${repo.nameWithOwner} / ${category.name}.\n  url: ${discussion.url}`,
       );
     } catch (err) {
       if (err instanceof GhGraphqlError) return toToolResult(err.message);

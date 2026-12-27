@@ -1,6 +1,6 @@
 {
 	"name": "@estebanforge/pi-roam-atlassian-me",
-	"version": "0.1.1",
+	"version": "0.1.2",
 	"description": "Jira and Confluence tools in Pi Roam, ported from @pi-stef/atlassian.",
 	"license": "MIT",
 	"repository": {
@@ -33,5 +33,8 @@
 		"format": "biome check --write .",
 		"check": "pi-roam plugin check .",
 		"test": "node --disable-warning=ExperimentalWarning --import @earendil-works/pi-roam/v1/testing/register --test --test-timeout=120000 \"test/*.test.ts\""
+	},
+	"dependencies": {
+		"@estebanforge/pi-roam-approval-core": "^0.1.0"
 	}
 }
