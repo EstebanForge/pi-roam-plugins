@@ -1,0 +1,157 @@
+.pane {
+	display: flex;
+	flex-direction: column;
+	height: 100%;
+	min-height: 0;
+}
+
+.list {
+	flex: 1 1 auto;
+	min-height: 0;
+	overflow-y: auto;
+}
+
+.cards {
+	list-style: none;
+	margin: 0;
+	padding: 10px;
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.cardItem {
+	display: block;
+}
+
+.card {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+	width: 100%;
+	padding: 12px 14px;
+	border: 1px solid var(--elanor-color-border-subtle, rgba(128, 128, 128, 0.25));
+	border-radius: 12px;
+	background: var(--elanor-color-surface, transparent);
+	color: inherit;
+	font: inherit;
+	text-align: left;
+	cursor: pointer;
+}
+
+.card:hover {
+	background: var(--elanor-color-fill-subtle, rgba(128, 128, 128, 0.15));
+}
+
+.cardTitle {
+	flex: 1 1 auto;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-weight: 500;
+}
+
+.cardMeta {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	flex: 0 0 auto;
+	font-size: 0.8em;
+	opacity: 0.75;
+}
+
+.pill {
+	padding: 1px 6px;
+	border-radius: 999px;
+	background: var(--elanor-color-fill-subtle, rgba(128, 128, 128, 0.15));
+}
+
+.header {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	flex: 0 0 auto;
+	padding: 6px 8px;
+	border-bottom: 1px solid var(--elanor-color-border-subtle, rgba(128, 128, 128, 0.25));
+}
+
+.headerTitle {
+	flex: 1 1 auto;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-weight: 500;
+}
+
+.empty {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	padding: 12px 10px;
+}
+
+.hint {
+	opacity: 0.7;
+	font-size: 0.9em;
+	padding: 10px;
+}
+
+.viewer {
+	flex: 1 1 auto;
+	min-height: 0;
+	overflow: auto;
+	display: flex;
+	flex-direction: column;
+}
+
+.markdown {
+	padding: 10px 12px;
+	overflow-wrap: anywhere;
+}
+
+.link {
+	padding: 12px;
+	overflow-wrap: anywhere;
+}
+
+.frame {
+	flex: 1 1 auto;
+	width: 100%;
+	min-height: 320px;
+	border: 0;
+	background: #fff;
+}
+
+.slideshow {
+	display: flex;
+	flex-direction: column;
+	flex: 1 1 auto;
+	min-height: 0;
+}
+
+.bar {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 10px;
+	padding: 6px;
+}
+
+.imageArea {
+	flex: 1 1 auto;
+	min-height: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	overflow: auto;
+	padding: 8px;
+}
+
+.image {
+	max-width: 100%;
+	max-height: 100%;
+	object-fit: contain;
+}

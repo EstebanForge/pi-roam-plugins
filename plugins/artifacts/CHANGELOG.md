@@ -1,0 +1,7 @@
+# Changelog
+
+## [0.1.0] - 2026-12-26
+
+### Added
+
+- Initial `estebanforge.artifacts` plugin, ported from the pi-couch artifacts extension (ADR-0017): the direct `artifact` agent tool (markdown, html, images, url), the `estebanforge.artifacts.artifact` thing kind with a server store for stored bytes, the signed view route (HTML under `sandbox allow-scripts`, images inline by stored type), the Artifacts side panel (a list of artifact cards newest first; an opened artifact under a back header stripe: markdown, sandboxed HTML frame, image slideshow, link), the artifact tool's transcript row ("Open artifact: …" opens it in the pane), and HTML artifacts that can load https resources when declared with `allowNetwork: true` (strict CSP by default).

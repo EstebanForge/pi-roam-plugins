@@ -12,6 +12,7 @@ Plugins for [Pi Roam](https://github.com/earendil-works/pi/tree/main/apps/roam).
 | [Agent Memory](plugins/agentmemory/README.md) | Cross-session memory through the agentmemory REST API: recall before requests, observe at run end, save and search tools |
 | [Agents MD](plugins/agents-md/README.md) | Injects nested `AGENTS.md` files on `read` |
 | [Antigravity Provider](plugins/antigravity-provider/README.md) | Gemini and Claude models in Pi Roam through the `agy` CLI (`agy acp`), with that command's own Google login |
+| [Artifacts](plugins/artifacts/README.md) | Agent-declared visual deliverables (markdown, HTML, image slideshows, links) in a session's right-panel Artifacts tab |
 | [Asana](plugins/asana-me/README.md) | Asana Work Graph tools that act as you |
 | [Ask Peer](plugins/ask-peer/README.md) | Delegates a task to the Claude Code, Codex or Antigravity CLI |
 | [Ask User Question](plugins/ask-user-question/README.md) | A structured questionnaire the model puts to a person instead of guessing |
