@@ -1,0 +1,36 @@
+/* The dictation status chip in the composer's below slot: a small inline row, centred by the slot. */
+.status {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-x-small, 6px);
+	color: var(--semantic-color-text-secondary, CanvasText);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.status[data-state="failed"] {
+	color: var(--semantic-color-text-negative, CanvasText);
+}
+
+.icon {
+	flex: none;
+}
+
+.mark {
+	flex: none;
+}
+
+.meter {
+	flex: none;
+	inline-size: var(--semantic-dimension-size-large, 32px);
+}
+
+.meterTrack {
+	block-size: 4px;
+	border-radius: 999px;
+	overflow: hidden;
+	background: var(--semantic-color-background-fill-ghost, color-mix(in srgb, CanvasText 15%, transparent));
+}
+
+.meterIndicator {
+	background: var(--semantic-color-icon-negative, currentColor);
+}

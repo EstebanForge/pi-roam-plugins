@@ -1,0 +1,7 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "estebanforge.voiceinput",
+	"version": "0.1.0",
+	"title": "Voice Input",
+	"description": "Dictate into the composer: a mic button beside Send records a clip, transcribes it through the local Parakeet sidecar, and inserts the text at the caret, with an optional polish pass."
+}
