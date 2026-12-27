@@ -5,6 +5,7 @@
 
 import type { MentionWhere } from "@earendil-works/pi-roam/v1/mentions";
 import { POLISH_PATH, PROBE_PATH, TRANSCRIBE_PATH } from "../own.ts";
+import { authHeaders } from "./auth.ts";
 import type { DictateFailure } from "./failures.ts";
 import { type Recorder, startRecorder } from "./recorder.ts";
 import { type Speech, speechSupported, startSpeech } from "./speech.ts";
@@ -217,7 +218,7 @@ export class DictateController {
 		try {
 			const res = await fetch(this.#route(POLISH_PATH), {
 				method: "POST",
-				headers: { "Content-Type": "application/json" },
+				headers: { "Content-Type": "application/json", ...authHeaders() },
 				body: JSON.stringify({ text }),
 				signal: AbortSignal.timeout(POLISH_TIMEOUT_MS),
 			});
@@ -261,7 +262,7 @@ export class DictateController {
 		let enhance = false;
 		try {
 			const res = await fetch(this.#route(PROBE_PATH), {
-				headers: { Accept: "application/json" },
+				headers: { Accept: "application/json", ...authHeaders() },
 				signal: AbortSignal.timeout(PROBE_TIMEOUT_MS),
 			});
 			if (res.ok) {

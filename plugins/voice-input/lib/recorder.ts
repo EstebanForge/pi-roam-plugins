@@ -4,6 +4,7 @@
 // no CSP script path to add, the same wire contract.
 
 import { audioWav, mixDown, resampleTo16k } from "./audio.ts";
+import { authHeaders } from "./auth.ts";
 import { playCue } from "./cues.ts";
 import type { DictateFailure } from "./failures.ts";
 
@@ -186,7 +187,7 @@ export async function startRecorder(cb: RecorderCallbacks): Promise<Recorder | n
 		try {
 			res = await fetch(cb.transcribePath, {
 				method: "POST",
-				headers: { "Content-Type": "audio/wav" },
+				headers: { "Content-Type": "audio/wav", ...authHeaders() },
 				body: wav,
 				signal: AbortSignal.timeout(TRANSCRIBE_TIMEOUT_MS),
 			});
