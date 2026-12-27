@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 import type { AcpConfigOption } from "../acp/client.ts";
 import { resolveAdapter } from "../acp/adapter.ts";
 import { contextWindowOf, modelIdOf, parseClaudeCatalog, toClaudeEffort } from "../acp/models.ts";
+import { applySessionOptions } from "../acp/prompt-text.ts";
 
 const configOptions: AcpConfigOption[] = [
 	{ id: "mode", currentValue: "default", options: [{ value: "default" }] },
@@ -63,6 +64,27 @@ describe("Claude catalog", () => {
 		});
 		const fallback = resolveAdapter({ PATH: "/nonexistent" });
 		assert.equal(fallback.command, "npx");
-		assert.ok(fallback.args.includes("@agentclientprotocol/claude-agent-acp@0.76.0"));
+		assert.ok(fallback.args.includes("@agentclientprotocol/claude-agent-acp@0.120.1"));
+	});
+});
+
+describe("applySessionOptions", () => {
+	it("re-reads the config options after a model change and skips effort when the model has none", async () => {
+		const modelOnly = configOptions.filter((option) => option.id !== "effort");
+		const calls: Array<[string, string]> = [];
+		const client = {
+			async setConfigOption(_sessionId: string, configId: string, value: string) {
+				calls.push([configId, value]);
+				return configId === "model" && value === "haiku" ? modelOnly : undefined;
+			},
+		};
+		await applySessionOptions(client, "s", configOptions, "haiku", "low");
+		assert.deepEqual(calls, [["model", "haiku"]]);
+		calls.length = 0;
+		await applySessionOptions(client, "s", configOptions, "opus[1m]", "high");
+		assert.deepEqual(calls, [
+			["model", "opus[1m]"],
+			["effort", "high"],
+		]);
 	});
 });

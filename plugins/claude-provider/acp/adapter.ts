@@ -8,7 +8,7 @@ import { AcpClient } from "./client.ts";
 import { parseClaudeCatalog, type DiscoveredClaudeModel } from "./models.ts";
 
 export const ADAPTER_PACKAGE = "@agentclientprotocol/claude-agent-acp";
-export const ADAPTER_VERSION = "0.76.0";
+export const ADAPTER_VERSION = "0.120.1";
 
 /** How to spawn the adapter: a binary and its arguments. */
 export interface AdapterCommand {

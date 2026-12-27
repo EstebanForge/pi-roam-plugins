@@ -38,7 +38,7 @@ import {
 import { AcpClient, type AcpConfigOption, type AcpPromptResult } from "./client.ts";
 import { resolveAdapter } from "./adapter.ts";
 import { type DiscoveredClaudeModel, toClaudeEffort } from "./models.ts";
-import { buildPromptText, emptyUsage, lastUserText, mapStopReason, supportsConfigOption } from "./prompt-text.ts";
+import { applySessionOptions, buildPromptText, emptyUsage, lastUserText, mapStopReason } from "./prompt-text.ts";
 import { redactText } from "./redact.ts";
 import { synthesizeUsage } from "./usage-estimate.ts";
 
@@ -164,13 +164,8 @@ async function applyModelOptions(
 	options: BridgedStreamOptions,
 ): Promise<void> {
 	const modelValue = options.discovered?.configValue ?? model.id;
-	if (supportsConfigOption(configOptions, "model", modelValue)) {
-		await client.setConfigOption(acpSessionId, "model", modelValue);
-	}
 	const effort = toClaudeEffort(options.reasoning, options.discovered?.efforts ?? [], options.discovered?.defaultEffort);
-	if (effort && supportsConfigOption(configOptions, "effort", effort)) {
-		await client.setConfigOption(acpSessionId, "effort", effort);
-	}
+	await applySessionOptions(client, acpSessionId, configOptions, modelValue, effort);
 }
 
 function mcpResultOf(msg: ToolResultMessage): McpToolResult {

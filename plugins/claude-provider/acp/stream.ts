@@ -16,7 +16,7 @@ import { streamClaudeBridged } from "./bridged-stream.ts";
 import { resolveAdapter } from "./adapter.ts";
 import { AcpClient, type AcpMcpServer } from "./client.ts";
 import { type DiscoveredClaudeModel, toClaudeEffort } from "./models.ts";
-import { buildPromptText, emptyUsage, mapStopReason, supportsConfigOption } from "./prompt-text.ts";
+import { buildPromptText, emptyUsage, mapStopReason, applySessionOptions } from "./prompt-text.ts";
 import { redactText } from "./redact.ts";
 import { synthesizeUsage } from "./usage-estimate.ts";
 
@@ -179,18 +179,8 @@ export function streamClaudeText(
 			}
 
 			const modelValue = options?.discovered?.configValue ?? model.id;
-			if (supportsConfigOption(session.configOptions, "model", modelValue)) {
-				await client.setConfigOption(sessionId, "model", modelValue);
-			}
-			if (options?.signal?.aborted) {
-				finishAborted();
-				return;
-			}
-
 			const effort = toClaudeEffort(options?.reasoning, options?.discovered?.efforts ?? [], options?.discovered?.defaultEffort);
-			if (effort && supportsConfigOption(session.configOptions, "effort", effort)) {
-				await client.setConfigOption(sessionId, "effort", effort);
-			}
+			await applySessionOptions(client, sessionId, session.configOptions, modelValue, effort);
 			if (options?.signal?.aborted) {
 				finishAborted();
 				return;

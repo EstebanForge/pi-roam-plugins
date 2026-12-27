@@ -218,8 +218,14 @@ export class AcpClient {
 		};
 	}
 
-	async setConfigOption(sessionId: string, configId: string, value: string): Promise<void> {
-		await this.#rpc.request("session/set_config_option", { sessionId, configId, value }, SESSION_OP_TIMEOUT_MS);
+	/** Sets a select config option; answers the session's config options after the change when the adapter lists them. */
+	async setConfigOption(sessionId: string, configId: string, value: string): Promise<AcpConfigOption[] | undefined> {
+		const result = await this.#rpc.request<{ configOptions?: unknown }>(
+			"session/set_config_option",
+			{ sessionId, configId, value },
+			SESSION_OP_TIMEOUT_MS,
+		);
+		return Array.isArray(result?.configOptions) ? parseConfigOptions(result.configOptions) : undefined;
 	}
 
 	async prompt(sessionId: string, prompt: Array<{ type: "text"; text: string }>): Promise<AcpPromptResult> {
