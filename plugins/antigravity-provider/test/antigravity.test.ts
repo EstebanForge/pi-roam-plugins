@@ -11,6 +11,7 @@ import { isKnownNoiseLine, stripGluedNoise } from "../acp/frame-guard.ts";
 import { JsonRpcSession } from "../acp/jsonrpc.ts";
 import { modelFromDiscovery, parseAgyModels, toAgyEffort } from "../acp/models.ts";
 import { redactText } from "../acp/redact.ts";
+import { applySessionOptions } from "../acp/prompt-text.ts";
 import { synthesizeUsage } from "../acp/usage-estimate.ts";
 import { rowOf, withRow } from "../own.ts";
 
@@ -376,5 +377,43 @@ describe("bridged stream continuation", () => {
 		const prompts = log.read();
 		assert.equal(prompts.length, 3);
 		for (const prompt of prompts) assert.doesNotMatch(prompt, /without a reply|native tool/);
+	});
+});
+
+describe("applySessionOptions", () => {
+	const options = [
+		{ id: "model", currentValue: "gemini-helium", options: [{ value: "gemini-helium" }, { value: "gemini-lite" }] },
+		{ id: "thought_level", currentValue: "medium", options: [{ value: "low" }, { value: "medium" }, { value: "high" }] },
+	];
+	it("re-reads the config options after a model change and skips effort when the model has none", async () => {
+		const modelOnly = options.filter((option) => option.id !== "thought_level");
+		const calls: Array<[string, string]> = [];
+		const client = {
+			async setConfigOption(_sessionId: string, configId: string, value: string) {
+				calls.push([configId, value]);
+				return configId === "model" && value === "gemini-lite" ? modelOnly : undefined;
+			},
+		};
+		await applySessionOptions(client, "s", options, "gemini-lite", { id: "thought_level", value: "low" });
+		assert.deepEqual(calls, [["model", "gemini-lite"]]);
+		calls.length = 0;
+		await applySessionOptions(client, "s", options, "gemini-helium", { id: "thought_level", value: "high" });
+		assert.deepEqual(calls, [
+			["model", "gemini-helium"],
+			["thought_level", "high"],
+		]);
+		// An adapter that answers with no option details must not make the effort look unsupported.
+		const emptyCalls: Array<[string, string]> = [];
+		await applySessionOptions(
+			{ setConfigOption: async (_s, id, value) => (emptyCalls.push([id, value]), []) },
+			"s",
+			options,
+			"gemini-helium",
+			{ id: "thought_level", value: "high" },
+		);
+		assert.deepEqual(emptyCalls, [
+			["model", "gemini-helium"],
+			["thought_level", "high"],
+		]);
 	});
 });

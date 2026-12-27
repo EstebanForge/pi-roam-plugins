@@ -94,6 +94,30 @@ export function mapStopReason(reason: string): { stopReason: StopReason; errorMe
 	}
 }
 
+/**
+ * Applies the model and effort select options to an open session. The adapter's options are re-read after the model
+ * change: a model without effort (Haiku) drops the `effort` option, and setting it then fails with an internal error.
+ */
+export async function applySessionOptions(
+	client: {
+		setConfigOption(sessionId: string, configId: string, value: string): Promise<AcpConfigOption[] | undefined>;
+	},
+	sessionId: string,
+	configOptions: AcpConfigOption[],
+	modelValue: string,
+	effort: { readonly id: string; readonly value: string } | undefined,
+): Promise<void> {
+	let current = configOptions;
+	if (supportsConfigOption(current, "model", modelValue)) {
+		const updated = await client.setConfigOption(sessionId, "model", modelValue);
+		// An empty list means the adapter gave no option details: keep what we knew.
+		if (updated !== undefined && updated.length > 0) current = updated;
+	}
+	if (effort !== undefined && supportsConfigOption(current, effort.id, effort.value)) {
+		await client.setConfigOption(sessionId, effort.id, effort.value);
+	}
+}
+
 export function supportsConfigOption(configOptions: AcpConfigOption[], id: string, value: string): boolean {
 	if (configOptions.length === 0) return true;
 	const opt = configOptions.find((entry) => entry.id === id);

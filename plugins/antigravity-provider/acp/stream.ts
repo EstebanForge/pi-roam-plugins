@@ -16,7 +16,7 @@ import { streamAntigravityBridged } from "./bridged-stream.ts";
 import { resolveAgyBinaryWithReason } from "./cli.ts";
 import { AcpClient, type AcpMcpServer } from "./client.ts";
 import { type DiscoveredAgyModel, toAgyEffort } from "./models.ts";
-import { buildPromptText, emptyUsage, mapStopReason, supportsConfigOption } from "./prompt-text.ts";
+import { applySessionOptions, buildPromptText, emptyUsage, mapStopReason } from "./prompt-text.ts";
 import { redactText } from "./redact.ts";
 import { synthesizeUsage } from "./usage-estimate.ts";
 
@@ -185,18 +185,14 @@ export function streamAntigravityText(
 				return;
 			}
 
-			if (supportsConfigOption(session.configOptions, "model", model.id)) {
-				await client.setConfigOption(sessionId, "model", model.id);
-			}
-			if (options?.signal?.aborted) {
-				finishAborted();
-				return;
-			}
-
 			const effort = toAgyEffort(options?.reasoning, options?.discovered?.efforts ?? [], options?.discovered?.defaultEffort);
-			if (effort && supportsConfigOption(session.configOptions, "thought_level", effort)) {
-				await client.setConfigOption(sessionId, "thought_level", effort);
-			}
+			await applySessionOptions(
+				client,
+				sessionId,
+				session.configOptions,
+				model.id,
+				effort === undefined ? undefined : { id: "thought_level", value: effort },
+			);
 			if (options?.signal?.aborted) {
 				finishAborted();
 				return;

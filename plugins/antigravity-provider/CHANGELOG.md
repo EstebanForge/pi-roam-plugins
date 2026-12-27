@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.1.4] - 2026-12-27
+
+### Fixed
+
+- steering cancels the in-flight turn and waits for it to settle before sending the new prompt, and late calls of a superseded turn are refused instead of parked.
+- the transient catalog retry pauses abort-aware, rechecks abort at the loop top, clears the failed attempt's streamed blocks, and closes the session when retries are exhausted; `applySessionOptions` keeps the previous options on an empty option list.
+- parked tool calls are tracked per session: a call already emitted is not emitted again, a late call that arrived after the parallel window is parked in its own turn, and only emitted calls whose result never arrived are rejected so the agent can recover.
+- a new user message after tool results steers the run: the in-flight turn is cancelled and the new message is sent.
+- a failed session open cleans up its session record, closes the adapter and removes the temp folder, and a rejected prompt closes the session instead of leaving a stale one.
+- model and thought level options are applied through the shared helper that re-reads the config options after the model change, so a model without thought levels no longer fails with an internal error.
+
 ## [0.1.3] - 2026-12-26
 
 ### Fixed
