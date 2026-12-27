@@ -2,8 +2,9 @@ import { defineFacet, type Provider } from "@earendil-works/pi-roam/v1";
 import { createProvider } from "@earendil-works/pi-roam/v1/worker";
 import { thingHarness } from "@earendil-works/pi-roam/v1/worker/harness";
 import { ModelProviderCode } from "@earendil-works/pi-roam/v1/worker/providers";
+import { createAcpProvider } from "@estebanforge/pi-roam-acp-core";
+import { agyAdapter } from "./acp/adapter.ts";
 import { API_ID, PROVIDER_ID } from "./acp/models.ts";
-import { streamAntigravity } from "./acp/stream.ts";
 import { AntigravityModels } from "./contract.ts";
 import { rowOf } from "./own.ts";
 
@@ -13,8 +14,9 @@ export default defineFacet((_host, self) => {
 });
 
 async function load(): Promise<Provider> {
-	const stream: typeof streamAntigravity = (model, context, options) => {
-		return streamAntigravity(model, context, {
+	const provider = createAcpProvider(agyAdapter);
+	const stream: typeof provider.stream = (model, context, options) => {
+		return provider.stream(model, context, {
 			...options,
 			discovered: rowOf(model),
 		});

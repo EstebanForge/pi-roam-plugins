@@ -1,9 +1,9 @@
 import { spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { agySpawnDetached, killAgyTree } from "./agy-spawn.ts";
+import { killProcessTree, spawnDetached } from "@estebanforge/pi-roam-acp-core/process-tree";
+import { redactText } from "@estebanforge/pi-roam-acp-core/redact";
 import { type DiscoveredAgyModel, parseAgyModels } from "./models.ts";
-import { redactText } from "./redact.ts";
 
 const OUTPUT_CAP_BYTES = 1024 * 1024;
 const VERSION_TIMEOUT_MS = 8_000;
@@ -84,7 +84,7 @@ export function captureAgy(
 		const child = spawn(binary, args, {
 			stdio: ["ignore", "pipe", "pipe"],
 			env: agyEnv(opts.env),
-			detached: agySpawnDetached,
+			detached: spawnDetached,
 			windowsHide: true,
 		});
 		let stdout = "";
@@ -94,7 +94,7 @@ export function captureAgy(
 
 		const timer = setTimeout(() => {
 			timedOut = true;
-			killAgyTree(child, "SIGKILL");
+			killProcessTree(child, "SIGKILL");
 		}, timeoutMs);
 
 		const append = (current: string, chunk: Buffer) =>

@@ -2,7 +2,7 @@
 // `effort` selects) and mapped to Pi Roam's model list.
 
 import type { Api, Model, ThinkingLevel } from "@earendil-works/pi-roam/v1";
-import type { AcpConfigOption } from "./client.ts";
+import type { AcpConfigOption } from "@estebanforge/pi-roam-acp-core/client";
 
 export const PROVIDER_ID = "claude";
 export const API_ID = "claude-acp" as Api;

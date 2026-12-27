@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.1.5] - 2026-12-27
+
+### Changed
+
+- the ACP client, loopback MCP bridge, text-only and bridged streams, tool parking and steering, empty-answer continuation, transient retry, usage and session lifecycle now come from the shared `@estebanforge/pi-roam-acp-core` package; this plugin keeps only its provider adapter (binary spawn, model and effort options, permission policy, wording) and its discovery.
+
 ## [0.1.4] - 2026-12-27
 
 ### Fixed

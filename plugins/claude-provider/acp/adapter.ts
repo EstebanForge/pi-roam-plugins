@@ -1,11 +1,13 @@
-// The Claude Code ACP adapter (@agentclientprotocol/claude-agent-acp): how to launch it and how to read its model
-// catalog. It uses the machine's Claude Code login; nothing else is configured.
+// The Claude Code ACP adapter (@agentclientprotocol/claude-agent-acp): how to launch it, the provider adapter over the
+// shared ACP core, and discovery of its model catalog. It uses the machine's Claude Code login; nothing else is
+// configured.
 
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { AcpClient } from "./client.ts";
-import { parseClaudeCatalog, type DiscoveredClaudeModel } from "./models.ts";
+import { type AcpAdapter, type AcpPermissionOutcome, bridgePermissionOutcome } from "@estebanforge/pi-roam-acp-core/adapter";
+import { AcpClient, type AcpConfigOption, parseConfigOptions } from "@estebanforge/pi-roam-acp-core/client";
+import { parseClaudeCatalog, type DiscoveredClaudeModel, toClaudeEffort } from "./models.ts";
 
 export const ADAPTER_PACKAGE = "@agentclientprotocol/claude-agent-acp";
 export const ADAPTER_VERSION = "0.120.1";
@@ -40,6 +42,49 @@ export function resolveAdapter(env: Record<string, string | undefined> = process
 	};
 }
 
+/** Whether a Claude permission request is for the Pi Roam MCP bridge tool (the only tool allowed through). */
+export function isBridgeTool(name: string): boolean {
+	return name === "call_mcp_tool" || name.startsWith("mcp__pi_roam__") || name.endsWith("__call_mcp_tool");
+}
+
+/** Only the MCP bridge tool is allowed; every native tool is refused. */
+export function permissionOutcome(params: unknown): AcpPermissionOutcome {
+	return bridgePermissionOutcome(params, isBridgeTool);
+}
+
+/** Told to the agent when tools are bridged: use the MCP tools, not its native ones. */
+const TOOLS_NOTE =
+	"\n\nTools: use only the MCP tools listed by the pi_roam server (your own native file and shell tools are disabled; calls to them are refused). Call the tools you need, wait for their results, then continue.";
+
+/** The Claude provider's adapter over the shared ACP core. */
+export const claudeAdapter: AcpAdapter<DiscoveredClaudeModel> = {
+	name: "Claude",
+	clientInfo: { name: "estebanforge.claudeprovider", version: "0.1.0" },
+	spawn(env) {
+		const adapter = resolveAdapter(env);
+		return { command: adapter.command, args: adapter.args, env: { ...process.env, ...env } };
+	},
+	// Built-in tools are disabled and user/project/local settings are ignored: only the Pi Roam MCP bridge tools are
+	// offered, so Claude's own file/shell tools cannot bypass Pi Roam's gates.
+	newSessionMeta: () => ({ claudeCode: { options: { tools: [], settingSources: [], permissionMode: "default" } } }),
+	toolsNote: TOOLS_NOTE,
+	isBridgeTool,
+	permissionOutcome,
+	modelOption: (model, options) => ({ id: "model", value: options.discovered?.configValue ?? model.id }),
+	effortOption: (options) => {
+		const effort = toClaudeEffort(options.reasoning, options.discovered?.efforts ?? [], options.discovered?.defaultEffort);
+		return effort === undefined ? undefined : { id: "effort", value: effort };
+	},
+	emptyAnswer: {
+		maxRetries: 2,
+		nudge: (refusedNative) =>
+			refusedNative
+				? "Your previous turn tried to use a native tool, which is disabled in this environment. Do not call native tools: use only the pi_roam MCP tools (call_mcp_tool) for files, shell and other work, then answer the user."
+				: "Your previous turn ended without a reply to the user (only internal reasoning was produced). Reply to the user's last message now; call a pi_roam MCP tool first if you need to act. Do not repeat tool calls that already succeeded.",
+		errorText: "Claude ended the turn without an answer (only reasoning was returned). Retry the message.",
+	},
+};
+
 /** What one check of the adapter found. */
 export interface ClaudeDiscovery {
 	status: { state: "ready" | "missing" | "loggedOut" | "unknown"; detail: string };
@@ -54,14 +99,13 @@ export async function discoverClaude(env: Record<string, string | undefined> = p
 	const command = [adapter.command, ...adapter.args].join(" ");
 	const tempCwd = fs.mkdtempSync(path.join(os.tmpdir(), "claude-acp-"));
 	const client = new AcpClient({
-		binary: adapter.command,
-		args: adapter.args,
+		spawn: { command: adapter.command, args: adapter.args, env: { ...process.env, ...env } },
 		cwd: tempCwd,
-		env: Object.fromEntries(Object.entries(env).filter((entry): entry is [string, string] => typeof entry[1] === "string")),
+		clientInfo: claudeAdapter.clientInfo,
 	});
 	try {
 		await client.initialize();
-		const session = await client.newSession(tempCwd);
+		const session = await client.newSession(tempCwd, claudeAdapter.newSessionMeta?.());
 		const catalog = parseClaudeCatalog(session.configOptions);
 		await client.closeSession(session.sessionId).catch(() => {});
 		if (catalog.models.length === 0) {
@@ -91,3 +135,6 @@ export async function discoverClaude(env: Record<string, string | undefined> = p
 		}
 	}
 }
+
+/** Exports for tests and discovery that read the core's config-option shape. */
+export { type AcpConfigOption, parseConfigOptions };
