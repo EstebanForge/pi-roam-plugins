@@ -5,7 +5,7 @@ Monorepo of Pi Roam plugins. Each folder in `plugins/` is both a standalone npm 
 ## Layout
 
 - `package.json` defines npm workspaces (`plugins/*`) and `"chord": { "plugins": ["plugins/*"] }` so Pi Roam discovers every plugin from the repo root.
-- `packages/acp-core` is the shared ACP core (`@estebanforge/pi-roam-acp-core`), a published npm package that `claude-provider` and `antigravity-provider` depend on. It is not an npm workspace: the plugin build refuses dependencies resolved through a symlink. After editing it, run `npm run sync:acp-core` to build `dist/` and copy the built package into the repo's and each consuming plugin's `node_modules`. Its tests run with `npm run test:acp-core`.
+- `packages/acp-core` (`@estebanforge/pi-roam-acp-core`, used by `claude-provider` and `antigravity-provider`) and `packages/approval-core` (`@estebanforge/pi-roam-approval-core`, used by `git-me`, `asana-me`, `slack-me` and `atlassian-me`) are shared published npm packages. They are not npm workspaces: the plugin build refuses dependencies resolved through a symlink. After editing either, run `npm run sync:packages` to build `dist/` and copy the built package into the repo's and each consuming plugin's `node_modules`. Their tests run with `npm run test:packages`.
 - npm packages use the `@estebanforge/pi-roam-<name>` scope so users can install a single plugin (`pi-roam plugin install npm:@estebanforge/pi-roam-<name>`) without pulling the whole monorepo.
 - `@earendil-works/pi-roam` is always a `peerDependency` and `devDependency`, never a runtime `dependency`.
 - All TypeScript uses `allowImportingTsExtensions`, `verbatimModuleSyntax`, and `erasableSyntaxOnly` (no enums, no parameter properties).

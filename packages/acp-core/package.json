@@ -35,7 +35,14 @@
 		"format": "biome check --write .",
 		"test": "node --disable-warning=ExperimentalWarning --import @earendil-works/pi-roam/v1/testing/register --test --test-timeout=120000 \"test/*.test.ts\"",
 		"check": "node --disable-warning=ExperimentalWarning -e \"import('./index.ts').then((m) => { if (Object.keys(m).length === 0) process.exit(1) })\"",
-		"build": "node ../../scripts/build-acp-core.mjs",
-		"prepack": "node ../../scripts/build-acp-core.mjs"
-	}
+		"build": "node ../../scripts/build-package.mjs",
+		"prepack": "node ../../scripts/build-package.mjs"
+	},
+	"buildEntries": [
+		"index.ts",
+		"client.ts",
+		"adapter.ts",
+		"process-tree.ts",
+		"redact.ts"
+	]
 }

@@ -3,4 +3,4 @@ dist/
 coverage/
 *.log
 .DS_Store
-packages/acp-core/dist/
+packages/*/dist/

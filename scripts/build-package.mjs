@@ -1,0 +1,34 @@
+// Builds a shared package under packages/<name> (TypeScript source) to dist/*.js: one shared ESM bundle graph
+// (splitting on) so the package's entry points share one instance of its modules. The host packages are external:
+// the plugin build answers them. Plugins bundle the built files at plugin build time.
+
+import { readFileSync, rmSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { build } from "esbuild";
+
+const dir = fileURLToPath(new URL(".", `file://${process.cwd()}/`));
+const manifest = JSON.parse(readFileSync(`${dir}package.json`, "utf8"));
+const entries = manifest.buildEntries;
+if (!Array.isArray(entries) || entries.length === 0) throw new Error(`${manifest.name}: package.json buildEntries is empty`);
+rmSync(`${dir}dist`, { recursive: true, force: true });
+await build({
+	absWorkingDir: dir,
+	entryPoints: entries,
+	outdir: "dist",
+	bundle: true,
+	splitting: true,
+	format: "esm",
+	platform: "node",
+	target: "node22",
+	jsx: "automatic",
+	logLevel: "warning",
+	// The host packages are answered by the plugin's runtime (and the plugin build's own rules), never bundled here.
+	external: [
+		"@earendil-works/pi-roam",
+		"@earendil-works/pi-roam/*",
+		"@earendil-works/elanor-react",
+		"@earendil-works/elanor-react/*",
+		"react",
+		"react/jsx-runtime",
+	],
+});

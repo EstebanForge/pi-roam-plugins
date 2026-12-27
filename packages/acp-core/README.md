@@ -27,7 +27,7 @@ The package also exports `AcpClient` and `parseConfigOptions` (for a plugin's di
 
 ## Development
 
-Edit the TypeScript files in `packages/acp-core/`, then run `npm run sync:acp-core` at the repo root to build `dist/` and copy it into the consuming plugins' `node_modules`. Run the core tests with `npm run test:acp-core`.
+Edit the TypeScript files in `packages/acp-core/`, then run `npm run sync:packages` at the repo root to build `dist/` and copy it into the consuming plugins' `node_modules`. Run the core tests with `npm run test:packages`.
 
 ## License
 

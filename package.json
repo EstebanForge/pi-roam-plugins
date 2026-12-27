@@ -17,11 +17,13 @@
 		"node": ">=26.15.1"
 	},
 	"scripts": {
-		"check": "npm run check --workspaces && npm run check:acp-core",
-		"check:acp-core": "npm --prefix packages/acp-core run check",
-		"test": "npm run test --workspaces && npm run test:acp-core",
+		"check": "npm run check --workspaces && npm run check:packages",
+		"check:packages": "npm --prefix packages/acp-core run check && npm --prefix packages/approval-core run check",
+		"test": "npm run test --workspaces && npm run test:packages",
+		"test:packages": "npm --prefix packages/acp-core test && npm --prefix packages/approval-core test",
 		"test:acp-core": "npm --prefix packages/acp-core test",
+		"test:approval-core": "npm --prefix packages/approval-core test",
 		"verify": "npm run check && npm test",
-		"sync:acp-core": "node scripts/build-acp-core.mjs && node scripts/sync-acp-core.mjs"
+		"sync:packages": "node scripts/sync-packages.mjs"
 	}
 }
