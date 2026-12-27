@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -271,6 +273,19 @@ describe("lastUserText", () => {
 	});
 });
 
+describe("empty answer continuation", () => {
+	it("nudges with the native-tool correction only after a refused native tool", async () => {
+		const { emptyAnswerNudge, isBridgePermission } = await import("../acp/bridged-stream.ts");
+		assert.match(emptyAnswerNudge(true), /native tool/);
+		assert.match(emptyAnswerNudge(false), /without a reply/);
+		assert.notEqual(emptyAnswerNudge(true), emptyAnswerNudge(false));
+		assert.equal(isBridgePermission({ toolCall: { name: "call_mcp_tool" } }), true);
+		assert.equal(isBridgePermission({ toolCall: { name: "mcp__pi_roam__read" } }), true);
+		assert.equal(isBridgePermission({ toolCall: { name: "read_file" } }), false);
+		assert.equal(isBridgePermission(null), false);
+	});
+});
+
 describe("permissionOutcome", () => {
 	const options = [
 		{ optionId: "allow-once", kind: "allow_once" },
@@ -282,5 +297,84 @@ describe("permissionOutcome", () => {
 		assert.deepEqual(permissionOutcome({ toolCall: { name: "call_mcp_tool" }, options }), { outcome: { outcome: "selected", optionId: "allow-once" } });
 		assert.deepEqual(permissionOutcome({ toolCall: { name: "read_file" }, options }), { outcome: { outcome: "selected", optionId: "reject-once" } });
 		assert.deepEqual(permissionOutcome({ toolCall: { name: "run_command" }, options: [{ optionId: "x", kind: "allow_once" }] }), { outcome: { outcome: "cancelled" } });
+	});
+});
+
+describe("bridged stream continuation", () => {
+	const model = {
+		id: "gemini-helium",
+		name: "Gemini Helium",
+		api: "antigravity",
+		provider: "antigravity",
+		baseUrl: "",
+		reasoning: true,
+		input: ["text"],
+		cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+		contextWindow: 100_000,
+		maxTokens: 1_000,
+	} as never;
+
+	async function runStream(env: Record<string, string>, sessionId: string) {
+		const { streamAntigravityBridged } = await import("../acp/bridged-stream.ts");
+		const context = { messages: [{ role: "user", content: "hello" }] } as never;
+		const stream = streamAntigravityBridged(model, context, {
+			sessionId,
+			env: { AGY_BIN: FAKE_AGY, PATH: process.env.PATH ?? "", ...env },
+			cwd: os.tmpdir(),
+		} as never);
+		const events: unknown[] = [];
+		for await (const event of stream) events.push(event);
+		const { dropAllSessions } = await import("../acp/bridge.ts");
+		dropAllSessions();
+		return events as Array<{ type: string; message?: { content: Array<{ type: string; text?: string }>; usage: { input: number; output: number; totalTokens: number } }; error?: { errorMessage?: string; usage: { input: number; output: number; totalTokens: number } } }>;
+	}
+
+	function promptLog(): { path: string; read: () => string[] } {
+		const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "fake-agy-log-")), "prompts.log");
+		return { path: file, read: () => (fs.existsSync(file) ? fs.readFileSync(file, "utf8").trim().split("\n").map((line) => JSON.parse(line) as string) : []) };
+	}
+
+	it("continues a turn that ended with only thoughts and sums usage", async () => {
+		const log = promptLog();
+		const events = await runStream({ FAKE_AGY_EMPTY_FIRST: "1", FAKE_AGY_PROMPT_LOG: log.path }, "cont-1");
+		const done = events.find((event) => event.type === "done");
+		assert.ok(done?.message, "expected a done event");
+		assert.match(done.message.content.map((block) => block.text ?? "").join(""), /answer after nudge/);
+		assert.equal(done.message.usage.input, 20);
+		assert.equal(done.message.usage.output, 10);
+		assert.equal(done.message.usage.totalTokens, 30);
+		const prompts = log.read();
+		assert.equal(prompts.length, 2);
+		assert.match(prompts[1]!, /without a reply/);
+		assert.doesNotMatch(prompts[1]!, /native tool/);
+	});
+
+	it("fails after two nudges when every turn ends with only thoughts", async () => {
+		const log = promptLog();
+		const events = await runStream({ FAKE_AGY_EMPTY_ALWAYS: "1", FAKE_AGY_PROMPT_LOG: log.path }, "cont-2");
+		const error = events.find((event) => event.type === "error");
+		assert.match(error?.error?.errorMessage ?? "", /without an answer/);
+		assert.equal(log.read().length, 3);
+	});
+
+	it("nudges with the native-tool correction after a refused native tool", async () => {
+		const log = promptLog();
+		const events = await runStream({ FAKE_AGY_EMPTY_AFTER_REFUSAL: "1", FAKE_AGY_PROMPT_LOG: log.path }, "cont-3");
+		const done = events.find((event) => event.type === "done");
+		assert.match(done?.message?.content.map((block) => block.text ?? "").join("") ?? "", /continued with mcp/);
+		const prompts = log.read();
+		assert.equal(prompts.length, 2);
+		assert.match(prompts[1]!, /native tool/);
+		assert.match(prompts[1]!, /Do not call native tools/);
+	});
+
+	it("reports the model catalog error instead of nudging when it persists", async () => {
+		const log = promptLog();
+		const events = await runStream({ FAKE_AGY_CATALOG_ALWAYS: "1", FAKE_AGY_PROMPT_LOG: log.path }, "cont-4");
+		const error = events.find((event) => event.type === "error");
+		assert.match(error?.error?.errorMessage ?? "", /plan model not specified/);
+		const prompts = log.read();
+		assert.equal(prompts.length, 3);
+		for (const prompt of prompts) assert.doesNotMatch(prompt, /without a reply|native tool/);
 	});
 });

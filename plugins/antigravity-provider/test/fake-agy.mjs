@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import fs from "node:fs";
 import readline from "node:readline";
 
 const args = process.argv.slice(2);
@@ -36,6 +37,16 @@ if (args[0] === "acp") {
 	let seenMcpServers = [];
 	let seenCaps = null;
 	let pendingPermResolve = null;
+	let promptCount = 0;
+	const logPrompt = (text) => {
+		const log = process.env.FAKE_AGY_PROMPT_LOG;
+		if (log) fs.appendFileSync(log, `${JSON.stringify(text)}\n`);
+	};
+	const sendUpdate = (sid, update) => send({ jsonrpc: "2.0", method: "session/update", params: { sessionId: sid, update } });
+	const thought = (sid, text) => sendUpdate(sid, { sessionUpdate: "agent_thought_chunk", content: { type: "text", text } });
+	const message = (sid, text) => sendUpdate(sid, { sessionUpdate: "agent_message_chunk", content: { type: "text", text } });
+	const finish = (id, stopReason, usage) =>
+		send({ jsonrpc: "2.0", id, result: usage === undefined ? { stopReason } : { stopReason, usage } });
 
 	rl.on("line", (line) => {
 		const trimmed = line.trim();
@@ -72,6 +83,53 @@ if (args[0] === "acp") {
 				process.exit(2);
 			}
 			const sid = msg.params.sessionId;
+			const promptText = msg.params?.prompt?.[0]?.text ?? "";
+			promptCount++;
+			logPrompt(promptText);
+			if (process.env.FAKE_AGY_CATALOG_ALWAYS === "1") {
+				message(sid, "plan model not specified: failed to construct executor");
+				finish(msg.id, "end_turn");
+				return;
+			}
+			if (process.env.FAKE_AGY_EMPTY_ALWAYS === "1") {
+				thought(sid, "Thinking...");
+				finish(msg.id, "end_turn", { inputTokens: 10, outputTokens: 5, totalTokens: 15 });
+				return;
+			}
+			if (process.env.FAKE_AGY_EMPTY_FIRST === "1") {
+				thought(sid, "Thinking...");
+				if (promptCount === 1) {
+					finish(msg.id, "end_turn", { inputTokens: 10, outputTokens: 5, totalTokens: 15 });
+					return;
+				}
+				message(sid, "answer after nudge");
+				finish(msg.id, "end_turn", { inputTokens: 10, outputTokens: 5, totalTokens: 15 });
+				return;
+			}
+			if (process.env.FAKE_AGY_EMPTY_AFTER_REFUSAL === "1") {
+				if (promptCount === 1) {
+					thought(sid, "Thinking...");
+					const options = [
+						{ optionId: "allow-once", kind: "allow_once", name: "Allow" },
+						{ optionId: "reject-once", kind: "reject_once", name: "Reject" },
+					];
+					send({
+						jsonrpc: "2.0",
+						id: 99,
+						method: "session/request_permission",
+						params: { toolCall: { name: "read_file" }, options },
+					});
+					pendingPermResolve = (permResult) => {
+						thought(sid, `permission=${permResult?.outcome?.optionId ?? "none"}`);
+						finish(msg.id, "end_turn", { inputTokens: 10, outputTokens: 5, totalTokens: 15 });
+					};
+					return;
+				}
+				thought(sid, "Thinking...");
+				message(sid, "continued with mcp");
+				finish(msg.id, "end_turn", { inputTokens: 10, outputTokens: 5, totalTokens: 15 });
+				return;
+			}
 			if (process.env.FAKE_AGY_NOISE === "1") {
 				process.stdout.write("Opening in existing browser session.\n");
 			}

@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.1.3] - 2026-12-26
+
+### Fixed
+
+- a turn that ends with only thoughts and no answer (for example after agy refuses a native tool and cancels its cascade) is now continued in the same session with a corrective prompt (up to twice) instead of failing the run with "Antigravity ended the turn without an answer". Usage sums across the prompts of one stream call, the native-tool refusal record is per prompt, and the transient model-catalog error keeps its own retry budget and is reported (not nudged) when it persists.
+
 ## [0.1.2] - 2026-12-25
 
 ### Fixed

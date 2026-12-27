@@ -41,6 +41,8 @@ export type AgySession = {
 	ttl?: NodeJS.Timeout;
 	/** The in-flight agy prompt, kept across parked stream calls. */
 	turn?: { promise: Promise<AcpPromptResult>; done: boolean };
+	/** Whether a native tool was refused in the turn under way (the model needs telling to use the MCP tools). */
+	refusedNative?: boolean;
 	/** The active stream call's listeners. */
 	onUpdate?: (update: MappedUpdate) => void;
 	onToolCall?: () => void;

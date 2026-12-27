@@ -53,6 +53,19 @@ const PARK_TTL_MS = 10 * 60 * 1000;
 /** How long parallel MCP tools/call requests are collected into one toolUse turn. */
 const PARALLEL_WINDOW_MS = 50;
 
+/** How many times a turn that ended with only thoughts is continued before it is reported as failed. */
+const MAX_EMPTY_RETRIES = 2;
+
+/** How many fresh-session retries the transient agy model-catalog error gets before it is reported. */
+const MAX_TRANSIENT_RETRIES = 2;
+
+/** What agy is sent when a turn ended without a reply: `refusedNative` when the turn tried a disabled native tool. */
+export function emptyAnswerNudge(refusedNative: boolean): string {
+	return refusedNative
+		? "Your previous turn tried to use a native tool, which is disabled in this environment. Do not call native tools: use only the pi_roam MCP tools (call_mcp_tool) for files, shell and other work, then answer the user."
+		: "Your previous turn ended without a reply to the user (only internal reasoning was produced). Reply to the user's last message now; call a pi_roam MCP tool first if you need to act. Do not repeat tool calls that already succeeded.";
+}
+
 /** Told to agy when tools are bridged: use the MCP tools, not its native ones. */
 const TOOLS_NOTE =
 	"\n\nTools: use only the MCP tools listed by the pi_roam server (your native file and shell tools are disabled; calls to them are refused). Call the tools you need, wait for their results, then continue.";
@@ -85,6 +98,13 @@ async function closeSession(sessionId: string): Promise<void> {
 	}
 }
 
+/** Whether `params` asks permission for agy's MCP bridge tool (the only tool allowed through). */
+export function isBridgePermission(params: unknown): boolean {
+	const p = params as { toolCall?: { name?: unknown } } | null;
+	const name = typeof p?.toolCall?.name === "string" ? p.toolCall.name : "";
+	return name === "call_mcp_tool" || name.startsWith("mcp__pi_roam__") || name.endsWith("__call_mcp_tool");
+}
+
 /**
  * Only agy's MCP bridge tool (`call_mcp_tool`) is allowed; every native tool is refused. A refused native call picks
  * the reject option when agy offers one: ACP "cancelled" cancels agy's whole cascade and ends the turn with only the
@@ -92,13 +112,11 @@ async function closeSession(sessionId: string): Promise<void> {
  */
 export function permissionOutcome(params: unknown): { outcome: { outcome: "selected"; optionId: string } | { outcome: "cancelled" } } {
 	const p = params as { toolCall?: { name?: unknown }; options?: Array<{ optionId?: unknown; kind?: unknown }> } | null;
-	const name = typeof p?.toolCall?.name === "string" ? p.toolCall.name : "";
 	const options = Array.isArray(p?.options) ? p.options : [];
 	const pick = (test: (kind: string) => boolean) =>
 		options.find((option) => typeof option?.kind === "string" && test(option.kind) && typeof option.optionId === "string");
 	const allow = pick((kind) => kind.startsWith("allow"));
-	const isBridge = name === "call_mcp_tool" || name.startsWith("mcp__pi_roam__") || name.endsWith("__call_mcp_tool");
-	if (isBridge && allow !== undefined) {
+	if (isBridgePermission(params) && allow !== undefined) {
 		return { outcome: { outcome: "selected", optionId: allow.optionId as string } };
 	}
 	const reject = pick((kind) => kind === "reject_once") ?? pick((kind) => kind.startsWith("reject")) ?? pick((kind) => kind.startsWith("deny"));
@@ -127,7 +145,10 @@ async function openSession(
 		env,
 		mcpServers: () => (created === undefined ? [] : [mcpServerEntry(created, port)]),
 		onUpdate: (_sid, update) => created?.onUpdate?.(update),
-		onPermission: async (params) => permissionOutcome(params),
+		onPermission: async (params) => {
+			if (created !== undefined && !isBridgePermission(params)) created.refusedNative = true;
+			return permissionOutcome(params);
+		},
 	});
 	await client.initialize();
 	// Registered before session/new: agy may list the tools as soon as the session opens.
@@ -204,6 +225,10 @@ export function streamAntigravityBridged(
 		let activeIndex: number | undefined;
 		let textBuf = "";
 		let thoughtBuf = "";
+		/** A corrective prompt for the next turn (a continuation after a turn that ended with only thoughts). */
+		let pendingPrompt: string | undefined;
+		let emptyRetries = 0;
+		let transientRetries = 0;
 
 		const ensureStart = () => {
 			if (started) return;
@@ -270,8 +295,11 @@ export function streamAntigravityBridged(
 		// failure) can be detected, dropped, and retried on a fresh session instead of reaching Pi Roam as an answer.
 		let pendingText = "";
 		let transient = false;
+		let transientText = "";
 		const noteTransient = (text: string) => {
-			if (text.includes("plan model not specified") || text.includes("failed to construct executor")) transient = true;
+			if (!text.includes("plan model not specified") && !text.includes("failed to construct executor")) return;
+			transient = true;
+			transientText = text;
 		};
 		const flushText = () => {
 			if (pendingText === "") return;
@@ -289,7 +317,7 @@ export function streamAntigravityBridged(
 			const tools = getCurrentTools(context.messages);
 			const toolResults = context.messages.filter((msg): msg is ToolResultMessage => msg.role === "toolResult");
 
-			for (let attempt = 1; ; attempt++) {
+			for (;;) {
 				let session = getSession(sessionId);
 				if (session?.ttl !== undefined) {
 					clearTimeout(session.ttl);
@@ -325,8 +353,13 @@ export function streamAntigravityBridged(
 				if (session.turn !== undefined && session.turn.done) session.turn = undefined;
 				if (session.turn === undefined) {
 					const fresh = !session.started;
-					const base = fresh ? buildPromptText(context) : (lastUserText(context) ?? buildPromptText(context));
-					const text = tools.length > 0 ? `${base}${TOOLS_NOTE}` : base;
+					const base = pendingPrompt ?? (fresh ? buildPromptText(context) : (lastUserText(context) ?? buildPromptText(context)));
+					const text = pendingPrompt === undefined && tools.length > 0 ? `${base}${TOOLS_NOTE}` : base;
+					pendingPrompt = undefined;
+					// A new prompt: its own usage estimate and its own native-tool refusal record (a parked turn keeps both).
+					textBuf = "";
+					thoughtBuf = "";
+					session.refusedNative = false;
 					session.started = true;
 					const turn: { promise: Promise<AcpPromptResult>; done: boolean } = {
 						promise: session.client.prompt(session.acpSessionId, [{ type: "text", text }]),
@@ -401,9 +434,9 @@ export function streamAntigravityBridged(
 						stream.push({ type: "toolcall_end", contentIndex: index, toolCall, partial: output });
 					}
 					const est = synthesizeUsage("", textBuf, thoughtBuf);
-					output.usage.output = est.outputTokens;
-					output.usage.reasoning = est.reasoningTokens;
-					output.usage.totalTokens = est.totalTokens;
+					output.usage.output += est.outputTokens;
+					output.usage.reasoning = (output.usage.reasoning ?? 0) + est.reasoningTokens;
+					output.usage.totalTokens += est.totalTokens;
 					calculateCost(model, output.usage);
 					output.stopReason = "toolUse";
 					stream.push({ type: "done", reason: "toolUse", message: output });
@@ -420,8 +453,14 @@ export function streamAntigravityBridged(
 					finishError(redactText(message));
 					return;
 				}
-				if (transient && attempt < 3) {
+				if (transient) {
+					if (transientRetries >= MAX_TRANSIENT_RETRIES) {
+						// agy could not load its model catalog on every attempt: report that, never nudge it.
+						finishError(redactText(transientText.trim() || "Antigravity could not load its model catalog."));
+						return;
+					}
 					// agy could not load its model catalog (network hiccup): retry on a fresh session after a pause.
+					transientRetries++;
 					session.turn = undefined;
 					await closeSession(sessionId);
 					await new Promise((resolve) => setTimeout(resolve, 2000));
@@ -431,32 +470,44 @@ export function streamAntigravityBridged(
 					thoughtBuf = "";
 					pendingText = "";
 					transient = false;
+					transientText = "";
 					continue;
 				}
 				session.turn = undefined;
 				ensureStart();
 				closeActiveBlock();
+				// Usage adds up across the prompts of this stream call (a continued turn runs several).
 				if (result.usage) {
-					output.usage.input = result.usage.inputTokens ?? 0;
-					output.usage.output = result.usage.outputTokens ?? 0;
-					output.usage.cacheRead = result.usage.cacheReadTokens ?? 0;
-					output.usage.cacheWrite = result.usage.cacheWriteTokens ?? 0;
-					if (result.usage.reasoningTokens !== undefined) output.usage.reasoning = result.usage.reasoningTokens;
-					output.usage.totalTokens =
-						result.usage.totalTokens ??
-						output.usage.input + output.usage.output + output.usage.cacheRead + output.usage.cacheWrite;
+					const input = result.usage.inputTokens ?? 0;
+					const outputTokens = result.usage.outputTokens ?? 0;
+					const cacheRead = result.usage.cacheReadTokens ?? 0;
+					const cacheWrite = result.usage.cacheWriteTokens ?? 0;
+					output.usage.input += input;
+					output.usage.output += outputTokens;
+					output.usage.cacheRead += cacheRead;
+					output.usage.cacheWrite += cacheWrite;
+					if (result.usage.reasoningTokens !== undefined) {
+						output.usage.reasoning = (output.usage.reasoning ?? 0) + result.usage.reasoningTokens;
+					}
+					output.usage.totalTokens += result.usage.totalTokens ?? input + outputTokens + cacheRead + cacheWrite;
 				} else {
 					const est = synthesizeUsage("", textBuf, thoughtBuf);
-					output.usage.output = est.outputTokens;
-					output.usage.reasoning = est.reasoningTokens;
-					output.usage.totalTokens = est.totalTokens;
+					output.usage.output += est.outputTokens;
+					output.usage.reasoning = (output.usage.reasoning ?? 0) + est.reasoningTokens;
+					output.usage.totalTokens += est.totalTokens;
 				}
 				calculateCost(model, output.usage);
 				const mapped = mapStopReason(result.stopReason);
 				const answered = output.content.some((block) => (block.type === "text" && block.text.trim() !== "") || block.type === "toolCall");
 				if (mapped.stopReason === "stop" && !answered) {
-					// agy ended the turn with only thoughts (for example after it cancelled its cascade on a refused native
-					// tool): report it as a failure instead of a silent empty answer.
+					// agy ended the turn with only thoughts (for example after a refused native tool cancelled its cascade):
+					// continue the same session with a corrective prompt before reporting a failure.
+					if (emptyRetries < MAX_EMPTY_RETRIES) {
+						emptyRetries++;
+						pendingPrompt = emptyAnswerNudge(session.refusedNative === true);
+						session.refusedNative = false;
+						continue;
+					}
 					finishError("Antigravity ended the turn without an answer (only reasoning was returned). Retry the message.");
 					return;
 				}
