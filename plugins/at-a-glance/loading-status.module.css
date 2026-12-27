@@ -1,0 +1,17 @@
+/* Adapted from rcarmo/pi-roam-plugins shared/loading-status (MIT, Copyright (c) 2026 Rui Carmo). */
+
+.output:empty {
+	position: absolute;
+	inline-size: 1px;
+	block-size: 1px;
+	clip-path: inset(50%);
+	overflow: hidden;
+}
+
+.label {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-x-small, 6px);
+	color: var(--semantic-color-text-secondary, CanvasText);
+	font: var(--semantic-typography-ui-secondary);
+}

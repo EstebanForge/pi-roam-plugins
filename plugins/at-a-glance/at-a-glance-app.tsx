@@ -5,14 +5,13 @@ import {
 	type AppProps,
 	ChevronRightIcon,
 	CloseIcon,
-	CloseSmallIcon,
 	DockToRightIcon,
 	ErrorLine,
 	InboxIcon,
 	MenuIcon,
 	navigate,
 	NotAvailable,
-	SearchIcon,
+	SearchField,
 	TaskAltIcon,
 	useAction,
 	useComponent,
@@ -29,6 +28,7 @@ import { StartComposer, useDrawerSwipe } from "@earendil-works/pi-roam/v1/web/co
 import { markOf, reasonOf, SessionMark, TimeAgo } from "@earendil-works/pi-roam/v1/web/sessions";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import styles from "./at-a-glance.module.css";
+import { LoadingStatus } from "./loading-status.tsx";
 import { CodingRailDrawer } from "./coding-rail-drawer.tsx";
 import { ActiveSessions, RecentSessions, UnreadSessions } from "./contract.ts";
 import { type InboxState, useAtAGlanceInbox } from "./inbox-state.ts";
@@ -174,29 +174,14 @@ function AtAGlanceContent({ pi }: { readonly pi: WorkspaceId }) {
 						)}
 					</div>
 
-					<div className={styles.searchWrap}>
-						<span aria-hidden="true" className={styles.searchIcon}>
-							<SearchIcon />
-						</span>
-						<input
-							aria-label={t("searchPlaceholder")}
-							className={styles.searchInput}
-							data-at-a-glance-search=""
-							onChange={(event) => setQuery(event.currentTarget.value)}
+					<div className={styles.searchWrap} data-at-a-glance-search="">
+						<SearchField
+							autoFocus={false}
+							clearLabel={t("clearSearch")}
+							onChange={setQuery}
 							placeholder={t("searchPlaceholder")}
-							type="search"
 							value={query}
 						/>
-						{hasQuery && (
-							<button
-								aria-label={t("clearSearch")}
-								className={styles.searchClear}
-								onClick={() => setQuery("")}
-								type="button"
-							>
-								<CloseSmallIcon />
-							</button>
-						)}
 					</div>
 
 					{!hasQuery && (
@@ -500,7 +485,9 @@ function SessionSection({
 
 			{holdKind === "loading" && (
 				<div className={styles.card}>
-					<Text className={styles.emptyLine}>{t("loading")}</Text>
+					<div className={styles.emptyLine}>
+						<LoadingStatus label={t("loading")} />
+					</div>
 				</div>
 			)}
 			{holdKind === "failed" && (

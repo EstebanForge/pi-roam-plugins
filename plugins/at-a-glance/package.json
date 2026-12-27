@@ -1,6 +1,6 @@
 {
 	"name": "@estebanforge/pi-roam-at-a-glance",
-	"version": "0.1.1",
+	"version": "0.1.2",
 	"description": "At a glance app for Pi Roam: pending Inbox requests, active, unread, and recent sessions, plus the quick-chat composer.",
 	"license": "MIT",
 	"repository": {

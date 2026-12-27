@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.1.2] - 2026-12-26
+
+### Changed
+
+- The session search uses Pi Roam's `SearchField` instead of a hand-rolled input, and loading sections show the labelled WorkingMark comet instead of plain text.
+
 ## [0.1.1] - 2026-12-26
 
 ### Changed
