@@ -39,7 +39,8 @@ describe("the settings thing", () => {
 	it("is seeded in Pi with the defaults in effect", async () => {
 		await k.host.root(async (ctx) => {
 			await seeded(ctx);
-			assert.deepEqual(await settingsAt(k.pi, ctx), DEFAULTS);
+			const { settings } = await settingsAt(k.pi, ctx);
+			assert.deepEqual(settings, DEFAULTS);
 		}, context);
 	});
 
@@ -47,17 +48,19 @@ describe("the settings thing", () => {
 		const ann = await k.person("Ann");
 		const thing = await k.host.root((ctx) => seeded(ctx), context);
 		await k.holding(ann, k.pi, thing, async (ref, ctx) => {
-			await ref.set!({ sidecar: "", polish: true, polishModel: "gemini-test", keyEnv: "OTHER_KEY" }, ctx);
-			await until(ref.polish!, (on) => on === true, within("the polish switch", ctx));
-			assert.equal(withTicks(ref, "read")?.sidecar.value, "");
+			await ref.set!(
+				{ sidecar: "127.0.0.1:9999", own: false, polishModel: "gemini-test", keyEnv: "OTHER_KEY" },
+				ctx,
+			);
+			await until(ref.sidecar!, (value) => value === "127.0.0.1:9999", within("the sidecar address", ctx));
+			assert.equal(withTicks(ref, "read")?.own.value, false);
 		});
 		await k.host.root(async (ctx) => {
-			const settings = await settingsAt(k.pi, ctx);
-			assert.equal(settings.sidecar, "");
-			assert.equal(settings.polish, true);
+			const { settings } = await settingsAt(k.pi, ctx);
+			assert.equal(settings.sidecar, "127.0.0.1:9999");
+			assert.equal(settings.own, false);
 			assert.equal(settings.polishModel, "gemini-test");
 			assert.equal(settings.keyEnv, "OTHER_KEY");
-			// A partial change keeps the rest.
 			assert.equal(settings.prompt, DEFAULTS.prompt);
 		}, context);
 	});
@@ -76,15 +79,14 @@ describe("the settings thing", () => {
 		const place = await k.workspace(ids.session("s1"));
 		await k.host.root(async (ctx) => {
 			await seeded(ctx);
-			assert.deepEqual(await settingsAt(place, ctx), DEFAULTS);
+			assert.deepEqual((await settingsAt(place, ctx)).settings, DEFAULTS);
 		}, context);
-		await k.thingIn(place, "Voice input", { polish: true, sidecar: "127.0.0.1:9999" });
+		await k.thingIn(place, "Voice input", { own: false, sidecar: "127.0.0.1:9999" });
 		await k.host.root(async (ctx) => {
-			const nearer = await settingsAt(place, ctx);
-			assert.equal(nearer.polish, true);
+			const nearer = (await settingsAt(place, ctx)).settings;
+			assert.equal(nearer.own, false);
 			assert.equal(nearer.sidecar, "127.0.0.1:9999");
-			// Pi's own is unchanged.
-			assert.equal((await settingsAt(k.pi, ctx)).polish, false);
+			assert.equal((await settingsAt(k.pi, ctx)).settings.own, DEFAULTS.own);
 		}, context);
 	});
 });

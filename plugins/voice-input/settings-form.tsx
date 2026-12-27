@@ -1,8 +1,9 @@
 // The Voice input settings thing's page parts: its make form and its Settings part, both driven by one descriptor table
-// over the settings' field names (contract.ts SETTINGS_KEYS): a new setting is one schema field and one entry here.
-// Switches save at once; the text fields are typed in place and saved on Enter (the prompt on blur, as a text area).
+// over the settings' field names (contract.ts): a new setting is one schema field and one entry here. Switches save at
+// once; the text fields are typed in place and saved on Enter (the prompt on blur). The Gemini key is not a setting:
+// it is written to Pi's Secrets through the kind's `setKey` method and never shown again.
 
-import { Field, Stack, TextArea } from "@earendil-works/elanor-react";
+import { Button, Field, Stack, TextArea } from "@earendil-works/elanor-react";
 import type { Context } from "@earendil-works/pi-roam/v1";
 import {
 	CheckRow,
@@ -19,13 +20,12 @@ import {
 } from "@earendil-works/pi-roam/v1/web";
 import { useState } from "react";
 import { DEFAULTS, type VoiceInputSettings } from "./config.ts";
-import { SETTINGS_KEYS, type SomeSettings, type VoiceInputSettingsKind } from "./contract.ts";
+import { SETTINGS_READ, type SomeSettings, type VoiceInputSettingsKind } from "./contract.ts";
 
-/** What the Settings part reads: every setting. */
-export const SETTINGS_READ = SETTINGS_KEYS;
+export { SETTINGS_READ };
 
 const NOTE =
-	"The mic button beside Send records a clip and transcribes it through the local Parakeet sidecar. Empty sidecar address uses the browser's own speech recognizer instead. Polish sends the transcript text (never the audio) to the model named here; its API key is read from the environment variable named, never stored.";
+	"Voice mode keeps the microphone open while you speak: a pause ends an utterance, which is transcribed and inserted at the caret. By default the plugin runs the dictate sidecar itself (Parakeet v3 on this machine); set an address instead to use one already running, or leave the address empty to use the browser's own speech recognizer. Polish sends the transcript text (never the audio) to the model named here; the API key is kept in Pi's Secrets, with the environment variable named here as fallback.";
 
 type SettingField =
 	| {
@@ -47,27 +47,40 @@ type SettingField =
 			readonly description: string;
 	  };
 
-/** Every setting's row: label, description and control. */
 const FIELDS: readonly SettingField[] = [
+	{
+		key: "own",
+		kind: "switch",
+		label: "Run the speech server here",
+		description: "The plugin starts the dictate sidecar itself, on a free loopback port.",
+	},
+	{
+		key: "binary",
+		kind: "text",
+		label: "Sidecar binary",
+		description:
+			"Path to the dictate-sidecar executable (empty: found on PATH, else ~/Apps/sherpa-onnx/dictate-sidecar/).",
+	},
+	{
+		key: "modelDir",
+		kind: "text",
+		label: "Model folder",
+		description:
+			"The Parakeet model folder (empty: ~/.local/share/sherpa-onnx/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8).",
+	},
 	{
 		key: "sidecar",
 		kind: "text",
 		label: "Sidecar address",
 		description:
-			"The Parakeet sidecar's host:port (e.g. 127.0.0.1:8100). Empty uses the browser's speech recognizer.",
-	},
-	{
-		key: "polish",
-		kind: "switch",
-		label: "Polish transcripts",
-		description: "Clean up the transcript with a model after the sidecar transcribes it.",
+			"When not running it here: the speech server's host:port. Empty uses the browser's speech recognizer.",
 	},
 	{ key: "polishModel", kind: "text", label: "Polish model", description: "The Gemini model name." },
 	{
 		key: "keyEnv",
 		kind: "text",
 		label: "API key environment variable",
-		description: "Name of the environment variable holding the model's API key (default GEMINI_API_KEY).",
+		description: "Read when no key is saved in Pi's Secrets (default GEMINI_API_KEY).",
 	},
 	{
 		key: "prompt",
@@ -129,7 +142,7 @@ export function SettingsMake(props: MakeProps<SomeSettings>) {
 	);
 }
 
-/** The Settings part: every setting saved on its own. */
+/** The Settings part: every setting saved on its own, and the Gemini key in Pi's Secrets. */
 export function SettingsSettings({
 	held,
 	readOnly,
@@ -183,7 +196,69 @@ export function SettingsSettings({
 					}
 				})}
 			</RowList>
+			<KeyRow held={held} keySet={data.keySet} readOnly={readOnly} />
 		</Stack>
+	);
+}
+
+/** The Gemini key: typed in to save into Pi's Secrets (never shown again), removable. */
+function KeyRow({
+	held,
+	keySet,
+	readOnly,
+}: {
+	readonly held: Owned;
+	readonly keySet: boolean;
+	readonly readOnly: boolean;
+}) {
+	const action = useAction(held);
+	const [text, setText] = useState("");
+	const edit = readOnly ? undefined : held.can.edit;
+	const submit =
+		edit?.setKey === undefined
+			? undefined
+			: () => {
+					const key = text.trim();
+					if (key === "") return;
+					void action
+						.run((ctx) => edit.setKey({ key }, ctx))
+						.then((result) => {
+							if (result.kind === "done") setText("");
+						});
+				};
+	return (
+		<>
+			<InputRow
+				label="Gemini API key"
+				description={
+					keySet
+						? "A key is saved in Pi's Secrets. Type a new one to replace it."
+						: "Saved in Pi's Secrets (never shown again). When none is saved, the environment variable above is read."
+				}
+				value={text}
+				onChange={setText}
+				onSubmit={submit}
+			/>
+			{keySet && edit?.clearKey !== undefined ? (
+				<li>
+					<Button
+						hierarchy="tertiary"
+						density="compact"
+						pending={action.pending}
+						onClick={() => {
+							void action.run((ctx) => edit.clearKey({}, ctx));
+						}}
+					>
+						Remove saved key
+					</Button>
+				</li>
+			) : null}
+			{action.error === undefined ? null : (
+				<li>
+					<ErrorLine text={action.error} />
+				</li>
+			)}
+		</>
 	);
 }
 

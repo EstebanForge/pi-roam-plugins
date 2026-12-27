@@ -1,37 +1,81 @@
-// The voice input plugin on the server: the settings thing (values per thing, seeded in Pi and overridable) and the
-// sidecar relay (probe, transcribe) plus the polish pass. The browser never talks to the sidecar: it is loopback-only
-// on the Pi's machine, and a phone reaches it through these routes. Every route is for a signed-in person (Chord
-// refuses anonymous requests already; a bearer or a worker is refused here) and names the workspace whose settings
-// apply (`?workspace=`).
+// The voice input plugin on the server: the settings thing (values per thing, seeded in Pi and overridable), the
+// speech server as the plugin's own process (or an address), the Gemini key in Pi's Secrets with the environment as its
+// fallback, and the routes: probe, transcribe, polish and the page's log. The browser never talks to the speech server
+// directly: it is loopback-only on the Pi's machine, and a phone reaches it through these routes. Every route is for a
+// signed-in person (Chord refuses anonymous requests already; a bearer or a worker is refused here) and names the
+// workspace whose settings apply (`?workspace=`).
 
 import {
 	type Ctx,
 	checkValue,
 	contribute,
 	defineFacet,
+	type FacetHost,
 	idOf,
 	isChordError,
+	map,
+	method,
+	obj,
 	type PiRoamPrincipal,
 	type Reference,
+	str,
+	ThingId,
 	ThingsList,
 	WorkspaceId,
 	withTicks,
 } from "@earendil-works/pi-roam/v1";
 import { Http, type HttpRequest, type HttpResponse, thingServer } from "@earendil-works/pi-roam/v1/server";
-import { apiKeyFor, DEFAULTS, polishAvailable } from "./config.ts";
-import { SETTINGS_KEYS, VoiceInputSettings, VoiceInputSettingsKind } from "./contract.ts";
+import { Secrets, withSecret } from "@earendil-works/pi-roam/v1/server/secrets";
+import { DEFAULTS, envKeyFor, polishAvailable } from "./config.ts";
+import { SETTINGS_KEYS, SomeSettings, VoiceInputSettings, VoiceInputSettingsKind } from "./contract.ts";
 import { concatBytes } from "./lib/audio.ts";
+import { OwnSpeech, ownBinary, ownModelDir } from "./lib/own.ts";
 import { polishText } from "./lib/polish.ts";
 import { MAX_CLIP_BYTES, sidecarHealthy, transcribeAt } from "./lib/sidecar.ts";
-import { POLISH_PATH, PROBE_PATH, TRANSCRIBE_PATH } from "./own.ts";
+import { LOG_PATH, POLISH_PATH, PROBE_PATH, TRANSCRIBE_PATH } from "./own.ts";
 import { voiceInputPlugin } from "./plugin.ts";
 
 /** Each settings thing's values, a value per thing: written by `making` from its input, retired with its thing. */
 const SettingsValue = voiceInputPlugin.thingValue(VoiceInputSettingsKind, "values", {
-	version: 1,
+	version: 2,
 	schema: VoiceInputSettings,
 	empty: DEFAULTS,
+	migrate: (old) => {
+		const v1 = (typeof old === "object" && old !== null ? old : {}) as Record<string, unknown>;
+		return {
+			...DEFAULTS,
+			sidecar: typeof v1.sidecar === "string" ? v1.sidecar : DEFAULTS.sidecar,
+			polishModel: typeof v1.polishModel === "string" ? v1.polishModel : DEFAULTS.polishModel,
+			keyEnv: typeof v1.keyEnv === "string" ? v1.keyEnv : DEFAULTS.keyEnv,
+			prompt: typeof v1.prompt === "string" ? v1.prompt : DEFAULTS.prompt,
+		};
+	},
 });
+
+/** The Gemini keys' opaque Secrets tokens, by the settings thing they belong to. Never the key itself. */
+const KeysDoc = voiceInputPlugin.document("keys", {
+	version: 1,
+	schema: obj({ tokens: map(str()) }),
+	initial: () => ({ tokens: {} }),
+	persist: true,
+	checkpointWhen: () => true,
+});
+
+/** Server-only reads and writes of the keys' tokens (no caller checks: the kind's ticks decide who writes). */
+export const Keys = voiceInputPlugin.local("keys", {
+	version: 1,
+	params: {},
+	members: {
+		token: method(obj({ thing: ThingId }), str()),
+		set: method(obj({ thing: ThingId, token: str() })),
+	},
+});
+
+/** The own speech process of this server generation. */
+let own: OwnSpeech | undefined;
+
+/** Held from the server's start: owns the process's lifetime (`self.open`), ended with the facet. */
+const SpeechProcess = voiceInputPlugin.local("process", { version: 1, params: {}, members: {} });
 
 function defined<T extends object>(change: T): Partial<T> {
 	const out: Partial<T> = {};
@@ -41,18 +85,99 @@ function defined<T extends object>(change: T): Partial<T> {
 	return out;
 }
 
+function serveKeys(host: FacetHost<PiRoamPrincipal>): void {
+	host.serve(Keys, (_params, self) => {
+		const doc = self.document(KeysDoc);
+		return {
+			token: async ({ thing }) => doc.value.tokens[thing] ?? "",
+			set: async ({ thing, token }, ctx) => {
+				await self.tx(async (tx) => {
+					const draft = await tx.draft(doc);
+					if (token === "") delete draft.tokens[thing];
+					else draft.tokens[thing] = token;
+					return null;
+				}, ctx);
+				return null;
+			},
+		};
+	});
+}
+
 export default defineFacet((host) => {
+	host.serve(SpeechProcess, (_params, self) => {
+		self.open(
+			async () => {
+				const process = new OwnSpeech((line) => console.log(`[estebanforge.voiceinput speech] ${line}`));
+				own = process;
+				return process;
+			},
+			async (process) => {
+				if (own === process) own = undefined;
+				await process.stop();
+			},
+		);
+		return {};
+	});
+	contribute(host, voiceInputPlugin.id("process-held"), (self) => {
+		self.get(SpeechProcess, {});
+	});
+	serveKeys(host);
 	thingServer(host, VoiceInputSettingsKind, {
 		values: [SettingsValue],
+		accepts: {
+			1: {
+				state: { polish: () => false },
+				methods: {
+					set: {
+						args: (old: Record<string, unknown>) => {
+							const { polish: _dropped, ...rest } = old;
+							return rest;
+						},
+					},
+				},
+			},
+		},
 		implement: ({ thing, self }) => {
 			const value = SettingsValue.at(self, thing);
 			const stored = value.value;
 			const fields: Record<string, unknown> = {};
 			for (const key of SETTINGS_KEYS) fields[key] = () => self.derive([stored], ([s]) => s[key]);
+			const keys = self.get(Keys, {});
 			return {
 				...fields,
 				set: async (change, ctx) => {
-					await value.update((now) => ({ ...now, ...defined(change) }), ctx);
+					const next = defined(change);
+					delete (next as Record<string, unknown>).keySet;
+					await value.update((now) => ({ ...now, ...next }), ctx);
+					return null;
+				},
+				setKey: async ({ key }, ctx) => {
+					const secrets = await ctx.get(Secrets, {});
+					const bytes = new TextEncoder().encode(key);
+					try {
+						const current = await keys.token({ thing }, ctx);
+						let token: string;
+						if (current !== "") {
+							await secrets.replace({ thing, token: current, value: bytes }, ctx);
+							token = current;
+						} else {
+							token = await secrets.put({ thing, value: bytes }, ctx);
+						}
+						await keys.set({ thing, token }, ctx);
+					} finally {
+						bytes.fill(0);
+					}
+					await value.update((now) => ({ ...now, keySet: true }), ctx);
+					return null;
+				},
+				clearKey: async (_args, ctx) => {
+					const current = await keys.token({ thing }, ctx);
+					if (current !== "") {
+						const secrets = await ctx.get(Secrets, {});
+						await secrets.remove({ thing, token: current }, ctx);
+						await keys.set({ thing, token: "" }, ctx);
+					}
+					await value.update((now) => ({ ...now, keySet: false }), ctx);
 					return null;
 				},
 			};
@@ -62,87 +187,164 @@ export default defineFacet((host) => {
 			await SettingsValue.start(thing, { ...DEFAULTS, ...defined(input) }, ctx);
 		},
 	});
-	contribute(host, voiceInputPlugin.id("routes"), (self) => {
-		self.contribute(Http, {
+	contribute(host, voiceInputPlugin.id("routes"), (s) => {
+		s.contribute(Http, {
 			routes: {
 				[`GET ${PROBE_PATH}`]: { handler: probe },
 				[`POST ${TRANSCRIBE_PATH}`]: { handler: transcribe },
 				[`POST ${POLISH_PATH}`]: { handler: polish },
+				[`POST ${LOG_PATH}`]: { handler: log },
 			},
 		});
 	});
 });
 
-/** The workspace the request names, or undefined for a missing or malformed one. */
+/** The workspace the request names, or undefined for a missing one. */
 function workspaceOf(request: HttpRequest): WorkspaceId | undefined {
 	const asked = request.query.get("workspace");
 	if (asked === null || checkValue(WorkspaceId, asked) !== undefined) return undefined;
 	return asked as WorkspaceId;
 }
 
-/**
- * The settings in effect at `workspace` for the person the request is signed in as: the nearest settings thing not
- * hidden on the way from Pi down (an override kind: the nearest applies), read with Read. The defaults when none
- * applies or the person may not read it.
- */
-export async function settingsAt(workspace: WorkspaceId, ctx: Ctx<PiRoamPrincipal>): Promise<VoiceInputSettings> {
+/** The settings in effect at `workspace` and the thing they come from (undefined: the defaults, no thing). */
+export async function settingsAt(
+	workspace: WorkspaceId,
+	ctx: Ctx<PiRoamPrincipal>,
+): Promise<{ readonly settings: VoiceInputSettings; readonly thing: ThingId | undefined }> {
 	const listed = await ctx.get(ThingsList, { workspace, kind: VoiceInputSettingsKind.name, from: "" });
 	const list = await listed.list.watch(ctx);
 	const nearest = list.value.rows.findLast((row) => !row.hidden);
 	await list.stop();
-	if (nearest === undefined) return DEFAULTS;
+	if (nearest === undefined) return { settings: DEFAULTS, thing: undefined };
 	const thing = idOf(VoiceInputSettingsKind, nearest);
-	if (thing === undefined) return DEFAULTS;
+	if (thing === undefined) return { settings: DEFAULTS, thing: undefined };
 	let ref: Reference<typeof VoiceInputSettingsKind.contract>;
 	try {
 		ref = await ctx.get(VoiceInputSettingsKind.contract, { workspace, thing });
 	} catch (error) {
-		if (isChordError(error) && error.code === "forbidden") return DEFAULTS;
+		if (isChordError(error) && error.code === "forbidden") return { settings: DEFAULTS, thing: undefined };
 		throw error;
 	}
 	const read = withTicks(ref, "read");
-	if (read === undefined) return DEFAULTS;
+	if (read === undefined) return { settings: DEFAULTS, thing: undefined };
 	return {
-		sidecar: read.sidecar.value,
-		polish: read.polish.value,
-		polishModel: read.polishModel.value,
-		keyEnv: read.keyEnv.value,
-		prompt: read.prompt.value,
+		settings: {
+			sidecar: read.sidecar.value,
+			polishModel: read.polishModel.value,
+			keyEnv: read.keyEnv.value,
+			prompt: read.prompt.value,
+			own: read.own.value,
+			binary: read.binary.value,
+			modelDir: read.modelDir.value,
+			keySet: read.keySet.value,
+		},
+		thing,
 	};
 }
 
-async function effectiveSettings(
+async function effective(
 	request: HttpRequest,
 	ctx: Ctx<PiRoamPrincipal>,
-): Promise<VoiceInputSettings | undefined> {
+): Promise<{ readonly settings: VoiceInputSettings; readonly thing: ThingId | undefined } | undefined> {
 	const workspace = workspaceOf(request);
 	if (workspace === undefined) return undefined;
 	return settingsAt(workspace, ctx);
 }
 
-/** GET probe: whether a sidecar is configured, whether it answers, and whether the polish pass is on. */
-export async function probe(request: HttpRequest, ctx: Ctx, settings?: VoiceInputSettings): Promise<HttpResponse> {
-	if (ctx.principal?.kind !== "person") return { kind: "error", status: 403 };
-	const effective = settings ?? (await effectiveSettings(request, ctx as Ctx<PiRoamPrincipal>));
-	if (effective === undefined) return { kind: "error", status: 400 };
-	const sidecar = effective.sidecar.trim();
-	const configured = sidecar !== "";
-	const healthy = configured && (await sidecarHealthy(sidecar));
-	return { kind: "json", value: { configured, healthy, enhance: polishAvailable(effective) } };
+/** Where speech runs for `settings` now: the own process (asked to run), an address, or the browser's recognizer. */
+export type SpeechState = {
+	readonly mode: "own" | "service" | "speech";
+	readonly setup: {
+		readonly state: "ready" | "starting" | "unreachable" | "misconfigured" | "failed" | "speech";
+		readonly problem: string;
+	};
+	/** The loopback address to relay to ("" unless ready). */
+	readonly address: string;
+};
+
+export function speechState(settings: VoiceInputSettings): SpeechState {
+	if (settings.own) {
+		if (own === undefined) {
+			return { mode: "own", setup: { state: "misconfigured", problem: "no process manager" }, address: "" };
+		}
+		const state = own.ensure(ownBinary(settings.binary), ownModelDir(settings.modelDir));
+		if (state.phase === "ready") return { mode: "own", setup: { state: "ready", problem: "" }, address: state.url };
+		if (state.phase === "starting" || state.phase === "off") {
+			return { mode: "own", setup: { state: "starting", problem: "" }, address: "" };
+		}
+		const misconfigured = state.problem.includes("not found");
+		return {
+			mode: "own",
+			setup: { state: misconfigured ? "misconfigured" : "failed", problem: state.problem },
+			address: "",
+		};
+	}
+	const address = settings.sidecar.trim();
+	if (address === "") return { mode: "speech", setup: { state: "speech", problem: "" }, address: "" };
+	return { mode: "service", setup: { state: "ready", problem: "" }, address };
 }
 
-/** POST transcribe: the WAV body relayed to the sidecar's /transcribe; {"text"} back. */
+/** The Gemini key for `thing`: from Secrets when one is stored, else the configured environment variable. */
+export async function keyFor(
+	thing: ThingId | undefined,
+	settings: VoiceInputSettings,
+	ctx: Ctx<PiRoamPrincipal>,
+	env: Readonly<Record<string, string | undefined>> = process.env,
+): Promise<string> {
+	if (thing !== undefined) {
+		const keys = await ctx.get(Keys, {});
+		const token = await keys.token({ thing }, ctx);
+		if (token !== "") {
+			const secrets = await ctx.get(Secrets, {});
+			return withSecret(secrets, { thing, token }, (bytes) => new TextDecoder().decode(bytes).trim(), ctx);
+		}
+	}
+	return envKeyFor(settings, env);
+}
+
+/** GET probe: where speech runs, whether it is ready (and why not), and whether a polish key is there. */
+export async function probe(
+	request: HttpRequest,
+	ctx: Ctx,
+	settings?: VoiceInputSettings,
+	thing?: ThingId,
+): Promise<HttpResponse> {
+	if (ctx.principal?.kind !== "person") return { kind: "error", status: 403 };
+	const resolved =
+		settings !== undefined ? { settings, thing } : await effective(request, ctx as Ctx<PiRoamPrincipal>);
+	if (resolved === undefined) return { kind: "error", status: 400 };
+	const speech = speechState(resolved.settings);
+	let state = speech.setup;
+	if (speech.mode === "service" && speech.setup.state === "ready") {
+		const healthy = await sidecarHealthy(speech.address);
+		state = healthy ? { state: "ready", problem: "" } : { state: "unreachable", problem: speech.address };
+	}
+	const key =
+		(await keyFor(resolved.thing, resolved.settings, ctx as Ctx<PiRoamPrincipal>)) !== "" &&
+		resolved.settings.prompt.trim() !== "";
+	return { kind: "json", value: { mode: speech.mode, setup: state, key } };
+}
+
+/** POST transcribe: the WAV body relayed to the speech server's /transcribe; {"text"} back. */
 export async function transcribe(request: HttpRequest, ctx: Ctx, settings?: VoiceInputSettings): Promise<HttpResponse> {
 	if (ctx.principal?.kind !== "person") return { kind: "error", status: 403 };
-	const effective = settings ?? (await effectiveSettings(request, ctx as Ctx<PiRoamPrincipal>));
-	if (effective === undefined) return { kind: "error", status: 400 };
-	const addr = effective.sidecar.trim();
-	if (addr === "") return { kind: "error", status: 404 };
+	const resolved =
+		settings !== undefined ? { settings, thing: undefined } : await effective(request, ctx as Ctx<PiRoamPrincipal>);
+	if (resolved === undefined) return { kind: "error", status: 400 };
+	const speech = speechState(resolved.settings);
+	if (speech.mode === "speech") return { kind: "error", status: 404 };
+	if (speech.setup.state !== "ready" || speech.address === "") {
+		return {
+			kind: "error",
+			status: 503,
+			message: `speech server ${speech.setup.state}${speech.setup.problem === "" ? "" : `: ${speech.setup.problem}`}`,
+		};
+	}
 	const wav = await readBody(request, MAX_CLIP_BYTES);
 	if (wav.length === 0) return { kind: "error", status: 400 };
 	let answer: Awaited<ReturnType<typeof transcribeAt>>;
 	try {
-		answer = await transcribeAt(addr, wav, ctx.abortSignal);
+		answer = await transcribeAt(speech.address, wav, ctx.abortSignal);
 	} catch {
 		return { kind: "error", status: 502 };
 	}
@@ -150,33 +352,57 @@ export async function transcribe(request: HttpRequest, ctx: Ctx, settings?: Voic
 	return { kind: "json", value: { text: answer.text } };
 }
 
-/** POST polish: {"text"} cleaned up by the configured model; {"text"} back. 404 when the pass is off. */
+/** POST polish: {"text"} cleaned up by the configured model; {"text"} back. 404 when no key or prompt is there. */
 export async function polish(
 	request: HttpRequest,
 	ctx: Ctx,
 	settings?: VoiceInputSettings,
 	run: typeof polishText = polishText,
+	key?: string,
 ): Promise<HttpResponse> {
 	if (ctx.principal?.kind !== "person") return { kind: "error", status: 403 };
-	const effective = settings ?? (await effectiveSettings(request, ctx as Ctx<PiRoamPrincipal>));
-	if (effective === undefined) return { kind: "error", status: 400 };
-	const apiKey = apiKeyFor(effective);
-	if (!effective.polish || apiKey === "" || effective.prompt.trim() === "") return { kind: "error", status: 404 };
+	const resolved =
+		settings !== undefined ? { settings, thing: undefined } : await effective(request, ctx as Ctx<PiRoamPrincipal>);
+	if (resolved === undefined) return { kind: "error", status: 400 };
+	const apiKey = key ?? (await keyFor(resolved.thing, resolved.settings, ctx as Ctx<PiRoamPrincipal>));
+	if (apiKey === "" || !polishAvailable(resolved.settings, process.env, apiKey !== ""))
+		return { kind: "error", status: 404 };
 	const body = (await request.json(1 << 20)) as { text?: unknown } | null;
 	const text = typeof body?.text === "string" ? body.text.trim() : "";
 	if (text === "") return { kind: "error", status: 400 };
 	try {
 		const polished = await run({
 			text,
-			model: effective.polishModel,
+			model: resolved.settings.polishModel,
 			apiKey,
-			prompt: effective.prompt,
+			prompt: resolved.settings.prompt,
 			signal: ctx.abortSignal,
 		});
 		return { kind: "json", value: { text: polished } };
 	} catch {
 		return { kind: "error", status: 502 };
 	}
+}
+
+/** POST log: the page's voice diagnostics, one `[estebanforge.voiceinput …]` line each in the server's log. */
+export async function log(request: HttpRequest, ctx: Ctx): Promise<HttpResponse> {
+	const principal = ctx.principal;
+	if (principal?.kind !== "person") return { kind: "error", status: 403 };
+	const body = (await request.json(256 * 1024)) as {
+		client?: unknown;
+		events?: { t?: unknown; message?: unknown }[];
+	} | null;
+	const client = typeof body?.client === "string" ? body.client.replace(/[^A-Za-z0-9_-]/g, "").slice(0, 16) : "";
+	if (!Array.isArray(body?.events) || body.events.length > 100) {
+		return { kind: "error", status: 400, message: "Expected { client, events: [{ t, message }] }" };
+	}
+	const who = principal.person.slice(0, 8);
+	for (const { t, message } of body.events) {
+		if (typeof t !== "number" || typeof message !== "string") continue;
+		const at = Number.isFinite(t) ? new Date(t).toISOString().slice(11, 23) : "?";
+		console.log(`[estebanforge.voiceinput ${who} ${client}] ${at} ${message.slice(0, 400).replace(/\p{Cc}/gu, " ")}`);
+	}
+	return { kind: "json", value: {} };
 }
 
 async function readBody(request: HttpRequest, limit: number): Promise<Uint8Array> {

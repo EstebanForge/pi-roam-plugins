@@ -1,16 +1,35 @@
-// The voice input plugin on the page: a mic button beside Send (the composer's `controls` slot) and a status chip
-// under the composer's frame (the `below` slot). The button toggles dictation; the chip shows the phase (listening with
-// the mic's level, transcribing, improving) or a failure with Dismiss, and owns the controller's lifetime: it never goes
-// into a phone's More menu, so a recording survives the button unmounting there.
+// The voice input plugin on the page: the mic button beside Send (the composer's `controls` slot) and the status chip
+// under the composer's frame (the `below` slot), the person's preferences, and the settings thing's page. The chip owns
+// the controller's lifetime (it never goes into a phone's More menu), shows the speech server's setup before anything
+// is pressed, and shows voice mode's state and errors while it runs.
 
 import { IconButton, Meter } from "@earendil-works/elanor-react";
+import type { SessionId } from "@earendil-works/pi-roam/v1";
 import { defineFacet, Translations } from "@earendil-works/pi-roam/v1";
+import type { ConversationKey } from "@earendil-works/pi-roam/v1/harness";
 import type { MentionWhere } from "@earendil-works/pi-roam/v1/mentions";
-import { CloseIcon, StopCircleIcon, thingPage, useMessages, WarningIcon } from "@earendil-works/pi-roam/v1/web";
+import { MyPreferences } from "@earendil-works/pi-roam/v1/preferences";
+import {
+	CloseIcon,
+	ErrorLine,
+	StopCircleIcon,
+	SwitchRow,
+	thingPage,
+	useAction,
+	useHeld,
+	useMessages,
+	WarningIcon,
+} from "@earendil-works/pi-roam/v1/web";
+import {
+	PreferenceChoice,
+	type PreferenceControlProps,
+	preferenceView,
+	usePreference,
+} from "@earendil-works/pi-roam/v1/web/preferences";
 import { type ComposerButtonProps, composerPart, WorkingMark } from "@earendil-works/pi-roam/v1/web/transcript";
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
-import { VoiceInputSettingsKind } from "./contract.ts";
-import { controllerFor, type DictateSnapshot, whereKey } from "./lib/controller.ts";
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { PausePreference, PolishPreference, VoiceInputSettingsKind, VoiceMode } from "./contract.ts";
+import { controllerFor, type DictateSnapshot, type SetupState, whereKey } from "./lib/controller.ts";
 import { MicIcon } from "./lib/icons.tsx";
 import { messages } from "./messages.ts";
 import { voiceInputPlugin } from "./plugin.ts";
@@ -20,6 +39,20 @@ import styles from "./voice-input.module.css";
 export default defineFacet((_host, self) => {
 	composerPart(self, { slot: "controls", part: voiceInputPlugin.id("dictate"), component: DictateButton });
 	composerPart(self, { slot: "below", part: voiceInputPlugin.id("status"), component: DictateStatus });
+	preferenceView(self, {
+		preference: PolishPreference,
+		title: messages.message("prefPolish"),
+		group: messages.message("prefGroup"),
+		description: messages.message("prefPolishHint"),
+		component: PolishRow,
+	});
+	preferenceView(self, {
+		preference: PausePreference,
+		title: messages.message("prefPause"),
+		group: messages.message("prefGroup"),
+		description: messages.message("prefPauseHint"),
+		component: PauseRow,
+	});
 	thingPage(self, VoiceInputSettingsKind, {
 		title: messages.message("title"),
 		icon: "keyboard",
@@ -30,6 +63,44 @@ export default defineFacet((_host, self) => {
 	});
 	self.contribute(Translations, messages.translations);
 });
+
+const PAUSES: readonly number[] = [0.5, 0.8, 1.2, 2];
+
+/** The polish switch: the person's own, saved at once. */
+function PolishRow(named: PreferenceControlProps) {
+	const [polish, set] = usePreference(PolishPreference);
+	const hold = useHeld(MyPreferences, { key: PolishPreference.name }, ["current"] as const);
+	const action = useAction(hold);
+	return (
+		<>
+			<SwitchRow
+				checked={polish}
+				label={named.label}
+				description={named.description}
+				disabled={action.pending}
+				onChange={(on) => {
+					void action.run((ctx) => set(on, ctx));
+				}}
+			/>
+			{action.error === undefined ? null : <ErrorLine text={action.error} />}
+		</>
+	);
+}
+
+/** The pause before an utterance ends: the person's own choice. */
+function PauseRow(named: PreferenceControlProps) {
+	const [pause, set] = usePreference(PausePreference);
+	const { t } = useMessages(messages);
+	return (
+		<PreferenceChoice
+			data={{ "data-preference-choice": PausePreference.name }}
+			onPick={set}
+			options={PAUSES.map((value) => ({ value, label: t("pauseSeconds", value) }))}
+			value={pause}
+			{...named}
+		/>
+	);
+}
 
 /** Whether the page is worked by touch: there the focus after a transcript would raise the keyboard unasked. */
 function useCoarsePointer(): boolean {
@@ -46,10 +117,12 @@ function useCoarsePointer(): boolean {
 	return coarse;
 }
 
-/** The composer's dictation controller, its snapshot, and the parts' insert and focus bound to it. */
+/** The composer's dictation controller, its snapshot, and the parts' insert, focus and preferences bound to it. */
 function useDictation(where: MentionWhere, insert: ComposerButtonProps["insert"], focus: () => void) {
 	const controller = controllerFor(whereKey(where), where.workspace);
 	const coarse = useCoarsePointer();
+	const [polish] = usePreference(PolishPreference);
+	const [pause] = usePreference(PausePreference);
 	const boundInsert = useCallback(
 		(text: string) => {
 			insert(text);
@@ -64,58 +137,102 @@ function useDictation(where: MentionWhere, insert: ComposerButtonProps["insert"]
 		return () => controller.release();
 	}, [controller]);
 	useEffect(() => {
-		controller.bind({ insert: boundInsert, focus: boundFocus });
-	}, [controller, boundInsert, boundFocus]);
+		controller.bind({ insert: boundInsert, focus: boundFocus, polish, pauseMs: Math.round(pause * 1000) });
+	}, [controller, boundInsert, boundFocus, polish, pause]);
 	const snapshot: DictateSnapshot = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
 	return { controller, snapshot };
+}
+
+/** Holds the conversation's voice mode on its worker while the person's microphone listens. */
+function VoiceModeHold({
+	session,
+	conversation,
+	listening,
+}: {
+	readonly session: SessionId;
+	readonly conversation: ConversationKey;
+	readonly listening: boolean;
+}) {
+	const params = useMemo(() => ({ session, conversation }), [session, conversation]);
+	const hold = useHeld(VoiceMode, params, []);
+	const action = useAction(hold);
+	const set = hold.kind === "ready" ? hold.held.can.send?.set : undefined;
+	useEffect(() => {
+		if (set === undefined) return;
+		void action.run((ctx) => set({ on: listening }, ctx));
+	}, [set, listening, action]);
+	return null;
 }
 
 /** The mic button beside Send. */
 function DictateButton({ where, insert, focus }: ComposerButtonProps) {
 	const { t } = useMessages(messages);
 	const { controller, snapshot } = useDictation(where, insert, focus);
-	const { phase, mode } = snapshot;
+	const { listening, busy, mode, failure } = snapshot;
 	if (mode === "unknown" || mode === "none") return null;
-	const recording = phase.kind === "recording";
-	const busy = phase.kind === "transcribing" || phase.kind === "polishing";
-	const failed = phase.kind === "failed";
-	const label = recording
+	const label = listening
 		? t("stop")
-		: phase.kind === "transcribing"
+		: busy === "transcribing"
 			? t("transcribing")
-			: phase.kind === "polishing"
+			: busy === "polishing"
 				? t("improving")
-				: failed
+				: failure !== undefined
 					? t("retry")
 					: t("dictate");
 	return (
-		<IconButton
-			aria-label={label}
-			title={label}
-			data-voice-input="button"
-			data-state={phase.kind}
-			hierarchy="tertiary"
-			semantic={recording || failed ? "negative" : "neutral"}
-			disabled={busy}
-			onClick={() => controller.toggle()}
-		>
-			{recording ? <StopCircleIcon /> : failed ? <WarningIcon /> : <MicIcon />}
-		</IconButton>
+		<>
+			<IconButton
+				aria-label={label}
+				title={label}
+				data-voice-input="button"
+				data-state={listening ? "listening" : (busy ?? (failure !== undefined ? "failed" : "off"))}
+				hierarchy="tertiary"
+				semantic={listening || failure !== undefined ? "negative" : "neutral"}
+				onClick={() => controller.toggle()}
+			>
+				{listening ? <StopCircleIcon /> : failure !== undefined ? <WarningIcon /> : <MicIcon />}
+			</IconButton>
+			{where.session !== undefined && where.conversation !== undefined ? (
+				<VoiceModeHold session={where.session} conversation={where.conversation} listening={listening} />
+			) : null}
+		</>
 	);
 }
 
-/** The status chip under the composer's frame: listening, transcribing, improving, or the failure with Dismiss. */
+/** Why the speech server is not ready, in words; undefined while it is (or the browser's own recognizer runs). */
+function setupLine(
+	t: ReturnType<typeof useMessages<typeof messages>>["t"],
+	mode: string,
+	setup: SetupState,
+): string | undefined {
+	if (mode === "speech" || mode === "unknown" || mode === "none") return undefined;
+	switch (setup.state) {
+		case "ready":
+		case "speech":
+		case "unknown":
+			return undefined;
+		case "starting":
+			return t("setupStarting");
+		case "unreachable":
+			return t("setupUnreachable", setup.problem);
+		case "misconfigured":
+			return t("setupMisconfigured", setup.problem);
+		case "failed":
+			return t("setupFailed", setup.problem);
+	}
+}
+
+/** The status chip under the composer's frame. */
 function DictateStatus({ where, insert, focus }: ComposerButtonProps) {
 	const { t } = useMessages(messages);
 	const { controller, snapshot } = useDictation(where, insert, focus);
-	const { phase, level } = snapshot;
-	if (phase.kind === "off") return null;
-	if (phase.kind === "failed") {
-		const failure = phase.failure;
+	const { listening, busy, level, mode, setup, failure, polish, keyReady } = snapshot;
+	if (failure !== undefined) {
+		const f = failure;
 		const text = (() => {
-			switch (failure.key) {
+			switch (f.key) {
 				case "micUnavailable":
-					return t("micUnavailable", failure.detail);
+					return t("micUnavailable", f.detail);
 				case "micUnsupported":
 					return t("micUnsupported");
 				case "noAudio":
@@ -125,13 +242,13 @@ function DictateStatus({ where, insert, focus }: ComposerButtonProps) {
 				case "serverUnreachable":
 					return t("serverUnreachable");
 				case "serverError":
-					return t("serverError", failure.status);
+					return t("serverError", f.status);
 				case "badResponse":
 					return t("badResponse");
 				case "noSpeech":
 					return t("noSpeech");
 				case "speechFailed":
-					return t("speechFailed", failure.detail);
+					return t("speechFailed", f.detail);
 				case "speechSilent":
 					return t("speechSilent");
 				case "speechStart":
@@ -154,21 +271,21 @@ function DictateStatus({ where, insert, focus }: ComposerButtonProps) {
 			</div>
 		);
 	}
-	const label =
-		phase.kind === "recording" ? t("listening") : phase.kind === "polishing" ? t("improving") : t("transcribing");
-	return (
-		<div className={styles.status} data-voice-input="status" data-state={phase.kind} role="status">
-			{phase.kind === "recording" ? (
-				<Meter.Root className={styles.meter} value={Math.min(1, level * 8)} max={1} aria-hidden>
-					<Meter.Track className={styles.meterTrack}>
-						<Meter.Indicator className={styles.meterIndicator} />
-					</Meter.Track>
-				</Meter.Root>
-			) : (
-				<WorkingMark working className={styles.mark} />
-			)}
-			<span className={styles.text}>{label}</span>
-			{phase.kind === "recording" ? (
+	if (listening) {
+		const label =
+			busy === "transcribing" ? t("transcribing") : busy === "polishing" ? t("improving") : t("listening");
+		return (
+			<div className={styles.status} data-voice-input="status" data-state={busy ?? "listening"} role="status">
+				{busy === undefined ? (
+					<Meter.Root className={styles.meter} value={Math.min(1, level * 8)} max={1} aria-hidden>
+						<Meter.Track className={styles.meterTrack}>
+							<Meter.Indicator className={styles.meterIndicator} />
+						</Meter.Track>
+					</Meter.Root>
+				) : (
+					<WorkingMark working className={styles.mark} />
+				)}
+				<span className={styles.text}>{label}</span>
 				<IconButton
 					aria-label={t("cancel")}
 					title={t("cancel")}
@@ -178,7 +295,34 @@ function DictateStatus({ where, insert, focus }: ComposerButtonProps) {
 				>
 					<CloseIcon />
 				</IconButton>
-			) : null}
-		</div>
-	);
+			</div>
+		);
+	}
+	if (busy !== undefined) {
+		const label = busy === "transcribing" ? t("transcribing") : t("improving");
+		return (
+			<div className={styles.status} data-voice-input="status" data-state={busy} role="status">
+				<WorkingMark working className={styles.mark} />
+				<span className={styles.text}>{label}</span>
+			</div>
+		);
+	}
+	const line = setupLine(t, mode, setup);
+	if (line !== undefined) {
+		return (
+			<div className={styles.status} data-voice-input="status" data-state="setup" role="status">
+				<WarningIcon className={styles.icon} />
+				<span className={styles.text}>{line}</span>
+			</div>
+		);
+	}
+	if (polish && !keyReady && mode !== "none") {
+		return (
+			<div className={styles.status} data-voice-input="status" data-state="nokey" role="status">
+				<WarningIcon className={styles.icon} />
+				<span className={styles.text}>{t("polishNoKey")}</span>
+			</div>
+		);
+	}
+	return null;
 }

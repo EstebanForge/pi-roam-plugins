@@ -4,7 +4,7 @@ import type { VoiceInputSettings } from "./contract.ts";
 import { DEFAULT_POLISH_PROMPT } from "./lib/prompt.ts";
 
 export type { VoiceInputSettings } from "./contract.ts";
-export { SETTINGS_KEYS } from "./contract.ts";
+export { SETTINGS_KEYS, SETTINGS_READ } from "./contract.ts";
 
 /** The sidecar's default loopback address (the sherpa-dictate systemd unit's -addr). */
 export const DEFAULT_SIDECAR = "127.0.0.1:8100";
@@ -17,10 +17,13 @@ export const DEFAULT_KEY_ENV = "GEMINI_API_KEY";
 
 export const DEFAULTS: VoiceInputSettings = {
 	sidecar: DEFAULT_SIDECAR,
-	polish: false,
 	polishModel: DEFAULT_POLISH_MODEL,
 	keyEnv: DEFAULT_KEY_ENV,
 	prompt: DEFAULT_POLISH_PROMPT,
+	own: true,
+	binary: "",
+	modelDir: "",
+	keySet: false,
 };
 
 /** The environment variable `settings` names for the API key (GEMINI_API_KEY when blank). */
@@ -30,17 +33,18 @@ export function keyEnvName(settings: VoiceInputSettings): string {
 }
 
 /** The API key from `env` ("" when unset). Never stored, never logged. */
-export function apiKeyFor(
+export function envKeyFor(
 	settings: VoiceInputSettings,
 	env: Readonly<Record<string, string | undefined>> = process.env,
 ): string {
 	return (env[keyEnvName(settings)] ?? "").trim();
 }
 
-/** Whether the polish pass can run: switched on, given a prompt and a key. */
+/** Whether the polish pass can run: given a prompt and a key (from Secrets or the environment). */
 export function polishAvailable(
 	settings: VoiceInputSettings,
 	env: Readonly<Record<string, string | undefined>> = process.env,
+	secret = false,
 ): boolean {
-	return settings.polish && settings.prompt.trim() !== "" && apiKeyFor(settings, env) !== "";
+	return settings.prompt.trim() !== "" && (secret || envKeyFor(settings, env) !== "");
 }

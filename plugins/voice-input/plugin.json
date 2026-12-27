@@ -3,5 +3,6 @@
 	"name": "estebanforge.voiceinput",
 	"version": "0.1.0",
 	"title": "Voice Input",
-	"description": "Dictate into the composer: a mic button beside Send records a clip, transcribes it through the local Parakeet sidecar, and inserts the text at the caret, with an optional polish pass."
+	"description": "Dictate into the composer: a mic button beside Send opens voice mode (a pause ends an utterance, which is transcribed and inserted), through the plugin's own Parakeet speech server on this machine, an address, or the browser's recognizer; optional transcript polish.",
+	"requires": ["pi.harness", "pi.preferences", "pi.secrets", "pi.sessions", "pi.sign-in", "pi.transcript"]
 }

@@ -1,6 +1,6 @@
 # Voice Input
 
-Dictate into the Pi Roam composer: a mic button beside Send records a clip, transcribes it through the local Parakeet v3 sidecar, and inserts the text at the caret. Ported from pi-couch's dictation stack.
+Dictate into the Pi Roam composer: a mic button beside Send opens voice mode, where a pause ends an utterance, which is transcribed and inserted at the caret. Speech runs on the plugin's own Parakeet speech server on the Pi's machine (or an address you give), with the browser's speech recognizer as the fallback. Ported from pi-couch's dictation stack.
 
 ## Install
 
@@ -8,34 +8,46 @@ Dictate into the Pi Roam composer: a mic button beside Send records a clip, tran
 pi-roam plugin install npm:@estebanforge/pi-roam-voice-input
 ```
 
-The transcription sidecar is a separate service on the Pi's machine (loopback only, `127.0.0.1:8100`): the same `sherpa-dictate` unit pi-couch uses (`POST /transcribe` takes a 16 kHz mono s16 WAV, at most 20 MB, and answers `{"text": "..."}`; `GET /healthz` answers `ok`).
+The speech server is the `dictate-sidecar` binary (sherpa-onnx Parakeet v3, 16 kHz mono s16 WAV in, `{"text"}` out, `GET /healthz`). By default the plugin runs it itself; see Settings.
 
 ## How it works
 
-- **The button.** A mic `IconButton` in the composer's `controls` slot, immediately left of Send. Click it to start recording; the icon turns into a stop circle while recording; click again to stop and transcribe. While transcribing it is disabled.
-- **The status chip.** A small row in the composer's `below` slot (centred under the frame): "Listening…" with a live mic level meter and a Cancel × while recording, "Transcribing…" and "Improving transcript…" with the WorkingMark comet while the server works, or the failure text with Dismiss. It owns the recording's lifetime, so a phone's More menu unmounting the button does not stop a recording.
+- **The button.** A mic `IconButton` in the composer's `controls` slot, immediately left of Send. A tap turns voice mode on (the microphone opens); a second tap turns it off (the utterance in flight is finished and transcribed). While transcribing or polishing it shows the work.
+- **Voice mode streams.** One microphone stream stays open; a local voice-activity detector (RMS with hysteresis, tunable by the pause preference) cuts each utterance at a pause; every utterance is decoded, resampled to 16 kHz mono s16 WAV and sent while the microphone keeps listening, so text appears utterance by utterance instead of one clip per tap.
+- **The status chip.** A small row in the composer's `below` slot: "Listening…" with a live level meter and a Cancel ×, "Transcribing…" / "Improving transcript…", an error with Dismiss, and — before anything is pressed — why the speech server is not ready (starting, unreachable at its address, not set up, failed) or that polish is on without a key. It owns the controller's lifetime, so a phone's More menu unmounting the button does not stop voice mode.
 - **One controller per composer.** Keyed by where the composer writes (workspace, session, conversation): a subagent's composer or a session switch never crosses recordings, and leaving the composer stops one in flight.
-- **Capture.** `MediaRecorder` records the microphone, `decodeAudioData` turns the clip back into samples, the mono mix is resampled to 16 kHz (OfflineAudioContext, linear fallback) and encoded as the 44-byte-header s16 WAV the sidecar decodes. No AudioWorklet, so no worklet script route and no CSP change; it works in desktop Chrome, Firefox and Safari, installed PWAs and the Android and desktop shells.
-- **Relay.** The browser never talks to the sidecar: it is loopback-only on the Pi's machine and a phone reaches it through the Pi. `POST /x/estebanforge.voiceinput/transcribe?workspace=…` relays the WAV body with a 900 s budget (batch Parakeet on CPU can run slower than realtime on a long clip); `GET .../probe?workspace=…` reports whether a sidecar is configured, whether it answers `/healthz`, and whether the polish pass is on. Every route is for a signed-in person only (the page's fetches carry the sign-in token kept in localStorage as an `Authorization: Bearer` header: Pi Roam sets no cookie), and reads the settings in effect at the workspace the composer writes in.
-- **Fallback.** When the sidecar address is empty, the button uses the browser's own Web Speech recognizer instead (`SpeechRecognition` / `webkitSpeechRecognition`), which only Chromium browsers ship. It sends audio to the browser vendor's service, so it is never used while a sidecar is configured, even when the sidecar is down.
-- **Polish (optional, off by default).** After the sidecar answers, the raw transcript text (never the audio) goes to a Gemini model for cleanup: spelling, grammar, punctuation, keeping the person's language. One call, temperature 0, `thinkingLevel: MINIMAL`, ~20 s budget, no retries (pi-couch ADR-0019). Any failure keeps the raw transcript: dictation never breaks because the polish pass is down.
-- **Insertion.** The transcript is inserted at the caret as a person's insert (with a trailing space). On a desktop the focus returns to the field afterwards; on a touch screen it does not, so the keyboard is not raised unasked.
+- **The speech server as the plugin's own process.** With "Run the speech server here" on (the default), the Pi's server spawns the sidecar on a free loopback port, restarts it with a doubling backoff should it die, ends it when the Pi ends (its standard input closes), and passes it only an allowlist of the environment (never the Pi's secrets). A change of the binary or model folder restarts it. Set an address instead to use a server already running; leave the address empty to use the browser's own recognizer.
+- **Relay.** The browser never talks to the speech server directly. `GET /x/estebanforge.voiceinput/probe?workspace=…` answers where speech runs, how the setup stands and whether a polish key is there; `POST …/transcribe?workspace=…` relays the WAV body (900 s budget); `POST …/polish?workspace=…` runs the cleanup; `POST …/log` writes the page's voice diagnostics into the server's log (a phone's console is out of reach). Every route is for a signed-in person only (the page sends the sign-in token from `localStorage` as `Authorization: Bearer`) and reads the settings in effect at the composer's workspace.
+- **Voice mode on the session's worker.** While a person's microphone listens, the page holds `VoiceMode` on the conversation's worker (Send permission): while anyone's voice mode is on there, the conversation's prompt asks the agent for short, plain spoken answers. Closing the page ends it.
+- **Polish (per person, off by default).** After the sidecar answers, the raw transcript text (never the audio) goes to a Gemini model: spelling, grammar, punctuation, keeping the person's language. One call, temperature 0, `thinkingLevel: MINIMAL`, ~20 s budget, no retries (pi-couch ADR-0019). Any failure keeps the raw transcript.
+- **Fallback.** When the speech server address is empty, the button uses the browser's own Web Speech recognizer (`SpeechRecognition` / `webkitSpeechRecognition`, Chromium only). It sends audio to the browser vendor's service, so it is never used while a speech server is configured.
+- **Insertion.** Each transcript is inserted at the caret with a trailing space. On a desktop the focus returns to the field after the last one; on a touch screen it does not.
 
 ## Settings
 
-A Pi Roam settings thing (`estebanforge.voiceinput.settings`), seeded in Pi when the plugin loads, overridable per place (Override here) like the other plugins' settings: edit it from the Voice input settings page (Plugins → Voice input, or its Settings face). Read needs Viewer, edit needs Editor.
+A Pi Roam settings thing (`estebanforge.voiceinput.settings`), seeded in Pi, overridable per place (Override here): Plugins → Voice input, or its Settings face. Read needs Viewer, edit needs Editor.
 
-| Setting                      | Default                         | Meaning                                                                                                                                     |
-| ---------------------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| Sidecar address              | `127.0.0.1:8100`                | The Parakeet sidecar's `host:port` (or an http URL). Empty disables it and the page falls back to Web Speech.                               |
-| Polish transcripts           | off                             | Run the transcript cleanup pass. Turning it on is the consent to send the transcript text to the model.                                     |
-| Polish model                 | `gemini-3.5-flash-lite`         | The Gemini model name.                                                                                                                      |
-| API key environment variable | `GEMINI_API_KEY`                | Name of the environment variable in the Pi server's environment holding the model's API key. The key itself is never stored in the setting. |
-| Polish prompt                | pi-couch's proofreader template | The system prompt sent with the transcript.                                                                                                 |
+| Setting                      | Default                         | Meaning                                                                                                    |
+| ---------------------------- | ------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Run the speech server here   | on                              | The plugin spawns the dictate sidecar itself, on a free loopback port.                                     |
+| Sidecar binary               | `""`                            | Path to `dictate-sidecar`. Empty: `dictate-sidecar` on `PATH`, else `~/Apps/sherpa-onnx/dictate-sidecar/`. |
+| Model folder                 | `""`                            | The Parakeet model folder. Empty: `~/.local/share/sherpa-onnx/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8`. |
+| Sidecar address              | `127.0.0.1:8100`                | When not running it here: the server's `host:port` (or an http URL). Empty uses the browser's recognizer.  |
+| Polish model                 | `gemini-3.5-flash-lite`         | The Gemini model name.                                                                                     |
+| API key environment variable | `GEMINI_API_KEY`                | Read when no key is saved in Pi's Secrets.                                                                 |
+| Polish prompt                | pi-couch's proofreader template | The system prompt sent with the transcript.                                                                |
+
+The **Gemini API key** is not a setting: the Settings part writes it into Pi's **Secrets** (never shown again; a Remove button clears it), and when no key is saved the environment variable named above is read as the fallback.
+
+## Your settings → Voice input (preferences)
+
+Per person, on every browser and conversation:
+
+- **Polish transcripts** (off): clean up what you dictate with the model.
+- **Pause before sending** (0.8 s): how long you stop speaking before an utterance is transcribed.
 
 ## Limits
 
-- A clip is capped at 10 minutes (about 19 MB of 16 kHz mono s16 WAV, under the sidecar's 20 MB ceiling) and the relay allows 900 s to transcribe it.
-- The microphone needs a secure context (the Pi's loopback address or an allowed https host) and a browser with `MediaRecorder`; the shells grant `RECORD_AUDIO` themselves.
-- Polish only runs on the sidecar path; Web Speech transcripts are inserted as the recognizer gave them.
-- The polish pass runs before insertion, not after: the composer API inserts at the caret and cannot swap a transcript once written.
+- An utterance is cut at 30 s; the relay allows 900 s per request.
+- The microphone needs a secure context and a browser with `MediaRecorder`; the shells grant `RECORD_AUDIO` themselves.
+- Polish only runs on the speech server path; Web Speech transcripts are inserted as the recognizer gave them.

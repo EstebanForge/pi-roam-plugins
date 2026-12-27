@@ -1,5 +1,18 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- Voice mode streams: one microphone session stays open while the person speaks, a local VAD cuts each utterance at a pause, and every utterance is transcribed and inserted as it finishes (no more one clip per tap).
+- The speech server is the plugin's own process by default: the Pi's server spawns the dictate sidecar on a free loopback port, restarts it with backoff, ends it with the Pi, and passes only an allowlist of the environment. An address still works (Sidecar address), as does the browser's recognizer (empty address).
+- The Gemini key lives in Pi's Secrets (set and removed on the settings page), with the configured environment variable as the fallback.
+- Polish on/off and the pause before an utterance ends are the person's preferences (Your settings → Voice input), not place settings.
+- The status chip shows why the speech server is not ready before anything is pressed (starting, unreachable, not set up, failed) and warns when polish is on without a key.
+- The settings thing is version 2 with a migration from version 1 (values and state).
+- While a person's voice mode is on, the conversation's prompt section asks the agent for short, plain spoken answers (`VoiceMode` on the session's worker, gated on Send).
+- New `POST /x/estebanforge.voiceinput/log` route: the page's voice diagnostics go to the server's log.
+
 ## [0.1.0] - 2026-12-27
 
 ### Added

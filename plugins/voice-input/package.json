@@ -19,7 +19,8 @@
 		"*.css",
 		"lib",
 		"plugin.json",
-		"CHANGELOG.md"
+		"CHANGELOG.md",
+		"THIRD-PARTY-NOTICES.md"
 	],
 	"engines": {
 		"node": ">=26.15.1"
