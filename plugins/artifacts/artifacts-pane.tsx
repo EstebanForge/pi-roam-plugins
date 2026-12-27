@@ -21,8 +21,11 @@ import {
 import { TimeAgo } from "@earendil-works/pi-roam/v1/web/sessions";
 import type { SidePartProps } from "@earendil-works/pi-roam/v1/web/transcript";
 import { useEffect, useEffectEvent, useState } from "react";
+import type { ConversationKey } from "@earendil-works/pi-roam/v1/harness";
 import { type ArtifactFile, type ArtifactId, ArtifactKind } from "./contract.ts";
+import { LoadingStatus } from "./loading-status.tsx";
 import { messages } from "./messages.ts";
+import { SendToAgent } from "./send-to-agent.tsx";
 import styles from "./artifacts.module.css";
 
 /** What the viewer reads of the selected artifact. */
@@ -33,7 +36,7 @@ const ROW_READ = ["kind", "createdAt"] as const;
 
 /** The pane for session `session`: the artifacts as cards, newest first, or the one open in `route.value` with a back
  * header stripe. */
-export function ArtifactsPaneView({ session, route }: SidePartProps<ArtifactId | undefined>) {
+export function ArtifactsPaneView({ session, conversation, route }: SidePartProps<ArtifactId | undefined>) {
 	const { t } = useMessages(messages);
 	const listed = useThings(session, { kind: ArtifactKind });
 	const rows =
@@ -51,7 +54,11 @@ export function ArtifactsPaneView({ session, route }: SidePartProps<ArtifactId |
 		return (
 			<div className={styles.pane} data-artifacts-pane="">
 				<div className={styles.list} data-artifacts-list="">
-					{listed.kind === "loading" ? null : listed.kind === "unavailable" ? (
+					{listed.kind === "loading" ? (
+						<div className={styles.status}>
+							<LoadingStatus label={t("loading")} />
+						</div>
+					) : listed.kind === "unavailable" ? (
 						<NotAvailable />
 					) : listed.kind === "failed" ? (
 						<ErrorLine text={listed.error} />
@@ -79,11 +86,53 @@ export function ArtifactsPaneView({ session, route }: SidePartProps<ArtifactId |
 					<ArrowBackIcon />
 				</IconButton>
 				<span className={styles.headerTitle}>{selectedName ?? t("title")}</span>
+				<div className={styles.headerActions}>
+					<ArtifactSend
+						session={session}
+						conversation={conversation}
+						artifact={selected}
+						title={selectedName ?? t("title")}
+					/>
+				</div>
 			</div>
 			<div className={styles.viewer} data-artifacts-viewer="">
 				<ArtifactViewer key={selected} session={session} artifact={selected} title={selectedName ?? ""} />
 			</div>
 		</div>
+	);
+}
+
+/** What the agent receives when a person sends the artifact: the body, the link or the file names. */
+function snapshotOf(data: { readonly kind: string; readonly content: string; readonly url: string; readonly files: readonly ArtifactFile[] }): string {
+	if (data.kind === "markdown" || data.kind === "html") return data.content;
+	if (data.kind === "url") return data.url;
+	return data.files.map((file) => `${file.name} (${file.mime})`).join("\n");
+}
+
+/** The viewer header's Send to Agent control: the open artifact's snapshot, reviewed before it leaves the pane. */
+function ArtifactSend({
+	session,
+	conversation,
+	artifact,
+	title,
+}: {
+	readonly session: SessionId;
+	readonly conversation: ConversationKey;
+	readonly artifact: ArtifactId;
+	readonly title: string;
+}) {
+	const { t } = useMessages(messages);
+	const hold = useThing(ArtifactKind, session, artifact, READ);
+	if (hold.kind !== "ready" || hold.held.can.read === undefined) return null;
+	return (
+		<SendToAgent
+			compact
+			context={snapshotOf(hold.held.data)}
+			source={t("sendSource", title)}
+			t={t}
+			target={{ session, conversation }}
+			triggerLabel={t("paneSendTitle")}
+		/>
 	);
 }
 
@@ -128,7 +177,7 @@ function ArtifactViewer({
 }) {
 	const { t } = useMessages(messages);
 	const hold = useThing(ArtifactKind, session, artifact, READ);
-	if (hold.kind === "loading") return null;
+	if (hold.kind === "loading") return <LoadingStatus label={t("loading")} />;
 	if (hold.kind === "unavailable") return <NotAvailable />;
 	if (hold.kind === "failed") return <ErrorLine text={hold.error} />;
 	const { kind, content, url, files } = hold.held.data;
@@ -210,9 +259,10 @@ function ArtifactHtml({
 	readonly fileRef: string;
 	readonly title: string;
 }) {
+	const { t } = useMessages(messages);
 	const loaded = useViewUrl(read, fileRef);
 	if (loaded?.error !== undefined) return <ErrorLine text={loaded.error} />;
-	if (loaded?.url === undefined) return null;
+	if (loaded?.url === undefined) return <LoadingStatus label={t("loading")} />;
 	return (
 		<iframe
 			className={styles.frame}
@@ -234,9 +284,10 @@ function ArtifactImage({
 	readonly fileRef: string;
 	readonly alt: string;
 }) {
+	const { t } = useMessages(messages);
 	const loaded = useViewUrl(read, fileRef);
 	if (loaded?.error !== undefined) return <ErrorLine text={loaded.error} />;
-	if (loaded?.url === undefined) return null;
+	if (loaded?.url === undefined) return <LoadingStatus label={t("loading")} />;
 	return <img className={styles.image} data-artifact-image="" src={loaded.url} alt={alt} />;
 }
 

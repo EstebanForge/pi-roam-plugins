@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.1] - 2026-12-26
+
+### Added
+
+- Send to Agent control in the artifact viewer header: reviews a bounded snapshot (markdown/HTML body, link or image file names) plus an optional note, then sends it to the agent or posts it to chat (adapted from rcarmo/pi-roam-plugins shared/send-to-agent, MIT).
+- Labelled loading status (the WorkingMark comet) while the artifact list, an artifact or a stored file loads, instead of a blank pane.
+
 ## [0.1.0] - 2026-12-26
 
 ### Added

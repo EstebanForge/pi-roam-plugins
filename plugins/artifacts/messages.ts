@@ -32,5 +32,15 @@ export const messages = artifactsPlugin.messages({
 		allowNetworkOnly: "allowNetwork applies to HTML artifacts only.",
 		openArtifact: (title: string) => `Open artifact: ${title}`,
 		openArtifactFallback: "Open artifact",
+		sendSource: (title: string) => `Artifact: ${title}`,
+		paneSendTitle: "Send to Agent",
+		paneSendNote: "Optional note",
+		paneSendAction: "Send",
+		paneSendChat: "Post to chat",
+		paneSendChatHint: "Chat doesn't start a turn. The agent can read it with the next message.",
+		paneSendHint:
+			"Everyone who can read this conversation can see the message. Check for private details before sending.",
+		paneSendMissing: "Select something to share, then reopen this preview.",
+		paneSendTruncated: "Only the excerpt shown will be sent.",
 	},
 });

@@ -155,3 +155,16 @@
 	max-height: 100%;
 	object-fit: contain;
 }
+
+/* The header's Send to Agent control sits at the far end of the stripe. */
+.headerActions {
+	display: inline-flex;
+	margin-inline-start: auto;
+}
+
+/* A loading wait keeps the pane's padding. */
+.status {
+	display: flex;
+	justify-content: center;
+	padding: var(--semantic-dimension-space-gap-medium, 12px);
+}
