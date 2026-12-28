@@ -4,8 +4,7 @@ Plugins for [Pi Roam](https://github.com/earendil-works/pi/tree/main/apps/roam).
 
 > **Want to connect to your Pi Roam safely and privately?** The official Pi Roam apps reach your server through Radius, which terminates TLS at its servers and relays your pages and prompts in plaintext inside them. These shells embed a Tailscale node instead, so traffic stays end to end between you and your Pi:
 >
-> - [Pi Roam Desktop](https://github.com/EstebanForge/pi-roam-desktop): desktop shell (Tauri) with an embedded Tailscale node, no VPN app needed.
-> - [Pi Roam Android](https://github.com/EstebanForge/pi-roam-android): Android shell with an embedded Tailscale node, no VPN app needed.
+> - [Pi Roam Clients](https://github.com/EstebanForge/pi-roam-clients): desktop shell (Tauri) and mobile shells with an embedded Tailscale node, no VPN app needed.
 
 | Plugin | What it does |
 | --- | --- |
