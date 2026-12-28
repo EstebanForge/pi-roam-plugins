@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { describe, it } from "node:test";
 import type { AcpConfigOption } from "@estebanforge/pi-roam-acp-core/client";
-import { codexAdapter, permissionOutcome, resolveAdapter } from "../acp/adapter.ts";
+import { codexAdapter, permissionOutcome, prepareCodexHome, resolveAdapter } from "../acp/adapter.ts";
 import { modelFromDiscovery, parseCodexCatalog, toCodexEffort } from "../acp/models.ts";
 
 const configOptions: AcpConfigOption[] = [
@@ -60,6 +63,11 @@ describe("Codex catalog", () => {
 		assert.equal(model.provider, "codex");
 		assert.equal(model.reasoning, true);
 		assert.equal(model.contextWindow, 272_000);
+		// Pi Roam hides xhigh/max unless the map lists them; unsupported levels are null.
+		assert.equal(model.thinkingLevelMap?.xhigh, "xhigh");
+		assert.equal(model.thinkingLevelMap?.max, "max");
+		assert.equal(model.thinkingLevelMap?.minimal, null);
+		assert.equal(model.thinkingLevelMap?.off, null);
 	});
 
 	it("resolves the adapter binary", () => {
@@ -71,7 +79,7 @@ describe("Codex catalog", () => {
 });
 
 describe("Codex provider adapter", () => {
-	it("allows MCP tool approvals and rejects native tool permissions", () => {
+	it("allows MCP tool approvals once and rejects native tool permissions", () => {
 		const options = [
 			{ optionId: "allow_once", kind: "allow_once" },
 			{ optionId: "allow_session", kind: "allow_always" },
@@ -86,6 +94,10 @@ describe("Codex provider adapter", () => {
 		assert.deepEqual(permissionOutcome({ toolCall: { kind: "execute" }, options: [{ optionId: "allow_once", kind: "allow_once" }] }), {
 			outcome: { outcome: "cancelled" },
 		});
+		// A persistent allow is never picked, even for an MCP approval.
+		assert.deepEqual(permissionOutcome({ _meta: { is_mcp_tool_approval: true }, options: [{ optionId: "allow_session", kind: "allow_always" }] }), {
+			outcome: { outcome: "cancelled" },
+		});
 	});
 
 	it("maps a model row and reasoning to its config options", () => {
@@ -95,13 +107,50 @@ describe("Codex provider adapter", () => {
 		assert.equal(codexAdapter.effortOption({}), undefined);
 	});
 
-	it("spawns the configured binary read-only by default", () => {
-		const spec = codexAdapter.spawn({ CODEX_ACP_BIN: "/opt/codex-acp", PATH: "/bin" });
+	it("spawns the configured binary in an isolated home, read-only, with the native tools disabled", () => {
+		const cache = fs.mkdtempSync(path.join(os.tmpdir(), "codex-test-cache-"));
+		const spec = codexAdapter.spawn({ CODEX_ACP_BIN: "/opt/codex-acp", PATH: "/bin", XDG_CACHE_HOME: cache });
 		assert.equal(spec.command, "/opt/codex-acp");
 		assert.deepEqual(spec.args, []);
 		assert.equal(spec.env.PATH, "/bin");
 		assert.equal(spec.env.INITIAL_AGENT_MODE, "read-only");
-		const custom = codexAdapter.spawn({ CODEX_ACP_BIN: "/opt/codex-acp", INITIAL_AGENT_MODE: "workspace-write" });
-		assert.equal(custom.env.INITIAL_AGENT_MODE, "workspace-write");
+		assert.equal(spec.env.CODEX_HOME, path.join(cache, "pi-roam", "codex-provider", "home"));
+		const config = JSON.parse(String(spec.env.CODEX_CONFIG));
+		assert.equal(config.web_search, "disabled");
+		assert.equal(config.features.shell_tool, false);
+		assert.equal(config.features.unified_exec, false);
+		// A mode inherited from the environment cannot fail open into workspace-write or full access.
+		const custom = codexAdapter.spawn({
+			CODEX_ACP_BIN: "/opt/codex-acp",
+			XDG_CACHE_HOME: cache,
+			INITIAL_AGENT_MODE: "agent-full-access",
+			CODEX_CONFIG: JSON.stringify({ features: { apps: true, multi_agent: true } }),
+		});
+		assert.equal(custom.env.INITIAL_AGENT_MODE, "read-only");
+		const merged = JSON.parse(String(custom.env.CODEX_CONFIG));
+		assert.equal(merged.features.shell_tool, false);
+		assert.equal(merged.features.apps, false);
+		assert.equal(merged.features.multi_agent, true);
+	});
+
+	it("links the user's Codex login into the isolated home and carries a refreshed token back", () => {
+		const root = fs.mkdtempSync(path.join(os.tmpdir(), "codex-test-home-"));
+		const realHome = path.join(root, "real");
+		const cache = path.join(root, "cache");
+		fs.mkdirSync(realHome, { recursive: true });
+		const realAuth = path.join(realHome, "auth.json");
+		fs.writeFileSync(realAuth, '{"tokens":"old"}');
+		const home = prepareCodexHome({ CODEX_HOME: realHome, XDG_CACHE_HOME: cache });
+		const isolatedAuth = path.join(home, "auth.json");
+		assert.equal(fs.lstatSync(isolatedAuth).isSymbolicLink(), true);
+		assert.equal(fs.readlinkSync(isolatedAuth), realAuth);
+		// Simulate Codex replacing the symlink with a refreshed auth file.
+		fs.rmSync(isolatedAuth);
+		fs.writeFileSync(isolatedAuth, '{"tokens":"new"}');
+		const later = new Date(Date.now() + 5_000);
+		fs.utimesSync(isolatedAuth, later, later);
+		prepareCodexHome({ CODEX_HOME: realHome, XDG_CACHE_HOME: cache });
+		assert.equal(fs.readFileSync(realAuth, "utf8"), '{"tokens":"new"}');
+		assert.equal(fs.lstatSync(isolatedAuth).isSymbolicLink(), true);
 	});
 });

@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.2] - 2026-12-27
+
+### Fixed
+
+- A refused native tool is marked from the permission outcome (`permissionAllowed`), not the tool name: providers whose native permission requests carry no name (Codex) now get the native-tool nudge.
+- A native refusal that cancels the provider's turn (`stopReason: cancelled`, Codex's only reject option) is continued with the same-session corrective nudge instead of ending the stream as aborted.
+- `mapStopReason` takes the provider name, so refusal and unknown-stop-reason errors no longer say "Antigravity" for other providers.
+
 ## [0.1.1] - 2026-12-27
 
 ### Fixed

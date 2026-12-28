@@ -12,6 +12,7 @@ export {
 	type AcpStreamOptions,
 	type AcpTransientPolicy,
 	bridgePermissionOutcome,
+	permissionAllowed,
 	permissionOption,
 	permissionToolName,
 } from "./adapter.ts";

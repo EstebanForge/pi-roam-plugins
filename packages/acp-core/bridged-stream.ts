@@ -24,7 +24,7 @@ import {
 import {
 	type AcpAdapter,
 	type AcpStreamOptions,
-	permissionToolName,
+	permissionAllowed,
 } from "./adapter.ts";
 import {
 	type AgentSession,
@@ -111,8 +111,10 @@ async function openSession<D>(
 		mcpServers: () => (created === undefined ? [] : [mcpServerEntry(created, port)]),
 		onUpdate: (_sid, update) => created?.onUpdate?.(update),
 		onPermission: async (params) => {
-			if (created !== undefined && !adapter.isBridgeTool(permissionToolName(params))) created.refusedNative = true;
-			return adapter.permissionOutcome(params);
+			const outcome = adapter.permissionOutcome(params);
+			// Mark a refused native tool from the outcome, not the tool name: Codex's native permission requests carry no name.
+			if (created !== undefined && !permissionAllowed(params, outcome)) created.refusedNative = true;
+			return outcome;
 		},
 	});
 	let session: AgentSession | undefined;
@@ -578,11 +580,14 @@ export function streamAcpBridged<D>(
 					output.usage.totalTokens += est.totalTokens;
 				}
 				calculateCost(model, output.usage);
-				const mapped = mapStopReason(result.stopReason);
+				const mapped = mapStopReason(result.stopReason, adapter.name);
 				const answered = output.content.some(
 					(block) => (block.type === "text" && block.text.trim() !== "") || block.type === "toolCall",
 				);
-				if (mapped.stopReason === "stop" && !answered) {
+				// A refused native tool can leave the prompt cancelled (Codex answers the only reject option with cancel) or
+				// with only thoughts (Antigravity's cascade): continue the same session with a corrective prompt.
+				const nativeCancelled = result.stopReason === "cancelled" && active.refusedNative === true && options.signal?.aborted !== true;
+				if ((mapped.stopReason === "stop" && !answered) || (nativeCancelled && !answered)) {
 					// The agent ended the prompt with only thoughts (for example after a refused native tool cancelled its
 					// cascade): continue the same session with a corrective prompt before reporting a failure.
 					const policy = adapter.emptyAnswer;

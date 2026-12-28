@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.1.1] - 2026-12-27
+
+### Fixed
+
+- Codex now runs in an isolated `CODEX_HOME` (`~/.cache/pi-roam/codex-provider/home`) that holds only an `auth.json` symlink to the machine's Codex login, so the user's `rules/default.rules` allow list, hooks, MCP servers (context7), plugins, skills and config never reach provider sessions; a login refreshed by Codex is copied back to `~/.codex/auth.json` and re-linked.
+- Read-only mode is forced (an inherited `INITIAL_AGENT_MODE` can no longer fail open into workspace-write or full access); the native shell and exec tools, image view, browser use and apps are disabled through `CODEX_CONFIG`, and web search is disabled.
+- MCP tool approvals allow only once (never `allow_session`/`allow_always`); native permission refusals are recognized from the outcome rather than the tool name, and a refusal that cancels the Codex turn is continued with a corrective nudge instead of ending the stream as aborted.
+- `xhigh` and `max` are offered in the model's thinking levels through `thinkingLevelMap`; unsupported levels are hidden.
+- The adapter check only reports `loggedOut` for real auth errors, the authorize message says `codex login`, and the auth source is `Codex`.
+
 ## [0.1.0] - 2026-12-27
 
 ### Added

@@ -304,6 +304,17 @@ describe("bridged stream over the ACP core", () => {
 		assert.match(prompts[1]!, /native nudge/);
 	});
 
+	it("nudges after a native permission refusal that cancels the turn (Codex-style, no tool name)", async () => {
+		const log = promptLog();
+		const events = await runStream(testAdapter(), { FAKE_ACP_CANCEL_AFTER_REFUSAL: "1", FAKE_ACP_PROMPT_LOG: log.path }, "core-empty-4");
+		const done = events.find((event) => event.type === "done");
+		assert.ok(done?.message, "expected a done event");
+		assert.match(done.message.content.map((block) => block.text ?? "").join(""), /continued with mcp/);
+		const prompts = log.read();
+		assert.equal(prompts.length, 2);
+		assert.match(prompts[1]!, /native nudge/);
+	});
+
 	it("retries a transient startup error on a fresh session", async () => {
 		const log = promptLog();
 		const adapter = testAdapter({

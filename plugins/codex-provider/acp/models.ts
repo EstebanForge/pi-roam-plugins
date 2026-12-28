@@ -144,6 +144,18 @@ export function toCodexEffort(
 	return defaultEffort && efforts.includes(defaultEffort) ? defaultEffort : efforts[0];
 }
 
+const THINKING_LEVELS = ["off", "minimal", "low", "medium", "high", "xhigh", "max"] as const;
+
+/**
+ * Maps every Pi Roam thinking level to the effort the model offers, null when it does not: Pi Roam hides xhigh and
+ * max unless the map lists them, so the adapter's full effort list must be spelled out here.
+ */
+function thinkingLevelMapOf(efforts: readonly CodexEffort[]): NonNullable<Model<Api>["thinkingLevelMap"]> {
+	const map: Record<string, string | null> = {};
+	for (const level of THINKING_LEVELS) map[level] = efforts.includes(level as CodexEffort) ? level : null;
+	return map as NonNullable<Model<Api>["thinkingLevelMap"]>;
+}
+
 export function modelFromDiscovery(row: DiscoveredCodexModel): Model<Api> {
 	return {
 		id: row.id,
@@ -152,6 +164,7 @@ export function modelFromDiscovery(row: DiscoveredCodexModel): Model<Api> {
 		provider: PROVIDER_ID,
 		baseUrl: "acp://codex",
 		reasoning: row.efforts.length > 0,
+		...(row.efforts.length > 0 ? { thinkingLevelMap: thinkingLevelMapOf(row.efforts) } : {}),
 		input: ["text"],
 		cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
 		contextWindow: row.contextWindow,

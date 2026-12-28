@@ -239,7 +239,7 @@ export default defineFacet((host, self) => {
 					if (state === "missing")
 						throw refused("Codex: the Codex ACP adapter was not found.", messages.message("missing"));
 					if (state === "loggedOut") {
-						throw refused("Codex: run `codex auth login` in a terminal to sign in.", messages.message("loggedOut"));
+						throw refused("Codex: run `codex login` in a terminal to sign in.", messages.message("loggedOut"));
 					}
 					if (state === "checking") {
 						throw refused("Codex: still checking the adapter.", messages.message("checking"));
@@ -247,7 +247,7 @@ export default defineFacet((host, self) => {
 					if (state !== "ready") {
 						throw refused(`Codex: ${detail || "not ready"}`, messages.message("unknown", detail));
 					}
-					return { auth: { apiKey: "codex" }, source: "Codex Code" };
+					return { auth: { apiKey: "codex" }, source: "Codex" };
 				},
 				signInAgain: async () => {
 					throw invalid("args", "codex: no in-app sign-in", { message: messages.message("noSignIn") });

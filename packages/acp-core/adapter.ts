@@ -90,6 +90,19 @@ export function permissionToolName(params: unknown): string {
 	return typeof p?.toolCall?.name === "string" ? p.toolCall.name : "";
 }
 
+/** Whether a permission answer allows the request (a selected option whose kind starts with `allow`). */
+export function permissionAllowed(params: unknown, outcome: AcpPermissionOutcome): boolean {
+	if (outcome.outcome.outcome !== "selected") return false;
+	const selected = outcome.outcome.optionId;
+	const p = params as { options?: unknown } | null;
+	if (!Array.isArray(p?.options)) return false;
+	for (const option of p.options) {
+		const o = option as { optionId?: unknown; kind?: unknown } | null;
+		if (typeof o?.optionId === "string" && o.optionId === selected) return typeof o.kind === "string" && o.kind.startsWith("allow");
+	}
+	return false;
+}
+
 /** Whether `params` offers a permission option whose kind starts with `prefix` (an allow, a reject). */
 export function permissionOption(params: unknown, test: (kind: string) => boolean): { optionId: string; kind: string } | undefined {
 	const p = params as { options?: unknown } | null;

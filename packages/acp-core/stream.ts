@@ -198,7 +198,7 @@ export function streamAcpText<D>(
 			}
 			calculateCost(model, output.usage);
 
-			const mapped = mapStopReason(result.stopReason);
+			const mapped = mapStopReason(result.stopReason, adapter.name);
 			output.stopReason = mapped.stopReason;
 			if (mapped.errorMessage) output.errorMessage = mapped.errorMessage;
 			if (mapped.stopReason === "aborted" || mapped.stopReason === "error") {

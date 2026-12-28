@@ -100,6 +100,32 @@ rl.on("line", (line) => {
 			}
 			return;
 		}
+		if (process.env.FAKE_ACP_CANCEL_AFTER_REFUSAL === "1") {
+			if (promptCount === 1) {
+				thought(sid, "Thinking...");
+				// Codex-shaped native request: no tool name, the only reject option is cancel, and cancelling stops the turn.
+				send({
+					jsonrpc: "2.0",
+					id: 99,
+					method: "session/request_permission",
+					params: {
+						toolCall: { toolCallId: "edit-1", kind: "edit", status: "pending" },
+						options: [
+							{ optionId: "allow_once", kind: "allow_once", name: "Yes, proceed" },
+							{ optionId: "allow_for_session", kind: "allow_always", name: "Yes, and don't ask again" },
+							{ optionId: "cancel", kind: "reject_once", name: "No, and tell Codex what to do differently" },
+						],
+					},
+				});
+				pendingPermission = () => {
+					send({ jsonrpc: "2.0", id: msg.id, result: { stopReason: "cancelled" } });
+				};
+				return;
+			}
+			message(sid, "continued with mcp");
+			finish(msg.id, usage);
+			return;
+		}
 		if (process.env.FAKE_ACP_EMPTY_AFTER_REFUSAL === "1") {
 			if (promptCount === 1) {
 				thought(sid, "Thinking...");

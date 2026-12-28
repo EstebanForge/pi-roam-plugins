@@ -78,7 +78,10 @@ export function lastUserText(context: TranscriptContext): string | undefined {
 	return undefined;
 }
 
-export function mapStopReason(reason: string): { stopReason: "stop" | "length" | "aborted" | "error"; errorMessage?: string } {
+export function mapStopReason(
+	reason: string,
+	providerName = "The provider",
+): { stopReason: "stop" | "length" | "aborted" | "error"; errorMessage?: string } {
 	switch (reason) {
 		case "end_turn":
 		case "stop_sequence":
@@ -88,9 +91,9 @@ export function mapStopReason(reason: string): { stopReason: "stop" | "length" |
 		case "cancelled":
 			return { stopReason: "aborted" };
 		case "refusal":
-			return { stopReason: "error", errorMessage: "Antigravity refused to complete the request." };
+			return { stopReason: "error", errorMessage: `${providerName} refused to complete the request.` };
 		default:
-			return { stopReason: "error", errorMessage: `Unhandled Antigravity stop reason: ${reason}` };
+			return { stopReason: "error", errorMessage: `Unhandled ${providerName} stop reason: ${reason}` };
 	}
 }
 

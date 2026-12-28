@@ -1,7 +1,7 @@
 {
 	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
 	"name": "estebanforge.codexprovider",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"title": "Codex",
 	"description": "Codex models in Pi Roam through the Codex ACP adapter (codex-acp), using your Codex login.",
 	"icon": "smart_toy"
