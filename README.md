@@ -17,7 +17,7 @@ Plugins for [Pi Roam](https://github.com/earendil-works/pi/tree/main/apps/roam).
 | [Ask Peer](plugins/ask-peer/README.md) | Delegates a task to the Claude Code, Codex or Antigravity CLI |
 | [Ask User Question](plugins/ask-user-question/README.md) | A structured questionnaire the model puts to a person instead of guessing |
 | [Atlassian](plugins/atlassian-me/README.md) | Jira and Confluence tools that act as you |
-| [At a Glance](plugins/attention-home/README.md) | At-a-glance app with pending Inbox requests, active, unread and recent sessions across projects, plus the quick-chat composer |
+| [At a Glance](plugins/at-a-glance/README.md) | At-a-glance app with pending Inbox requests, active, unread and recent sessions across projects, plus the quick-chat composer |
 | [Background Bash](plugins/background-bash/README.md) | Runs shell commands detached in the background, reads output, waits, kills, and wakes the agent on exit |
 | [Claude Provider](plugins/claude-provider/README.md) | Claude models through Claude Code's ACP adapter and your Claude Code login |
 | [Codex](plugins/codex-provider/README.md) | Codex models through the Codex ACP adapter (`codex-acp`) and your Codex login |
@@ -28,7 +28,9 @@ Plugins for [Pi Roam](https://github.com/earendil-works/pi/tree/main/apps/roam).
 | [RTK Optimizer](plugins/rtk-optimizer/README.md) | Rewrites bash commands to their rtk equivalents and compacts noisy tool output |
 | [Session Auto Name](plugins/session-auto-name/README.md) | Names a session from its first message with a small model call |
 | [Slack](plugins/slack-me/README.md) | Slack tools that act as you |
+| [Theme: Catppuccin Mocha](plugins/theme-catppuccin-mocha/README.md) | Applies the Catppuccin Mocha palette to Pi Roam dark mode |
 | [Todos](plugins/todos/README.md) | Session-owned task lists with open-task reinjection |
+| [Voice Input](plugins/voice-input/README.md) | Dictate into the composer with the plugin's own Parakeet speech server on this machine, a given address, or the browser's recognizer |
 | [Web Providers](plugins/web-providers/README.md) | Web search, contents, grounded answers and research routed per tool through Exa and Brave |
 | [Zendesk](plugins/zendesk-me/README.md) | Zendesk Support read tools |
 
@@ -38,7 +40,7 @@ Plugins for [Pi Roam](https://github.com/earendil-works/pi/tree/main/apps/roam).
 npm run verify
 ```
 
-`packages/` holds the shared published packages: `@estebanforge/pi-roam-acp-core` (used by the Claude, Antigravity and Codex providers), `@estebanforge/pi-roam-approval-core` (used by the git-me, Asana, Slack and Atlassian write gates) and `@estebanforge/pi-roam-agy-models` (the agy model grammar shared by the Antigravity provider and ask-peer). After editing either, run `npm run sync:packages` so the plugins' local builds see the new build; their tests run with `npm run test:packages`.
+`packages/` holds the shared published packages: `@estebanforge/pi-roam-acp-core` (used by the Claude, Antigravity and Codex providers), `@estebanforge/pi-roam-approval-core` (used by the git-me, Asana, Slack and Atlassian write gates) and `@estebanforge/pi-roam-agy-models` (the agy model grammar shared by the Antigravity provider and ask-peer). After editing any of them, run `npm run sync:packages` so the plugins' local builds see the new build; their tests run with `npm run test:packages`.
 
 Each plugin tests against a fake CLI binary and needs no login or network. See [AGENTS.md](AGENTS.md) for conventions.
 
