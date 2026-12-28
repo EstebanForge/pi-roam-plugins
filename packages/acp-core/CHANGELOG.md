@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- A live session (including one parked on a tool call) is reopened with the full transcript when another provider's assistant message appears in the transcript since its last prompt: a mid-conversation model switch away and back no longer resumes the stale session with only the new user message (which made the model miss everything the other model said).
+
 ## [0.1.2] - 2026-12-27
 
 ### Fixed

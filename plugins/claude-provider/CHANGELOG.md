@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- a mid-conversation model switch back to this provider reopens the ACP session with the full transcript, so the model sees the turns another provider answered in between (shared `acp-core` fix).
+
 ## [0.1.6] - 2026-12-27
 
 ### Fixed

@@ -201,12 +201,20 @@ async function syncModelOptions<D>(
 	session.appliedOptions = key;
 }
 
-/** Whether the transcript was rewound or compacted since the live session was last sent it. */
-function transcriptDiverged(session: AgentSession, context: TranscriptContext): boolean {
+/** Whether the transcript was rewound, compacted, or continued by another provider since the live session was last sent it. */
+function transcriptDiverged(session: AgentSession, context: TranscriptContext, model: Model<Api>): boolean {
 	if (session.messageCount === undefined) return false;
 	if (context.messages.length < session.messageCount) return true;
 	const previous = context.messages[session.messageCount - 1] as { readonly timestamp?: number } | undefined;
-	return previous?.timestamp !== session.lastTimestamp;
+	if (previous?.timestamp !== session.lastTimestamp) return true;
+	// The live session only knows the turns it was sent. An assistant message from another provider or API means a
+	// different model answered in between (a mid-conversation model switch), which this session never saw.
+	for (let index = session.messageCount; index < context.messages.length; index++) {
+		const msg = context.messages[index] as { readonly role?: unknown; readonly api?: unknown; readonly provider?: unknown } | undefined;
+		if (msg?.role !== "assistant") continue;
+		if (msg.api !== model.api || msg.provider !== model.provider) return true;
+	}
+	return false;
 }
 
 export function streamAcpBridged<D>(
@@ -371,6 +379,12 @@ export function streamAcpBridged<D>(
 				clearTimeout(session.ttl);
 				session.ttl = undefined;
 			}
+			// A parked turn resumes by answering its call. If the transcript diverged since that prompt (a compaction, or
+			// another model answering in between), the parked session never saw it: reopen with the full transcript.
+			if (session !== undefined && session.started && transcriptDiverged(session, context, model)) {
+				await closeSession(sessionId);
+				session = undefined;
+			}
 
 			// A new user message after tool results steers the run: the in-flight turn is cancelled and a new prompt sent.
 			const steering = lastMessage?.role === "user";
@@ -435,8 +449,8 @@ export function streamAcpBridged<D>(
 				}
 				// A parked turn resumes the agent; a new user turn sends the new message (or the full transcript on a fresh session).
 				if (active.turn !== undefined && active.turn.done) active.turn = undefined;
-				if (active.turn === undefined && active.started && transcriptDiverged(active, context)) {
-					// Rewind or compaction: the live session's history no longer matches the transcript; start it anew.
+				if (active.turn === undefined && active.started && transcriptDiverged(active, context, model)) {
+					// Rewind, compaction or another model's turn: the live session's history no longer matches the transcript; start it anew.
 					await closeSession(sessionId);
 					active = await openSession(adapter, sessionId, model, options, tools);
 					active.tools = tools;

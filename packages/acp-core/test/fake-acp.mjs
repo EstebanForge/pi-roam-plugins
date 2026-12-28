@@ -14,6 +14,7 @@ let configOptions = baseOptions;
 let model = "";
 let meta;
 let mcpCount = 0;
+let mcpServers = [];
 let promptCount = 0;
 let pendingPermission = null;
 const rl = readline.createInterface({ input: process.stdin, crlfDelay: Number.POSITIVE_INFINITY });
@@ -38,6 +39,7 @@ rl.on("line", (line) => {
 		if (sessionLog) fs.appendFileSync(sessionLog, "new\n");
 		meta = msg.params?._meta;
 		mcpCount = Array.isArray(msg.params?.mcpServers) ? msg.params.mcpServers.length : 0;
+		mcpServers = Array.isArray(msg.params?.mcpServers) ? msg.params.mcpServers : [];
 		if (process.env.FAKE_ACP_NOISE === "1") process.stdout.write("Opening in existing browser session.\n");
 		send({ jsonrpc: "2.0", id: msg.id, result: { sessionId: "fake-session-1", configOptions } });
 		return;
@@ -70,6 +72,25 @@ rl.on("line", (line) => {
 			fs.writeFileSync(countFile, String(promptCount));
 		} else {
 			promptCount++;
+		}
+		if (process.env.FAKE_ACP_TOOL_CALL === "1") {
+			// Call the bridged MCP tool and answer with what it returned; the stream parks until Pi Roam sends the result.
+			const server = mcpServers[0];
+			const headers = { "content-type": "application/json" };
+			for (const header of server?.headers ?? []) headers[header.name] = header.value;
+			void fetch(server.url, {
+				method: "POST",
+				headers,
+				body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "read", arguments: { path: "x" } } }),
+			})
+				.then((response) => response.json())
+				.then((json) => {
+					const text = (json.result?.content ?? []).map((item) => item.text ?? "").join("");
+					message(sid, `tool said: ${text}`);
+					finish(msg.id, usage);
+				})
+				.catch(() => finish(msg.id));
+			return;
 		}
 		if (process.env.FAKE_ACP_TRANSIENT_ALWAYS === "1") {
 			message(sid, "plan model not specified: failed to construct executor");

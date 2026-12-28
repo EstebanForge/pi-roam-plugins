@@ -48,7 +48,8 @@ export type AgentSession = {
 	/** The model and effort options applied to the session (a change on a live session reapplies them). */
 	appliedOptions?: string;
 	/** How many transcript messages the live session was last sent, and the last one's timestamp (a shorter or changed
-	 * transcript means a rewind or compaction: the session is reopened with the full transcript). */
+	 * transcript means a rewind or compaction, and a foreign assistant message after it means another model answered in
+	 * between: the session is reopened with the full transcript). */
 	messageCount?: number;
 	lastTimestamp?: number;
 	/** The active stream call's listeners. */

@@ -411,4 +411,158 @@ describe("bridged stream over a live session", () => {
 		dropAllSessions();
 		assert.equal(fs.readFileSync(sessionLog, "utf8").trim().split("\n").length, 2);
 	});
+
+	it("reopens the session with the full transcript after another provider answered in between", async () => {
+		const sessionLog = logFile("acp-core-session-");
+		const promptLog = logFile("acp-core-prompts-");
+		const env = { FAKE_ACP_SESSION_LOG: sessionLog, FAKE_ACP_PROMPT_LOG: promptLog };
+		const provider = createAcpProvider(testAdapter());
+		const system = { role: "system", content: "sys", toolsAdded: [{ name: "read", description: "", parameters: {} }] };
+		const firstContext = {
+			messages: [system, { role: "user", content: "hello one", timestamp: 1000 }],
+		} as never;
+		const switchedContext = {
+			messages: [
+				system,
+				{ role: "user", content: "hello one", timestamp: 1000 },
+				{
+					role: "assistant",
+					content: [{ type: "text", text: "answer from another model" }],
+					api: "other-api",
+					provider: "other",
+					model: "other-model",
+					timestamp: 1500,
+				},
+				{ role: "user", content: "hello two", timestamp: 2000 },
+			],
+		} as never;
+		for await (const _event of provider.stream(model, firstContext, { sessionId: "core-live-3", env, cwd: os.tmpdir() })) {
+			// drain
+		}
+		for await (const _event of provider.stream(model, switchedContext, { sessionId: "core-live-3", env, cwd: os.tmpdir() })) {
+			// drain
+		}
+		const { dropAllSessions } = await import("../bridge.ts");
+		dropAllSessions();
+		assert.equal(fs.readFileSync(sessionLog, "utf8").trim().split("\n").length, 2);
+		const prompts = fs
+			.readFileSync(promptLog, "utf8")
+			.trim()
+			.split("\n")
+			.map((line) => JSON.parse(line) as string);
+		assert.match(prompts[1]!, /hello one/);
+		assert.match(prompts[1]!, /answer from another model/);
+		assert.match(prompts[1]!, /hello two/);
+	});
+
+	it("reopens a parked session when another provider answered while its call was parked", async () => {
+		const sessionLog = logFile("acp-core-session-");
+		const promptLog = logFile("acp-core-prompts-");
+		const env = { FAKE_ACP_SESSION_LOG: sessionLog, FAKE_ACP_PROMPT_LOG: promptLog, FAKE_ACP_TOOL_CALL: "1" };
+		const provider = createAcpProvider(testAdapter());
+		const system = { role: "system", content: "sys", toolsAdded: [{ name: "read", description: "", parameters: {} }] };
+		const firstContext = {
+			messages: [system, { role: "user", content: "hello one", timestamp: 1000 }],
+		} as never;
+		const parked: Array<{ type: string; message?: { content: Array<{ type: string; id?: string }> } }> = [];
+		for await (const event of provider.stream(model, firstContext, { sessionId: "core-live-5", env, cwd: os.tmpdir() })) {
+			parked.push(event as never);
+		}
+		const done = parked.find((event) => event.type === "done");
+		const toolCall = done?.message?.content.find((block) => block.type === "toolCall");
+		assert.ok(toolCall?.id, "expected a parked toolCall");
+		const secondContext = {
+			messages: [
+				system,
+				{ role: "user", content: "hello one", timestamp: 1000 },
+				{
+					role: "assistant",
+					content: [{ type: "toolCall", id: toolCall.id, name: "read", arguments: { path: "x" } }],
+					api: "acp-test",
+					provider: "test",
+					model: "sonnet",
+					timestamp: 1100,
+				},
+				{
+					role: "toolResult",
+					toolCallId: toolCall.id,
+					toolName: "read",
+					content: [{ type: "text", text: "the file" }],
+					isError: false,
+					timestamp: 1200,
+				},
+				{
+					role: "assistant",
+					content: [{ type: "text", text: "answer from another model" }],
+					api: "other-api",
+					provider: "other",
+					model: "other-model",
+					timestamp: 1500,
+				},
+				{
+					role: "toolResult",
+					toolCallId: "other-1",
+					toolName: "read",
+					content: [{ type: "text", text: "foreign file" }],
+					isError: false,
+					timestamp: 1600,
+				},
+			],
+		} as never;
+		for await (const _event of provider.stream(model, secondContext, { sessionId: "core-live-5", env, cwd: os.tmpdir() })) {
+			// drain
+		}
+		const { dropAllSessions } = await import("../bridge.ts");
+		dropAllSessions();
+		assert.equal(fs.readFileSync(sessionLog, "utf8").trim().split("\n").length, 2);
+		const prompts = fs
+			.readFileSync(promptLog, "utf8")
+			.trim()
+			.split("\n")
+			.map((line) => JSON.parse(line) as string);
+		assert.match(prompts[1]!, /answer from another model/);
+		assert.match(prompts[1]!, /the file/);
+	});
+
+	it("keeps the live session when the turn in between was its own", async () => {
+		const sessionLog = logFile("acp-core-session-");
+		const promptLog = logFile("acp-core-prompts-");
+		const env = { FAKE_ACP_SESSION_LOG: sessionLog, FAKE_ACP_PROMPT_LOG: promptLog };
+		const provider = createAcpProvider(testAdapter());
+		const system = { role: "system", content: "sys", toolsAdded: [{ name: "read", description: "", parameters: {} }] };
+		const firstContext = {
+			messages: [system, { role: "user", content: "hello one", timestamp: 1000 }],
+		} as never;
+		const nextContext = {
+			messages: [
+				system,
+				{ role: "user", content: "hello one", timestamp: 1000 },
+				{
+					role: "assistant",
+					content: [{ type: "text", text: "my own answer" }],
+					api: "acp-test",
+					provider: "test",
+					model: "sonnet",
+					timestamp: 1500,
+				},
+				{ role: "user", content: "hello two", timestamp: 2000 },
+			],
+		} as never;
+		for await (const _event of provider.stream(model, firstContext, { sessionId: "core-live-4", env, cwd: os.tmpdir() })) {
+			// drain
+		}
+		for await (const _event of provider.stream(model, nextContext, { sessionId: "core-live-4", env, cwd: os.tmpdir() })) {
+			// drain
+		}
+		const { dropAllSessions } = await import("../bridge.ts");
+		dropAllSessions();
+		assert.equal(fs.readFileSync(sessionLog, "utf8").trim().split("\n").length, 1);
+		const prompts = fs
+			.readFileSync(promptLog, "utf8")
+			.trim()
+			.split("\n")
+			.map((line) => JSON.parse(line) as string);
+		assert.match(prompts[1]!, /hello two/);
+		assert.doesNotMatch(prompts[1]!, /hello one/);
+	});
 });
