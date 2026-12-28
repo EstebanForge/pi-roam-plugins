@@ -3,6 +3,7 @@ import { quotasPlugin } from "./plugin.ts";
 export const messages = quotasPlugin.messages({
 	en: {
 		app: "Provider Quotas",
+		railLink: "Quotas",
 		settingsTitle: "Quotas",
 		settingsNote:
 			"Pick which providers show on the quota page and drag or use the arrows to set their order. All are off by default; the choice is saved on the server.",
