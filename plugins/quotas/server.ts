@@ -19,9 +19,10 @@ import {
 } from "@earendil-works/pi-roam/v1";
 import { Http, type HttpRequest, type HttpResponse, thingServer } from "@earendil-works/pi-roam/v1/server";
 import { QuotasSettings, QuotasSettingsKind, type SomeSettings } from "./contract.ts";
-import { STATE_PATH } from "./own.ts";
+import { STATE_PATH, SYSTEM_PATH } from "./own.ts";
 import { applySettings, cleanEnabled, cleanOrder, DEFAULT_SETTINGS, unknownIds } from "./lib/settings.ts";
 import { QuotaService } from "./lib/service.ts";
+import { systemMetricsSampler } from "./lib/system-sampler.ts";
 import { SUPPORTED_PROVIDERS, type QuotasStateResponse } from "./lib/types.ts";
 import { quotasPlugin } from "./plugin.ts";
 
@@ -68,6 +69,7 @@ export default defineFacet((host) => {
 		s.contribute(Http, {
 			routes: {
 				[`GET ${STATE_PATH}`]: { handler: stateRoute },
+				[`GET ${SYSTEM_PATH}`]: { handler: systemMetricsRoute },
 			},
 		});
 	});
@@ -122,4 +124,18 @@ export async function stateRoute(request: HttpRequest, ctx: Ctx): Promise<HttpRe
 		snapshot,
 	};
 	return { kind: "json", value: state as unknown as JsonValue };
+}
+
+/** GET system-metrics: one CPU/RAM sample of the Pi's machine, no-store; 503 when the platform has no sampler. */
+export async function systemMetricsRoute(_request: HttpRequest, ctx: Ctx): Promise<HttpResponse> {
+	if (ctx.principal?.kind !== "person") return { kind: "error", status: 403 };
+	const headers = { "Cache-Control": "no-store" };
+	const sampler = systemMetricsSampler();
+	if (sampler === undefined) return { kind: "json", status: 503, headers, value: { error: "unavailable" } };
+	try {
+		const sample = await sampler();
+		return { kind: "json", headers, value: sample as unknown as JsonValue };
+	} catch {
+		return { kind: "json", status: 503, headers, value: { error: "unavailable" } };
+	}
 }

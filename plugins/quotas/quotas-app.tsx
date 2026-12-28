@@ -22,6 +22,7 @@ import { LoadingStatus } from "./loading-status.tsx";
 import { messages } from "./messages.ts";
 import { STATE_PATH, workspaceRoute } from "./own.ts";
 import styles from "./quotas.module.css";
+import { SystemMetrics } from "./system-metrics.tsx";
 
 const AUTO_REFRESH_MS = 10 * 60 * 1000;
 const POLL_MS = 3000;
@@ -161,6 +162,8 @@ function QuotasPage({ workspace }: { readonly workspace: WorkspaceId }) {
 						) : null}
 					</div>
 				</header>
+
+				<SystemMetrics />
 
 				{updatedAt !== "" ? (
 					<div className={styles.syncLine}>
