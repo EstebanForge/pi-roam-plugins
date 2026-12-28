@@ -175,7 +175,9 @@ export function SettingsSettings({
 					}
 				})}
 			</RowList>
-			<ModelRow custom={(data.modelDir ?? "").trim() !== ""} />
+			<RowList>
+				<ModelRow custom={(data.modelDir ?? "").trim() !== ""} />
+			</RowList>
 			<KeyRow held={held} keySet={data.keySet} readOnly={readOnly} />
 		</Stack>
 	);
@@ -187,7 +189,7 @@ const MODEL_READ = ["status", "done", "total", "problem"] as const;
 /** The Parakeet model: its state, and the Download / Remove buttons (the cache copy; a model folder set above is used as it is). */
 function ModelRow({ custom }: { readonly custom: boolean }) {
 	const hold = useHeld(VoiceModel, {}, MODEL_READ);
-	const action = useAction(hold);
+	const action = useAction(hold.kind === "ready" ? hold.held : undefined);
 	if (custom) {
 		return (
 			<li>
@@ -199,7 +201,7 @@ function ModelRow({ custom }: { readonly custom: boolean }) {
 	const { status, done, total, problem } = hold.held.data;
 	const plain = hold.held.plain;
 	const pct = total > 0 ? Math.round((done / total) * 100) : 0;
-	const mb = (bytes: number) => Math.round(bytes / 1e6);
+	const mb = (bytes: number) => Math.round(bytes / 1024 / 1024);
 	return (
 		<li>
 			<RowNote>

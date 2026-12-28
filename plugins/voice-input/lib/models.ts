@@ -6,7 +6,7 @@ import { createHash } from "node:crypto";
 import { createWriteStream, existsSync, statSync } from "node:fs";
 import { mkdir, rename, rm, stat } from "node:fs/promises";
 import { join } from "node:path";
-import { Readable } from "node:stream";
+import { Readable, Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
 
 /** Where the model files come from (the sherpa-onnx Parakeet TDT 0.6B v3 int8 export). */
@@ -118,14 +118,24 @@ export async function downloadFiles(
 		}
 		const hash = createHash("sha256");
 		let written = 0;
-		const source = Readable.fromWeb(response.body as never);
-		source.on("data", (chunk: Buffer) => {
-			hash.update(chunk);
-			written += chunk.length;
-			onBytes(finished + written);
+		let reported = Date.now();
+		// Hashing and progress happen inside the pipeline (a data listener would switch the stream to flowing mode
+		// before pipe attaches); progress is reported at most every 200 ms and once at the end.
+		const tap = new Transform({
+			transform(chunk: Buffer, _encoding, done) {
+				hash.update(chunk);
+				written += chunk.length;
+				const now = Date.now();
+				if (now - reported >= 200) {
+					reported = now;
+					onBytes(finished + written);
+				}
+				done(null, chunk);
+			},
 		});
 		try {
-			await pipeline(source, createWriteStream(part));
+			await pipeline(Readable.fromWeb(response.body as never), tap, createWriteStream(part));
+			onBytes(finished + written);
 		} catch (error) {
 			await rm(part, { force: true });
 			throw new Error(`${file.name}: ${error instanceof Error ? error.message : String(error)}`);
@@ -180,11 +190,14 @@ export class ModelDownload {
 	}
 
 	state(): ModelState {
-		if (this.#running === undefined)
-			this.#state = {
-				...this.#read(),
-				...(this.#state.status === "failed" ? { status: "failed" as const, problem: this.#state.problem } : {}),
-			};
+		if (this.#running === undefined) {
+			const read = this.#read();
+			// Files that are all there now win over an earlier failure; a failure otherwise stays until the next start.
+			if (read.status === "ready") this.#state = read;
+			else if (this.#state.status === "failed")
+				this.#state = { ...read, status: "failed", problem: this.#state.problem };
+			else this.#state = read;
+		}
 		return this.#state;
 	}
 

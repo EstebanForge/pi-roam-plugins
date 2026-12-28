@@ -18,6 +18,7 @@ import (
 	"log"
 	"net"
 	"net/http"
+	"os"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -41,6 +42,9 @@ func decodeWav(b []byte) ([]float32, error) {
 		body := b[pos+8 : min(pos+8+int(size), len(b))]
 		switch id {
 		case "fmt ":
+			if len(body) < 16 {
+				return nil, fmt.Errorf("fmt chunk too short")
+			}
 			channels = binary.LittleEndian.Uint16(body[2:4])
 			rate = binary.LittleEndian.Uint32(body[4:8])
 			bits = binary.LittleEndian.Uint16(body[14:16])
@@ -126,5 +130,11 @@ func main() {
 	recMu.Unlock()
 	ready.Store(true)
 	log.Printf("model warm in %s", time.Since(t0).Round(time.Millisecond))
+	// The parent (the Pi's server) holds our standard input open; when it closes (a crash, a kill) we end too.
+	go func() {
+		_, _ = io.Copy(io.Discard, os.Stdin)
+		log.Printf("stdin closed, exiting")
+		os.Exit(0)
+	}()
 	select {}
 }

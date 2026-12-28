@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
@@ -104,6 +104,36 @@ describe("the Parakeet model download", () => {
 			await failing.settled();
 			assert.equal(failing.state().status, "failed");
 			assert.match(failing.state().problem, /404/);
+		} finally {
+			rmSync(dir, { recursive: true, force: true });
+		}
+	});
+
+	it("skips files already present with the right size, and a failure gives way to ready files", async () => {
+		const dir = mkdtempSync(join(tmpdir(), "vi-model-"));
+		try {
+			const files = [fakeFile("a.bin", "hello")];
+			writeFileSync(join(dir, "a.bin"), "hello");
+			let fetches = 0;
+			const doFetch = (async () => {
+				fetches += 1;
+				return new Response("hello");
+			}) as unknown as typeof fetch;
+			await downloadFiles(dir, files, "https://example.test/", () => {}, { fetch: doFetch });
+			assert.equal(fetches, 0);
+			const download = new ModelDownload({
+				dir: join(dir, "b"),
+				log: () => {},
+				files,
+				base: "https://example.test/",
+				fetch: fakeFetch({}),
+			});
+			download.start();
+			await download.settled();
+			assert.equal(download.state().status, "failed");
+			mkdirSync(join(dir, "b"), { recursive: true });
+			writeFileSync(join(dir, "b", "a.bin"), "hello");
+			assert.equal(download.state().status, "ready");
 		} finally {
 			rmSync(dir, { recursive: true, force: true });
 		}

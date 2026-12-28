@@ -53,23 +53,23 @@ export function fetchedBinary(cacheDir: string, name: string): string {
 }
 
 /** The binary: the setting when given, else `dictate-sidecar` on PATH, else the author's `~/Apps` layout. */
-export function ownBinary(setting: string, env: NodeJS.ProcessEnv = process.env): string {
+export function ownBinary(setting: string, env: NodeJS.ProcessEnv = process.env, home: string = homedir()): string {
 	const chosen = setting.trim();
-	if (chosen !== "") return isAbsolute(chosen) ? chosen : join(homedir(), chosen.replace(/^~\//, ""));
+	if (chosen !== "") return isAbsolute(chosen) ? chosen : join(home, chosen.replace(/^~\//, ""));
 	const name = process.platform === "win32" ? "dictate-sidecar.exe" : "dictate-sidecar";
 	for (const folder of (env.PATH ?? "").split(delimiter)) {
 		if (folder === "") continue;
 		const candidate = join(folder, name);
 		if (isFile(candidate)) return candidate;
 	}
-	return join(homedir(), "Apps", "sherpa-onnx", "dictate-sidecar", name);
+	return join(home, "Apps", "sherpa-onnx", "dictate-sidecar", name);
 }
 
 /** The model folder: the setting when given, else the author's `~/.local/share/sherpa-onnx` layout. */
-export function ownModelDir(setting: string): string {
+export function ownModelDir(setting: string, home: string = homedir()): string {
 	const chosen = setting.trim();
-	if (chosen !== "") return chosen.startsWith("~/") ? join(homedir(), chosen.slice(2)) : chosen;
-	return join(homedir(), ".local", "share", "sherpa-onnx", "sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8");
+	if (chosen !== "") return chosen.startsWith("~/") ? join(home, chosen.slice(2)) : chosen;
+	return join(home, ".local", "share", "sherpa-onnx", "sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8");
 }
 
 /**
@@ -205,6 +205,8 @@ export class OwnSpeech {
 			this.#fail("no free port", binary, modelDir);
 			return;
 		}
+		// A config change or a stop while the port resolved: do not spawn a second process.
+		if (this.#stopped || this.#configKey !== `${binary}|${modelDir}`) return;
 		const url = `127.0.0.1:${port}`;
 		this.#state = { phase: "starting", url, problem: "" };
 		this.#log(`starting ${binary} on ${url}`);

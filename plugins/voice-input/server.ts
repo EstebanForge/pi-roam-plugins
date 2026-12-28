@@ -8,10 +8,13 @@
 import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import {
+	allow,
 	type Ctx,
 	checkValue,
+	constant,
 	contribute,
 	defineFacet,
+	deny,
 	type FacetHost,
 	idOf,
 	isChordError,
@@ -104,8 +107,12 @@ let own: OwnSpeech | undefined;
 /** The Pi's cache folder and this plugin's folder (for the bundled speech binary), set when the model object serves. */
 let cacheDir = "";
 let pluginDir: string | undefined;
-/** The model download of this server generation (one at a time). */
+/** The model download of this server generation (one at a time) and the pages following its state. */
 let models: ModelDownload | undefined;
+let modelsDir = "";
+const modelListeners = new Set<() => void>();
+/** The Pi's home folder (ServerRuntime.home), set when the model object serves. */
+let piHome = "";
 
 function defined<T extends object>(change: T): Partial<T> {
 	const out: Partial<T> = {};
@@ -136,6 +143,14 @@ function serveKeys(host: FacetHost<PiRoamPrincipal>): void {
 export default defineFacet((host, self) => {
 	self.contribute(Preferences, [PolishPreference, PolishWhenPreference, PausePreference, PromptPreference]);
 	host.serve(SpeechProcess, (_params, self) => {
+		const runtime = self.registry(ServerRuntime);
+		cacheDir = runtime.value.cacheDir;
+		piHome = runtime.value.home;
+		try {
+			pluginDir = runtime.value.plugins.rows().byName(voiceInputPlugin.name)?.dir;
+		} catch {
+			pluginDir = undefined;
+		}
 		self.open(
 			async () => {
 				const process = new OwnSpeech((line) => console.log(`[estebanforge.voiceinput speech] ${line}`));
@@ -152,56 +167,84 @@ export default defineFacet((host, self) => {
 	contribute(host, voiceInputPlugin.id("process-held"), (self) => {
 		self.get(SpeechProcess, {});
 	});
-	host.serve(VoiceModel, (_params, self) => {
-		const runtime = self.registry(ServerRuntime);
-		cacheDir = runtime.value.cacheDir;
-		try {
-			pluginDir = runtime.value.plugins.rows().all.find((row) => row.manifest?.name === voiceInputPlugin.name)?.dir;
-		} catch {
-			pluginDir = undefined;
-		}
-		console.log(`[estebanforge.voiceinput model] plugin folder ${pluginDir ?? "(unknown)"}, cache ${cacheDir}`);
-		const dir = cacheModelDir(cacheDir);
-		const status = self.writable("missing");
-		const done = self.writable(0);
-		const total = self.writable(MODEL_BYTES);
-		const problem = self.writable("");
-		const sync = () => {
-			if (models === undefined) return;
-			const state = models.state();
-			status.set(state.status);
-			done.set(state.done);
-			total.set(state.total);
-			problem.set(state.problem);
-		};
-		if (models === undefined || !models.running) {
-			models = new ModelDownload({
-				dir,
-				log: (line) => console.log(`[estebanforge.voiceinput model] ${line}`),
-				onChange: sync,
-			});
-		}
-		sync();
-		return {
-			status: self.derive([status], ([value]) => value),
-			done: self.derive([done], ([value]) => value),
-			total: self.derive([total], ([value]) => value),
-			problem: self.derive([problem], ([value]) => value),
-			download: async () => {
-				models?.start();
-				sync();
-				return null;
-			},
-			remove: async () => {
-				await models?.remove();
-				sync();
-				return null;
-			},
-		};
-	});
-	contribute(host, voiceInputPlugin.id("model-held"), (self) => {
-		self.get(VoiceModel, {});
-	});
+	host.serve(
+		VoiceModel,
+		(_params, _principal, _admitted, self) => {
+			const runtime = self.registry(ServerRuntime);
+			cacheDir = runtime.value.cacheDir;
+			piHome = runtime.value.home;
+			try {
+				pluginDir = runtime.value.plugins.rows().byName(voiceInputPlugin.name)?.dir;
+			} catch {
+				pluginDir = undefined;
+			}
+			const dir = cacheModelDir(cacheDir);
+			const status = self.writable("missing");
+			const done = self.writable(0);
+			const total = self.writable(MODEL_BYTES);
+			const problem = self.writable("");
+			const sync = () => {
+				if (models === undefined) return;
+				const state = models.state();
+				try {
+					status.set(state.status);
+					done.set(state.done);
+					total.set(state.total);
+					problem.set(state.problem);
+				} catch {
+					// This attempt ended while the download went on: the next attempt's listener updates its own page.
+				}
+			};
+			// One listener per attempt, removed when the attempt ends; the download itself lives on the module.
+			self.open(
+				async () => {
+					modelListeners.add(sync);
+					return sync;
+				},
+				async (listener) => {
+					modelListeners.delete(listener);
+				},
+			);
+			if (models === undefined || modelsDir !== dir) {
+				modelsDir = dir;
+				models = new ModelDownload({
+					dir,
+					log: (line) => console.log(`[estebanforge.voiceinput model] ${line}`),
+					onChange: () => {
+						for (const listener of modelListeners) listener();
+					},
+				});
+			}
+			sync();
+			return {
+				status: self.derive([status], ([value]) => value),
+				done: self.derive([done], ([value]) => value),
+				total: self.derive([total], ([value]) => value),
+				problem: self.derive([problem], ([value]) => value),
+				download: async () => {
+					models?.start();
+					sync();
+					return null;
+				},
+				remove: async () => {
+					// Stop the speech server first: its files go away under it (EBUSY on Windows).
+					await own?.stop();
+					own = undefined;
+					await models?.remove();
+					sync();
+					return null;
+				},
+			};
+		},
+		{
+			admit: (_params, principal) =>
+				constant(
+					principal.kind === "person"
+						? allow({})
+						: deny("estebanforge.voiceinput: the speech model is managed by people"),
+				),
+		},
+	);
 	serveKeys(host);
 	thingServer(host, VoiceInputSettingsKind, {
 		values: [SettingsValue],
@@ -363,9 +406,10 @@ export type SpeechState = {
 
 /** Where the speech server binary is: the setting, the plugin's bundled bin/, a fetched copy, PATH, or ~/Apps. */
 export async function resolveBinary(setting: string): Promise<string> {
+	const home = piHome !== "" ? piHome : homedir();
 	const chosen = setting.trim();
 	if (chosen !== "") {
-		const path = ownBinary(chosen);
+		const path = ownBinary(chosen, process.env, home);
 		return existsSync(path) ? path : "";
 	}
 	const name = executableName();
@@ -374,12 +418,13 @@ export async function resolveBinary(setting: string): Promise<string> {
 		if (bundled !== undefined) return bundled;
 		if (cacheDir !== "") {
 			const cached = fetchedBinary(cacheDir, name);
-			if (existsSync(cached)) return cached;
 			const source = downloadOf(name);
+			// fetchExecutable checks size and sha256, so a new pinned build replaces an old cached copy.
 			if (source !== undefined && (await fetchExecutable(source, cached))) return cached;
+			if (source === undefined && existsSync(cached)) return cached;
 		}
 	}
-	const fallback = ownBinary("");
+	const fallback = ownBinary("", process.env, home);
 	return existsSync(fallback) ? fallback : "";
 }
 
@@ -387,9 +432,10 @@ export async function resolveBinary(setting: string): Promise<string> {
 export function resolveModel(
 	setting: string,
 ): { kind: "ready"; dir: string } | { kind: "missing" } | { kind: "misconfigured"; problem: string } {
+	const home = piHome !== "" ? piHome : homedir();
 	const chosen = setting.trim();
 	if (chosen !== "") {
-		const dir = ownModelDir(chosen);
+		const dir = ownModelDir(chosen, home);
 		if (modelReady(dir)) return { kind: "ready", dir };
 		return { kind: "misconfigured", problem: `model folder not found or incomplete: ${dir}` };
 	}
@@ -397,7 +443,7 @@ export function resolveModel(
 		const cached = cacheModelDir(cacheDir);
 		if (modelReady(cached)) return { kind: "ready", dir: cached };
 	}
-	const legacy = legacyModelDir(homedir());
+	const legacy = legacyModelDir(home);
 	if (modelReady(legacy)) return { kind: "ready", dir: legacy };
 	return { kind: "missing" };
 }
@@ -414,6 +460,10 @@ export async function speechState(settings: VoiceInputSettings): Promise<SpeechS
 				setup: { state: "misconfigured", problem: "speech server binary not found" },
 				address: "",
 			};
+		}
+		// The server may have closed while the binary resolved.
+		if (own === undefined) {
+			return { mode: "own", setup: { state: "misconfigured", problem: "no process manager" }, address: "" };
 		}
 		const model = resolveModel(settings.modelDir);
 		if (model.kind === "missing") {

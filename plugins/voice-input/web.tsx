@@ -92,7 +92,7 @@ const PAUSES: readonly number[] = [0.5, 0.8, 1.2, 2];
 function PolishRow(named: PreferenceControlProps) {
 	const [polish, set] = usePreference(PolishPreference);
 	const hold = useHeld(MyPreferences, { key: PolishPreference.name }, ["current"] as const);
-	const action = useAction(hold);
+	const action = useAction(hold.kind === "ready" ? hold.held : undefined);
 	return (
 		<>
 			<SwitchRow
@@ -131,7 +131,7 @@ function PolishWhenRow(named: PreferenceControlProps) {
 function PromptRow(named: PreferenceControlProps) {
 	const [prompt, set] = usePreference(PromptPreference);
 	const hold = useHeld(MyPreferences, { key: PromptPreference.name }, ["current"] as const);
-	const action = useAction(hold);
+	const action = useAction(hold.kind === "ready" ? hold.held : undefined);
 	const [text, setText] = useState(prompt);
 	const shown = text === "" && prompt !== "" ? prompt : text;
 	return (
@@ -231,7 +231,7 @@ function VoiceModeHold({
 }) {
 	const params = useMemo(() => ({ session, conversation }), [session, conversation]);
 	const hold = useHeld(VoiceMode, params, []);
-	const action = useAction(hold);
+	const action = useAction(hold.kind === "ready" ? hold.held : undefined);
 	const set = hold.kind === "ready" ? hold.held.can.send?.set : undefined;
 	useEffect(() => {
 		if (set === undefined) return;

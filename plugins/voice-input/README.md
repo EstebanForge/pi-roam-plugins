@@ -53,9 +53,11 @@ Per person, on every browser and conversation:
 ## Building the speech server
 
 ```sh
-npm run build:speech        # needs Go 1.27+ and a C toolchain: builds bin/pi-speech-<system>-<arch> for this machine
+npm run build:speech        # needs Go 1.27+ and a C toolchain: builds bin/pi-speech-<system>-<arch> and copies its shared libraries beside it
 node scripts/pin-executables.mjs   # after publishing bin/ to the release branch: pins sizes and sha256 in lib/executables.ts
 ```
+
+The binary links sherpa-onnx and onnxruntime as shared libraries (`libonnxruntime.so`, `libsherpa-onnx-c-api.so`, `libsherpa-onnx-cxx-api.so` on Linux; `.dylib` on macOS; `.dll` on Windows), shipped beside it in `bin/`; its rpath is `$ORIGIN` (`@loader_path` on macOS), so it finds them in its own folder anywhere. A source install fetches the libraries along with the binary into the Pi cache.
 
 `.github/workflows/speech.yml` builds `speech/` for linux-x64, linux-arm64, darwin-arm64, darwin-x64 and windows-x64 and, on a `voice-input-v*` tag (or a manual run with publish), pushes the binaries to the `release` branch under `plugins/voice-input/bin/`.
 

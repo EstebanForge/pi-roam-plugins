@@ -55,4 +55,38 @@ describe("the bundled speech server binary", () => {
 			rmSync(dir, { recursive: true, force: true });
 		}
 	});
+
+	it("fetches the shared libraries beside the binary and shares one fetch between concurrent callers", async () => {
+		const dir = mkdtempSync(join(tmpdir(), "vi-bin-"));
+		try {
+			const bytes = Buffer.from("binary");
+			const lib = Buffer.from("library");
+			const source = {
+				url: "https://example.test/bin/pi-speech-test",
+				size: bytes.byteLength,
+				sha256: createHash("sha256").update(bytes).digest("hex"),
+				files: [
+					{ name: "libtest.so", size: lib.byteLength, sha256: createHash("sha256").update(lib).digest("hex") },
+				],
+			};
+			let fetches = 0;
+			const doFetch = (async (url: string) => {
+				fetches += 1;
+				await new Promise((resolve) => setTimeout(resolve, 10));
+				return new Response(String(url).endsWith(".so") ? lib : bytes);
+			}) as unknown as typeof fetch;
+			const target = join(dir, "bin", "pi-speech-test");
+			const [a, b] = await Promise.all([
+				fetchExecutable(source, target, doFetch),
+				fetchExecutable(source, target, doFetch),
+			]);
+			assert.equal(a && b, true);
+			assert.equal(fetches, 2);
+			assert.equal(statSync(join(dir, "bin", "libtest.so")).size, lib.byteLength);
+			assert.equal(await fetchExecutable(source, target, doFetch), true);
+			assert.equal(fetches, 2);
+		} finally {
+			rmSync(dir, { recursive: true, force: true });
+		}
+	});
 });

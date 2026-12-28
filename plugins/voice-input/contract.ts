@@ -19,6 +19,7 @@ import {
 	obj,
 	oneOf,
 	opt,
+	Server,
 	Session,
 	SessionId,
 	type Static,
@@ -205,14 +206,13 @@ export const PausePreference = voiceInputPlugin.preference<number>("pause", {
 export const MODEL_MB = 641;
 
 /** The Parakeet model download (on the server): its state for the settings page, and its two actions. */
-export const VoiceModel = voiceInputPlugin.local("model", {
+export const VoiceModel = voiceInputPlugin.remote("model", {
 	version: 1,
 	params: {},
-	members: {
-		status: str(),
-		done: num(),
-		total: num(),
-		problem: str(),
+	hostAddress: () => Server(),
+	admission: obj({}),
+	state: { status: str(), done: num(), total: num(), problem: str() },
+	methods: {
 		download: method(obj({})),
 		remove: method(obj({})),
 	},

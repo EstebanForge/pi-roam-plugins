@@ -5,6 +5,7 @@
 ### Added
 
 - The speech server ships with the plugin: its source is in `speech/` (Go, sherpa-onnx Parakeet TDT v3), built by `npm run build:speech` into `bin/pi-speech-<system>-<arch>`; a source install fetches its system's binary from the `release` branch (pinned by size and sha256 in `lib/executables.ts`); CI builds linux-x64, linux-arm64, darwin-arm64, darwin-x64 and windows-x64 (`.github/workflows/speech.yml`).
+- The speech server's shared libraries (sherpa-onnx, onnxruntime) are copied beside the binary into `bin/` by `npm run build:speech` and fetched with it on a source install; the binary's rpath is `$ORIGIN` (`@loader_path` on macOS) so it runs from anywhere.
 - Parakeet v3 download from the settings page: **Download Parakeet v3 (641 MB)** when the model is missing (into the Pi cache, size and sha256 checked, progress shown) and **Remove downloaded model**; a model folder set in the settings is used as it is, and an existing `~/.local/share/sherpa-onnx` model is picked up without a download. The composer's status line says "Parakeet v3 is not downloaded" until it is.
 
 - "When to polish" preference: _at the end_ (default) keeps each phrase's raw text while you speak and polishes the whole transcript once when you stop voice mode, inserting it then (raw if polish fails; Cancel discards it); _after each phrase_ is the previous behaviour.
