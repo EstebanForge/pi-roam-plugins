@@ -1,6 +1,6 @@
 {
 	"name": "@estebanforge/pi-roam-agy-models",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"description": "Shared agy (Antigravity CLI) model grammar for Pi Roam plugins: tier vocabulary and order, tier suffix split, effort-capable families, hidden-family filter, thinking-level to tier mapping and nearest-tier clamping.",
 	"license": "MIT",
 	"repository": {

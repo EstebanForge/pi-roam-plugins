@@ -1,6 +1,6 @@
 {
 	"name": "@estebanforge/pi-roam-approval-core",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"description": "Shared approval gate for Pi Roam plugins: one deep module over the native approval request (memo, argument-change and state-fingerprint refusal, edited-draft mapping, raise and park, refusal wording) with a small policy seam per plugin.",
 	"license": "MIT",
 	"repository": {
