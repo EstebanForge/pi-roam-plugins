@@ -197,6 +197,15 @@ describe("approval summary parsing", () => {
 		assert.deepEqual(parsed.codeBlocks, [{ label: "Blocks", content: '[{"type":"section"}]' }]);
 	});
 
+	it("treats URLs with colons as values, not extra keys", () => {
+		const parsed = parseApprovalSummary("url: https://example.com/path:123\nauthor: Ada");
+		assert.deepEqual(parsed.rows, [
+			{ label: "url", value: "https://example.com/path:123", mono: false },
+			{ label: "author", value: "Ada", mono: false },
+		]);
+		assert.deepEqual(parsed.codeBlocks, []);
+	});
+
 	it("detects destructive tool names", () => {
 		assert.equal(isDestructiveTool("slack_delete_message"), true);
 		assert.equal(isDestructiveTool("jira_remove_issue_link"), true);

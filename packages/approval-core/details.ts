@@ -20,23 +20,9 @@ export type ParsedSummary = {
 	readonly codeBlocks: readonly CodeBlock[];
 };
 
-const KNOWN_KEYS = new Set([
-	"repo",
-	"branch",
-	"to",
-	"channel",
-	"thread",
-	"task",
-	"comment",
-	"message",
-	"ts",
-	"images",
-	"kind",
-	"id",
-	"observations",
-	"reason",
-	"state at approval",
-]);
+// Keys are short identifier-like labels ("repo", "issue_key", "state at approval"), never URL schemes.
+const KEY_PATTERN = /^[A-Za-z][A-Za-z0-9 _-]{0,27}$/;
+const URL_SCHEMES = new Set(["http", "https", "mailto", "ftp", "ssh"]);
 
 const WARNING_PATTERN = /\b(permanent|cannot be undone|irreversible|confirm only if)\b/i;
 
@@ -83,7 +69,7 @@ function parseKeyValueLine(line: string): DetailRow | undefined {
 	const rawKey = line.slice(0, idx).trim();
 	const key = rawKey.toLowerCase();
 	const value = line.slice(idx + 1).trim();
-	if (!KNOWN_KEYS.has(key) || value === "") return undefined;
+	if (!KEY_PATTERN.test(rawKey) || URL_SCHEMES.has(key) || value === "") return undefined;
 	const shortValue = key === "state at approval" ? shortenStateDigest(value) : undefined;
 	return {
 		label: rawKey,
