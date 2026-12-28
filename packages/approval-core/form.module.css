@@ -1,0 +1,183 @@
+/* Shared mobile-first and desktop approval card styles using Elanor semantic tokens. */
+
+.root {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-medium);
+	min-inline-size: 0;
+}
+
+.warning {
+	margin: 0;
+	padding: var(--semantic-dimension-space-padding-small) var(--semantic-dimension-space-padding-medium);
+	border: var(--semantic-dimension-border-width-small) solid var(--semantic-color-border-warning);
+	border-radius: var(--semantic-dimension-radius-small);
+	background: var(--semantic-color-background-fill-secondary-warning);
+	color: var(--semantic-color-text-on-secondary-fill-warning);
+	font: var(--semantic-typography-ui-secondary);
+	overflow-wrap: anywhere;
+}
+
+.details {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-small);
+	min-inline-size: 0;
+}
+
+.metaGrid {
+	display: grid;
+	grid-template-columns: max-content minmax(0, 1fr);
+	column-gap: var(--semantic-dimension-space-gap-medium);
+	row-gap: var(--semantic-dimension-space-gap-x-small);
+	margin: 0;
+	padding: var(--semantic-dimension-space-padding-small) var(--semantic-dimension-space-padding-medium);
+	border: var(--semantic-dimension-border-width-small) solid var(--semantic-color-border-secondary);
+	border-radius: var(--semantic-dimension-radius-small);
+	background: var(--semantic-color-background-surface);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.metaLabel {
+	color: var(--semantic-color-text-secondary);
+	text-transform: capitalize;
+	white-space: nowrap;
+}
+
+.metaValue {
+	margin: 0;
+	color: var(--semantic-color-text-primary);
+	overflow-wrap: anywhere;
+	user-select: text;
+	-webkit-user-select: text;
+}
+
+.metaMono {
+	font: var(--semantic-typography-code-secondary);
+}
+
+.disclosure {
+	border: var(--semantic-dimension-border-width-small) solid var(--semantic-color-border-secondary);
+	border-radius: var(--semantic-dimension-radius-small);
+	background: var(--semantic-color-background-surface);
+	overflow: hidden;
+}
+
+.disclosureToggle {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--semantic-dimension-space-gap-small);
+	inline-size: 100%;
+	min-block-size: 2.25rem;
+	padding: var(--semantic-dimension-space-padding-x-small) var(--semantic-dimension-space-padding-medium);
+	border: 0;
+	background: transparent;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+	text-align: start;
+	cursor: pointer;
+}
+
+.disclosureToggle:hover {
+	background: var(--semantic-color-background-fill-ghost-hover);
+	color: var(--semantic-color-text-primary);
+}
+
+.disclosureToggle:focus-visible {
+	outline: var(--semantic-dimension-border-width-focus-ring) solid var(--semantic-color-focus-ring);
+	outline-offset: -2px;
+}
+
+.codeBlock {
+	margin: 0;
+	padding: var(--semantic-dimension-space-padding-small) var(--semantic-dimension-space-padding-medium);
+	max-block-size: min(14rem, 35dvh);
+	overflow: auto;
+	border-block-start: var(--semantic-dimension-border-width-small) solid var(--semantic-color-border-secondary);
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+	font: var(--semantic-typography-code-secondary);
+	color: var(--semantic-color-text-code);
+	user-select: text;
+	-webkit-user-select: text;
+}
+
+.codeStandalone {
+	border-block-start: 0;
+	border: var(--semantic-dimension-border-width-small) solid var(--semantic-color-border-secondary);
+	border-radius: var(--semantic-dimension-radius-small);
+	background: var(--semantic-color-background-surface);
+}
+
+.draftSection {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-xx-small);
+	min-inline-size: 0;
+}
+
+.draftHeader {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: var(--semantic-dimension-space-gap-small);
+}
+
+.draftLabel {
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-label);
+}
+
+.draftHint {
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-tertiary);
+}
+
+.draftArea {
+	inline-size: 100%;
+	min-block-size: 4.5rem;
+	font: var(--semantic-typography-ui-primary);
+	resize: vertical;
+}
+
+.error {
+	margin: 0;
+	color: var(--semantic-color-text-negative);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.actions {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: flex-end;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-small);
+	padding-block-start: var(--semantic-dimension-space-padding-xx-small);
+}
+
+.actionButton {
+	min-block-size: 2.5rem;
+	min-inline-size: 5.5rem;
+}
+
+@media (max-width: 480px) {
+	.metaGrid {
+		grid-template-columns: minmax(0, 1fr);
+		row-gap: var(--semantic-dimension-space-gap-xx-small);
+	}
+
+	.metaLabel {
+		font: var(--semantic-typography-ui-tertiary);
+		margin-block-start: var(--semantic-dimension-space-gap-xx-small);
+	}
+
+	.metaLabel:first-child {
+		margin-block-start: 0;
+	}
+
+	.actionButton {
+		flex: 1 1 0;
+		min-block-size: 2.75rem;
+	}
+}

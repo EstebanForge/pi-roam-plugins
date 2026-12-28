@@ -13,6 +13,7 @@
 		".": "./dist/index.js",
 		"./schema": "./dist/schema.js",
 		"./form": "./dist/form.js",
+		"./form.module.css": "./dist/form.module.css",
 		"./package.json": "./package.json"
 	},
 	"files": [

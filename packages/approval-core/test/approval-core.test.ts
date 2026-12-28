@@ -7,7 +7,9 @@ import {
 	approvalGate,
 	approved,
 	decisionOf,
+	isDestructiveTool,
 	MAX_SUMMARY_CHARS,
+	parseApprovalSummary,
 } from "../index.ts";
 
 describe("approval decisions", () => {
@@ -148,5 +150,57 @@ describe("approval gate beforeTool", () => {
 		assert.match(summary.block ?? "", /approval card is too large/);
 		const draft = (await gate.handlers.beforeTool(call({ summary: "details", draft: big }), api(undefined, undefined), {})) as { block?: string };
 		assert.match(draft.block ?? "", /draft \d+ characters/);
+	});
+});
+
+describe("approval summary parsing", () => {
+	it("extracts key-value rows, shortens state digests, and separates warnings", () => {
+		const parsed = parseApprovalSummary(
+			"repo: EstebanForge/pi-roam-plugins\n\nbranch: feat/ui -> main\n\nstate at approval: staged 0123456789abcdef012345",
+		);
+		assert.deepEqual(parsed.rows, [
+			{ label: "repo", value: "EstebanForge/pi-roam-plugins", mono: true },
+			{ label: "branch", value: "feat/ui -> main", mono: true },
+			{
+				label: "state at approval",
+				value: "staged 0123456789abcdef012345",
+				shortValue: "staged 0123456789",
+				mono: true,
+			},
+		]);
+		assert.deepEqual(parsed.warnings, []);
+		assert.deepEqual(parsed.codeBlocks, []);
+	});
+
+	it("splits pipe-delimited slack metadata and extracts permanent delete warnings", () => {
+		const parsed = parseApprovalSummary("channel: C123  |  ts: 170000.12\n\nSlack deletes are permanent and cannot be undone.");
+		assert.deepEqual(parsed.rows, [
+			{ label: "channel", value: "C123", mono: false },
+			{ label: "ts", value: "170000.12", mono: true },
+		]);
+		assert.deepEqual(parsed.warnings, ["Slack deletes are permanent and cannot be undone."]);
+	});
+
+	it("turns JSON payloads into scalar rows and nested code blocks", () => {
+		const parsed = parseApprovalSummary(JSON.stringify({ issue_key: "WWID-1", notify: true, fields: { priority: "High" } }, null, 2));
+		assert.deepEqual(parsed.rows, [
+			{ label: "issue_key", value: "WWID-1", mono: false },
+			{ label: "notify", value: "true", mono: false },
+		]);
+		assert.equal(parsed.codeBlocks.length, 1);
+		assert.match(parsed.codeBlocks[0]!.content, /"priority": "High"/);
+	});
+
+	it("keeps Slack blocks payloads as a dedicated code block", () => {
+		const parsed = parseApprovalSummary('to: #general\nblocks:\n[{"type":"section"}]');
+		assert.deepEqual(parsed.rows, [{ label: "to", value: "#general", mono: false }]);
+		assert.deepEqual(parsed.codeBlocks, [{ label: "Blocks", content: '[{"type":"section"}]' }]);
+	});
+
+	it("detects destructive tool names", () => {
+		assert.equal(isDestructiveTool("slack_delete_message"), true);
+		assert.equal(isDestructiveTool("jira_remove_issue_link"), true);
+		assert.equal(isDestructiveTool("git_commit"), false);
+		assert.equal(isDestructiveTool("asana_add_comment"), false);
 	});
 });

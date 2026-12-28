@@ -3,7 +3,7 @@
 // the plugin build answers them. Plugins bundle the built files at plugin build time.
 
 import { execFileSync } from "node:child_process";
-import { readFileSync, rmSync } from "node:fs";
+import { cpSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
@@ -30,10 +30,17 @@ await build({
 		"@earendil-works/pi-roam/*",
 		"@earendil-works/elanor-react",
 		"@earendil-works/elanor-react/*",
+		"*.module.css",
 		"react",
 		"react/jsx-runtime",
 	],
 });
+// Copy CSS modules beside the built JS so consuming plugins' Chord build scopes them.
+for (const entry of readdirSync(dir, { withFileTypes: true })) {
+	if (entry.isFile() && entry.name.endsWith(".module.css")) {
+		cpSync(join(dir, entry.name), join(dir, "dist", entry.name));
+	}
+}
 // Type declarations beside the built JS (the package's entry points and their types).
 const root = fileURLToPath(new URL("..", import.meta.url));
 execFileSync(process.execPath, [join(root, "node_modules/typescript/bin/tsc"), "-p", join(dir, "tsconfig.build.json")], {

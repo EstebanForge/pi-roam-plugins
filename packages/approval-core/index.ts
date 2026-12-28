@@ -10,6 +10,13 @@ export {
 	decisionOf,
 } from "./gate.ts";
 export {
+	type CodeBlock,
+	type DetailRow,
+	isDestructiveTool,
+	type ParsedSummary,
+	parseApprovalSummary,
+} from "./details.ts";
+export {
 	type ApprovalAnswer,
 	type ApprovalInput,
 	ApprovalAnswerSchema,
