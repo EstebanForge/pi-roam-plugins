@@ -201,6 +201,23 @@ export const PausePreference = voiceInputPlugin.preference<number>("pause", {
 	default: DEFAULT_PAUSE,
 });
 
+/** The Parakeet v3 model's size in MB (what the download button says). */
+export const MODEL_MB = 641;
+
+/** The Parakeet model download (on the server): its state for the settings page, and its two actions. */
+export const VoiceModel = voiceInputPlugin.local("model", {
+	version: 1,
+	params: {},
+	members: {
+		status: str(),
+		done: num(),
+		total: num(),
+		problem: str(),
+		download: method(obj({})),
+		remove: method(obj({})),
+	},
+});
+
 /** When the polish pass runs: after each phrase, or once when the person stops voice mode. */
 export const POLISH_WHEN = ["utterance", "end"] as const;
 export type PolishWhen = (typeof POLISH_WHEN)[number];

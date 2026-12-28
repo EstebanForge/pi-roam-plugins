@@ -40,6 +40,18 @@ function isFile(path: string): boolean {
 	}
 }
 
+/** The bundled binary in the plugin's `bin/` (present in the packaged plugin and in a local build). */
+export function bundledBinary(pluginDir: string | undefined, name: string): string | undefined {
+	if (pluginDir === undefined || pluginDir === "") return undefined;
+	const candidate = join(pluginDir, "bin", name);
+	return isFile(candidate) ? candidate : undefined;
+}
+
+/** Where a binary fetched from the release branch is kept (the Pi's cache folder, by name). */
+export function fetchedBinary(cacheDir: string, name: string): string {
+	return join(cacheDir, "estebanforge.voiceinput", "bin", name);
+}
+
 /** The binary: the setting when given, else `dictate-sidecar` on PATH, else the author's `~/Apps` layout. */
 export function ownBinary(setting: string, env: NodeJS.ProcessEnv = process.env): string {
 	const chosen = setting.trim();
@@ -132,7 +144,6 @@ export class OwnSpeech {
 	#attempts = 0;
 	#startedAt = 0;
 	#retryTimer: ReturnType<typeof setTimeout> | undefined;
-	#starting: Promise<void> | undefined;
 
 	constructor(log: (line: string) => void) {
 		this.#log = log;

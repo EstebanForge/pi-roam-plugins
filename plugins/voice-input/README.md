@@ -8,7 +8,9 @@ Dictate into the Pi Roam composer: a mic button beside Send opens voice mode, wh
 pi-roam plugin install npm:@estebanforge/pi-roam-voice-input
 ```
 
-The speech server is the `dictate-sidecar` binary (sherpa-onnx Parakeet v3, 16 kHz mono s16 WAV in, `{"text"}` out, `GET /healthz`). By default the plugin runs it itself; see Settings.
+The speech server ships with the plugin: `pi-speech` (Go, in `speech/`), built for each system into `bin/pi-speech-<system>-<arch>` (sherpa-onnx Parakeet TDT v3; 16 kHz mono s16 WAV in, `{"text"}` out, `GET /healthz`). A packaged install has `bin/`; a source install fetches its system's binary from the repository's `release` branch (pinned by size and sha256 in `lib/executables.ts`). By default the plugin runs it itself on a free loopback port.
+
+The model (Parakeet TDT 0.6B v3 int8, about 641 MB) is not shipped: the **Voice input** settings page offers **Download Parakeet v3 (641 MB)** when it is missing. It goes into the Pi's cache folder (`estebanforge.voiceinput/models/parakeet-tdt-0.6b-v3-int8`), each file checked by size and sha256, with progress shown on the page; a model folder set in the settings is used as it is, and an existing `~/.local/share/sherpa-onnx/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8` is picked up without a download.
 
 ## How it works
 
@@ -16,7 +18,7 @@ The speech server is the `dictate-sidecar` binary (sherpa-onnx Parakeet v3, 16 k
 - **Voice mode streams.** One microphone stream stays open; a local voice-activity detector (RMS with hysteresis, tunable by the pause preference) cuts each utterance at a pause; every utterance is decoded, resampled to 16 kHz mono s16 WAV and sent while the microphone keeps listening, so text appears utterance by utterance instead of one clip per tap.
 - **The status chip.** A small row in the composer's `below` slot: "Listening…" with a live level meter and a Cancel ×, "Transcribing…" / "Improving transcript…", an error with Dismiss, and — before anything is pressed — why the speech server is not ready (starting, loading the speech model, unreachable at its address, not set up, failed) or that polish is on without a key. The sidecar's `/healthz` answers `{"ready":false}` while the model warms and `{"ready":true}` once it can decode (`ok` from an older build counts as ready). It owns the controller's lifetime, so a phone's More menu unmounting the button does not stop voice mode.
 - **One controller per composer.** Keyed by where the composer writes (workspace, session, conversation): a subagent's composer or a session switch never crosses recordings, and leaving the composer stops one in flight.
-- **The speech server as the plugin's own process.** With "Run the speech server here" on (the default), the Pi's server spawns the sidecar on a free loopback port, restarts it with a doubling backoff should it die, ends it when the Pi ends (its standard input closes), and passes it only an allowlist of the environment (never the Pi's secrets). A change of the binary or model folder restarts it. Set an address instead to use a server already running; leave the address empty to use the browser's own recognizer.
+- **The speech server as the plugin's own process.** With "Run the speech server here" on (the default), the Pi's server spawns the bundled `pi-speech` on a free loopback port, restarts it with a doubling backoff should it die, ends it when the Pi ends (its standard input closes), and passes it only an allowlist of the environment (never the Pi's secrets). A change of the binary or model folder restarts it. Set an address instead to use a server already running; leave the address empty to use the browser's own recognizer.
 - **Relay.** The browser never talks to the speech server directly. `GET /x/estebanforge.voiceinput/probe?workspace=…` answers where speech runs, how the setup stands and whether a polish key is there; `POST …/transcribe?workspace=…` relays the WAV body (900 s budget); `POST …/polish?workspace=…` runs the cleanup; `POST …/log` writes the page's voice diagnostics into the server's log (a phone's console is out of reach). Every route is for a signed-in person only (the page sends the sign-in token from `localStorage` as `Authorization: Bearer`) and reads the settings in effect at the composer's workspace.
 - **Voice mode on the session's worker.** While a person's microphone listens, the page holds `VoiceMode` on the conversation's worker (Send permission): while anyone's voice mode is on there, the conversation's prompt asks the agent for short, plain spoken answers. Closing the page ends it.
 - **Polish (per person, off by default).** After the sidecar answers, the raw transcript text (never the audio) goes to a Gemini model: spelling, grammar, punctuation, keeping the person's language. One call, temperature 0, `thinkingLevel: MINIMAL`, ~20 s budget, no retries (pi-couch ADR-0019). Any failure keeps the raw transcript.
@@ -47,6 +49,15 @@ Per person, on every browser and conversation:
 - **When to polish** (at the end): _at the end_ keeps each phrase's raw text until you stop voice mode, then polishes the whole transcript once and inserts it (raw if polish fails; Cancel discards it); _after each phrase_ polishes every phrase about a second after you pause. With polish off the text is inserted per phrase either way. A short "Transcript improved" / "Polish failed — raw text used" note shows under the composer after a pass.
 - **Polish prompt** (pi-couch's proofreader template): the system prompt sent with your transcripts when polish is on; saved when the field loses focus, empty falls back to the template.
 - **Pause before sending** (0.8 s): how long you stop speaking before an utterance is transcribed.
+
+## Building the speech server
+
+```sh
+npm run build:speech        # needs Go 1.27+ and a C toolchain: builds bin/pi-speech-<system>-<arch> for this machine
+node scripts/pin-executables.mjs   # after publishing bin/ to the release branch: pins sizes and sha256 in lib/executables.ts
+```
+
+`.github/workflows/speech.yml` builds `speech/` for linux-x64, linux-arm64, darwin-arm64, darwin-x64 and windows-x64 and, on a `voice-input-v*` tag (or a manual run with publish), pushes the binaries to the `release` branch under `plugins/voice-input/bin/`.
 
 ## Limits
 

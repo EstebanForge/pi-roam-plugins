@@ -21,7 +21,16 @@ export type DictateMode = "unknown" | "server" | "speech" | "none";
 
 /** How the speech server stands: ready, on its way, or why not (shown before anything is pressed). */
 export type SetupState = {
-	readonly state: "unknown" | "ready" | "starting" | "loading" | "unreachable" | "misconfigured" | "failed" | "speech";
+	readonly state:
+		| "unknown"
+		| "ready"
+		| "starting"
+		| "loading"
+		| "nomodel"
+		| "unreachable"
+		| "misconfigured"
+		| "failed"
+		| "speech";
 	readonly problem: string;
 };
 

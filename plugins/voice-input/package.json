@@ -18,6 +18,7 @@
 		"*.tsx",
 		"*.css",
 		"lib",
+		"bin",
 		"plugin.json",
 		"CHANGELOG.md",
 		"THIRD-PARTY-NOTICES.md"
@@ -32,6 +33,7 @@
 		"@earendil-works/pi-roam": "^1.10.0"
 	},
 	"scripts": {
+		"build:speech": "node scripts/build-speech.mjs",
 		"format": "biome check --write .",
 		"check": "pi-roam plugin check .",
 		"test": "node --disable-warning=ExperimentalWarning --import @earendil-works/pi-roam/v1/testing/register --test --test-timeout=120000 \"test/*.test.ts\""

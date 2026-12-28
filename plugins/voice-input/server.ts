@@ -5,6 +5,8 @@
 // signed-in person (Chord refuses anonymous requests already; a bearer or a worker is refused here) and names the
 // workspace whose settings apply (`?workspace=`).
 
+import { existsSync } from "node:fs";
+import { homedir } from "node:os";
 import {
 	type Ctx,
 	checkValue,
@@ -25,7 +27,13 @@ import {
 	withTicks,
 } from "@earendil-works/pi-roam/v1";
 import { MyPreferences, readPreferenceValue } from "@earendil-works/pi-roam/v1/preferences";
-import { Http, type HttpRequest, type HttpResponse, thingServer } from "@earendil-works/pi-roam/v1/server";
+import {
+	Http,
+	type HttpRequest,
+	type HttpResponse,
+	ServerRuntime,
+	thingServer,
+} from "@earendil-works/pi-roam/v1/server";
 import { Preferences } from "@earendil-works/pi-roam/v1/server/preferences";
 import { Secrets, withSecret } from "@earendil-works/pi-roam/v1/server/secrets";
 import { DEFAULTS, envKeyFor } from "./config.ts";
@@ -35,12 +43,14 @@ import {
 	PolishWhenPreference,
 	PromptPreference,
 	SETTINGS_KEYS,
-	SomeSettings,
 	VoiceInputSettings,
 	VoiceInputSettingsKind,
+	VoiceModel,
 } from "./contract.ts";
 import { concatBytes } from "./lib/audio.ts";
-import { OwnSpeech, ownBinary, ownModelDir } from "./lib/own.ts";
+import { downloadOf, executableName, fetchExecutable } from "./lib/executables.ts";
+import { cacheModelDir, legacyModelDir, MODEL_BYTES, ModelDownload, modelReady } from "./lib/models.ts";
+import { bundledBinary, fetchedBinary, OwnSpeech, ownBinary, ownModelDir } from "./lib/own.ts";
 import { polishText } from "./lib/polish.ts";
 import { DEFAULT_POLISH_PROMPT } from "./lib/prompt.ts";
 import { MAX_CLIP_BYTES, sidecarHealthy, transcribeAt } from "./lib/sidecar.ts";
@@ -86,11 +96,16 @@ export const Keys = voiceInputPlugin.local("keys", {
 	},
 });
 
+/** Held from the server's start: owns the process's lifetime (self.open), ended with the facet. */
+const SpeechProcess = voiceInputPlugin.local("process", { version: 1, params: {}, members: {} });
+
 /** The own speech process of this server generation. */
 let own: OwnSpeech | undefined;
-
-/** Held from the server's start: owns the process's lifetime (`self.open`), ended with the facet. */
-const SpeechProcess = voiceInputPlugin.local("process", { version: 1, params: {}, members: {} });
+/** The Pi's cache folder and this plugin's folder (for the bundled speech binary), set when the model object serves. */
+let cacheDir = "";
+let pluginDir: string | undefined;
+/** The model download of this server generation (one at a time). */
+let models: ModelDownload | undefined;
 
 function defined<T extends object>(change: T): Partial<T> {
 	const out: Partial<T> = {};
@@ -136,6 +151,56 @@ export default defineFacet((host, self) => {
 	});
 	contribute(host, voiceInputPlugin.id("process-held"), (self) => {
 		self.get(SpeechProcess, {});
+	});
+	host.serve(VoiceModel, (_params, self) => {
+		const runtime = self.registry(ServerRuntime);
+		cacheDir = runtime.value.cacheDir;
+		try {
+			pluginDir = runtime.value.plugins.rows().all.find((row) => row.manifest?.name === voiceInputPlugin.name)?.dir;
+		} catch {
+			pluginDir = undefined;
+		}
+		console.log(`[estebanforge.voiceinput model] plugin folder ${pluginDir ?? "(unknown)"}, cache ${cacheDir}`);
+		const dir = cacheModelDir(cacheDir);
+		const status = self.writable("missing");
+		const done = self.writable(0);
+		const total = self.writable(MODEL_BYTES);
+		const problem = self.writable("");
+		const sync = () => {
+			if (models === undefined) return;
+			const state = models.state();
+			status.set(state.status);
+			done.set(state.done);
+			total.set(state.total);
+			problem.set(state.problem);
+		};
+		if (models === undefined || !models.running) {
+			models = new ModelDownload({
+				dir,
+				log: (line) => console.log(`[estebanforge.voiceinput model] ${line}`),
+				onChange: sync,
+			});
+		}
+		sync();
+		return {
+			status: self.derive([status], ([value]) => value),
+			done: self.derive([done], ([value]) => value),
+			total: self.derive([total], ([value]) => value),
+			problem: self.derive([problem], ([value]) => value),
+			download: async () => {
+				models?.start();
+				sync();
+				return null;
+			},
+			remove: async () => {
+				await models?.remove();
+				sync();
+				return null;
+			},
+		};
+	});
+	contribute(host, voiceInputPlugin.id("model-held"), (self) => {
+		self.get(VoiceModel, {});
 	});
 	serveKeys(host);
 	thingServer(host, VoiceInputSettingsKind, {
@@ -281,19 +346,83 @@ async function effective(
 export type SpeechState = {
 	readonly mode: "own" | "service" | "speech";
 	readonly setup: {
-		readonly state: "ready" | "starting" | "loading" | "unreachable" | "misconfigured" | "failed" | "speech";
+		readonly state:
+			| "ready"
+			| "starting"
+			| "loading"
+			| "nomodel"
+			| "unreachable"
+			| "misconfigured"
+			| "failed"
+			| "speech";
 		readonly problem: string;
 	};
 	/** The loopback address to relay to ("" unless ready). */
 	readonly address: string;
 };
 
-export function speechState(settings: VoiceInputSettings): SpeechState {
+/** Where the speech server binary is: the setting, the plugin's bundled bin/, a fetched copy, PATH, or ~/Apps. */
+export async function resolveBinary(setting: string): Promise<string> {
+	const chosen = setting.trim();
+	if (chosen !== "") {
+		const path = ownBinary(chosen);
+		return existsSync(path) ? path : "";
+	}
+	const name = executableName();
+	if (name !== undefined) {
+		const bundled = bundledBinary(pluginDir, name);
+		if (bundled !== undefined) return bundled;
+		if (cacheDir !== "") {
+			const cached = fetchedBinary(cacheDir, name);
+			if (existsSync(cached)) return cached;
+			const source = downloadOf(name);
+			if (source !== undefined && (await fetchExecutable(source, cached))) return cached;
+		}
+	}
+	const fallback = ownBinary("");
+	return existsSync(fallback) ? fallback : "";
+}
+
+/** The model folder: the setting, the downloaded copy in the Pi's cache, or the legacy ~/.local/share folder. */
+export function resolveModel(
+	setting: string,
+): { kind: "ready"; dir: string } | { kind: "missing" } | { kind: "misconfigured"; problem: string } {
+	const chosen = setting.trim();
+	if (chosen !== "") {
+		const dir = ownModelDir(chosen);
+		if (modelReady(dir)) return { kind: "ready", dir };
+		return { kind: "misconfigured", problem: `model folder not found or incomplete: ${dir}` };
+	}
+	if (cacheDir !== "") {
+		const cached = cacheModelDir(cacheDir);
+		if (modelReady(cached)) return { kind: "ready", dir: cached };
+	}
+	const legacy = legacyModelDir(homedir());
+	if (modelReady(legacy)) return { kind: "ready", dir: legacy };
+	return { kind: "missing" };
+}
+
+export async function speechState(settings: VoiceInputSettings): Promise<SpeechState> {
 	if (settings.own) {
 		if (own === undefined) {
 			return { mode: "own", setup: { state: "misconfigured", problem: "no process manager" }, address: "" };
 		}
-		const state = own.ensure(ownBinary(settings.binary), ownModelDir(settings.modelDir));
+		const binary = await resolveBinary(settings.binary);
+		if (binary === "") {
+			return {
+				mode: "own",
+				setup: { state: "misconfigured", problem: "speech server binary not found" },
+				address: "",
+			};
+		}
+		const model = resolveModel(settings.modelDir);
+		if (model.kind === "missing") {
+			return { mode: "own", setup: { state: "nomodel", problem: "" }, address: "" };
+		}
+		if (model.kind === "misconfigured") {
+			return { mode: "own", setup: { state: "misconfigured", problem: model.problem }, address: "" };
+		}
+		const state = own.ensure(binary, model.dir);
 		if (state.phase === "ready") return { mode: "own", setup: { state: "ready", problem: "" }, address: state.url };
 		if (state.phase === "starting" || state.phase === "off") {
 			return { mode: "own", setup: { state: "starting", problem: "" }, address: "" };
@@ -342,7 +471,7 @@ export async function probe(
 	const resolved =
 		settings !== undefined ? { settings, thing } : await effective(request, ctx as Ctx<PiRoamPrincipal>);
 	if (resolved === undefined) return { kind: "error", status: 400 };
-	const speech = speechState(resolved.settings);
+	const speech = await speechState(resolved.settings);
 	let state = speech.setup;
 	if (speech.mode === "service" && speech.setup.state === "ready") {
 		const healthy = await sidecarHealthy(speech.address);
@@ -358,7 +487,7 @@ export async function transcribe(request: HttpRequest, ctx: Ctx, settings?: Voic
 	const resolved =
 		settings !== undefined ? { settings, thing: undefined } : await effective(request, ctx as Ctx<PiRoamPrincipal>);
 	if (resolved === undefined) return { kind: "error", status: 400 };
-	const speech = speechState(resolved.settings);
+	const speech = await speechState(resolved.settings);
 	if (speech.mode === "speech") return { kind: "error", status: 404 };
 	if (speech.setup.state !== "ready" || speech.address === "") {
 		return {

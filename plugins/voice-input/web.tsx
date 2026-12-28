@@ -286,6 +286,8 @@ function setupLine(
 			return t("setupStarting");
 		case "loading":
 			return t("setupLoading");
+		case "nomodel":
+			return t("setupNoModel");
 		case "unreachable":
 			return t("setupUnreachable", setup.problem);
 		case "misconfigured":

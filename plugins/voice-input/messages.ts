@@ -18,6 +18,7 @@ export const messages = voiceInputPlugin.messages({
 		retry: "Dictate again",
 		setupStarting: "Speech server starting…",
 		setupLoading: "Loading the speech model…",
+		setupNoModel: "Parakeet v3 is not downloaded: download it in the Voice input settings",
 		setupUnreachable: (address: string) => `Speech server unreachable at ${address}`,
 		setupMisconfigured: (problem: string) => `Speech server not set up: ${problem}`,
 		setupFailed: (problem: string) => `Speech server failed: ${problem}`,

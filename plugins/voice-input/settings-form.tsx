@@ -16,11 +16,12 @@ import {
 	SwitchRow,
 	type ThingSettingsProps,
 	useAction,
+	useHeld,
 	useMakeState,
 } from "@earendil-works/pi-roam/v1/web";
 import { useState } from "react";
 import { DEFAULTS, type VoiceInputSettings } from "./config.ts";
-import { SETTINGS_READ, type SomeSettings, type VoiceInputSettingsKind } from "./contract.ts";
+import { MODEL_MB, SETTINGS_READ, type SomeSettings, type VoiceInputSettingsKind, VoiceModel } from "./contract.ts";
 
 export { SETTINGS_READ };
 
@@ -174,8 +175,65 @@ export function SettingsSettings({
 					}
 				})}
 			</RowList>
+			<ModelRow custom={(data.modelDir ?? "").trim() !== ""} />
 			<KeyRow held={held} keySet={data.keySet} readOnly={readOnly} />
 		</Stack>
+	);
+}
+
+/** What the model row reads of the download. */
+const MODEL_READ = ["status", "done", "total", "problem"] as const;
+
+/** The Parakeet model: its state, and the Download / Remove buttons (the cache copy; a model folder set above is used as it is). */
+function ModelRow({ custom }: { readonly custom: boolean }) {
+	const hold = useHeld(VoiceModel, {}, MODEL_READ);
+	const action = useAction(hold);
+	if (custom) {
+		return (
+			<li>
+				<RowNote>The model folder set above is used as it is (no download).</RowNote>
+			</li>
+		);
+	}
+	if (hold.kind !== "ready") return null;
+	const { status, done, total, problem } = hold.held.data;
+	const plain = hold.held.plain;
+	const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+	const mb = (bytes: number) => Math.round(bytes / 1e6);
+	return (
+		<li>
+			<RowNote>
+				{status === "ready"
+					? `Parakeet v3 model: downloaded (${MODEL_MB} MB).`
+					: status === "downloading"
+						? `Downloading Parakeet v3… ${pct}% (${mb(done)} of ${mb(total)} MB).`
+						: status === "failed"
+							? `Parakeet v3 model download failed: ${problem}.`
+							: `Parakeet v3 model: not downloaded (${MODEL_MB} MB).`}
+			</RowNote>
+			{status === "downloading" ? null : status === "ready" ? (
+				<Button
+					hierarchy="tertiary"
+					density="compact"
+					pending={action.pending}
+					onClick={() => {
+						void action.run((ctx) => plain.remove({}, ctx));
+					}}
+				>
+					Remove downloaded model
+				</Button>
+			) : (
+				<Button
+					pending={action.pending}
+					onClick={() => {
+						void action.run((ctx) => plain.download({}, ctx));
+					}}
+				>
+					Download Parakeet v3 ({MODEL_MB} MB)
+				</Button>
+			)}
+			{action.error === undefined ? null : <ErrorLine text={action.error} />}
+		</li>
 	);
 }
 
