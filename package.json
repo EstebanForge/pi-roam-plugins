@@ -26,7 +26,8 @@
 		"verify": "npm run sync:packages && npm run check && npm test",
 		"sync:packages": "node scripts/sync-packages.mjs",
 		"test:agy-models": "npm --prefix packages/agy-models test",
-		"typecheck": "npm --prefix packages/acp-core run typecheck && npm --prefix packages/approval-core run typecheck && npm --prefix packages/agy-models run typecheck"
+		"typecheck": "npm --prefix packages/acp-core run typecheck && npm --prefix packages/approval-core run typecheck && npm --prefix packages/agy-models run typecheck",
+		"adapters:check": "node scripts/check-adapter-pins.mjs"
 	},
 	"devDependencies": {
 		"typescript": "^7.1.2"

@@ -39,6 +39,7 @@ npm run verify
 ### Release checklist (per plugin)
 
 1. Verify clean tree (`git status --porcelain` empty) and that the target version is not already on npm (`npm view @estebanforge/pi-roam-<name>@<version> version`).
+   For a provider plugin (`claude-provider`, `codex-provider`), run `npm run adapters:check` first: the pinned ACP adapter (`ADAPTER_VERSION`) must be the latest npm release, or the model list falls behind the CLI's (the Claude ACP 0.76.0 vs 0.120.1 case).
 2. Run verification for the plugin:
    ```sh
    npm run check --workspace=plugins/<name>
