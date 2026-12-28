@@ -1,20 +1,15 @@
 // The artifact tool: the agent declares a visual deliverable (markdown body, a self-contained HTML file, one or more
-// screenshot paths, or an http(s) link). The call makes an artifact thing in the session's workspace and stores its
-// files' bytes in the plugin's server store; the Artifacts pane lists it and serves it. File paths are read on the
-// session's machine, jailed to the session folder and the temp dir, bounded in size, and images are typed by their
-// magic bytes, so a misnamed file never passes as an image.
+// screenshot paths, or an http(s) link). The call stores the artifact and its files in the plugin's server store, in
+// the session it was called from (not as a thing, so it never shows as a tab in the session's "+" menu); the Artifacts
+// pane lists it and serves it. File paths are read on the session's machine, jailed to the session folder and the temp
+// dir, bounded in size, and images are typed by their magic bytes, so a misnamed file never passes as an image.
 
 import { tmpdir } from "node:os";
 import { arr, bool, type Context, described, type JsonObject, obj, oneOf, opt, str } from "@earendil-works/pi-roam/v1";
 import { conversationKey } from "@earendil-works/pi-roam/v1/harness";
 import { chord, NodeExecutionEnv } from "@earendil-works/pi-roam/v1/worker";
-import {
-	defineTool,
-	getThingWith,
-	makeAsAgents,
-	type OpenHarness,
-} from "@earendil-works/pi-roam/v1/worker/harness";
-import { ArtifactKind, MAX_IMAGES, MAX_MARKDOWN_CHARS, MAX_URL_CHARS } from "./contract.ts";
+import { defineTool, type OpenHarness } from "@earendil-works/pi-roam/v1/worker/harness";
+import { Artifacts, MAX_IMAGES, MAX_MARKDOWN_CHARS, MAX_URL_CHARS } from "./contract.ts";
 import { readArtifactFile, sniffImage, validateArtifactInput } from "./lib/artifacts.ts";
 
 /** What a failed call answers: the error's code, as the tool's own words. */
@@ -27,7 +22,7 @@ const DESCRIPTION =
 	"Present a visual deliverable to the session's Artifacts panel (the Artifacts tab beside the transcript). Four kinds: " +
 	'markdown (rich text page: pass the full markdown body as "content"), ' +
 	'html (write the file first with your file tools, then pass its path as "file"; inline every style, script, image ' +
-	'and diagram, or pass allowNetwork: true to let the page load https resources such as a CDN library, remote ' +
+	"and diagram, or pass allowNetwork: true to let the page load https resources such as a CDN library, remote " +
 	"fonts or images; the page stays sandboxed in an opaque origin), " +
 	'images (pass one or more screenshot paths as "files"; they display as a slideshow), ' +
 	'url (pass an http(s) address as "url"; it opens in a new browser tab). ' +
@@ -49,7 +44,9 @@ async function sessionCwd(
 		if (env === undefined) return { error: "this session's machine is not available" };
 		const local = new NodeExecutionEnv({ cwd: "/" });
 		if (env.id !== local.id) {
-			return { error: `this session works on another machine (${location.folder}); artifacts read files on the machine Pi Roam's server runs on` };
+			return {
+				error: `this session works on another machine (${location.folder}); artifacts read files on the machine Pi Roam's server runs on`,
+			};
 		}
 		return { cwd: env.cwd };
 	} catch (error) {
@@ -70,7 +67,12 @@ export function artifactTool(harness: { readonly value: OpenHarness | undefined 
 			file: opt(str({ max: 4096 })),
 			files: opt(arr(str({ max: 4096 }), { max: MAX_IMAGES })),
 			url: opt(str({ max: MAX_URL_CHARS })),
-			allowNetwork: opt(described(bool(), "html only: let the page load scripts, styles, images, fonts, media and fetch from https addresses (a CDN, remote assets). Default false: self-contained, no network.")),
+			allowNetwork: opt(
+				described(
+					bool(),
+					"html only: let the page load scripts, styles, images, fonts, media and fetch from https addresses (a CDN, remote assets). Default false: self-contained, no network.",
+				),
+			),
 		}),
 		subject: (_args, outcome): JsonObject => {
 			const artifact = (outcome?.details as { readonly artifact?: unknown } | undefined)?.artifact;
@@ -102,7 +104,8 @@ export function artifactTool(harness: { readonly value: OpenHarness | undefined 
 					url = check.url;
 				} else {
 					// Missing paths are refused before the session lookup, so a malformed call never touches it.
-					const paths = params.kind === "images" && Array.isArray(params.files) ? params.files.slice(0, MAX_IMAGES) : [];
+					const paths =
+						params.kind === "images" && Array.isArray(params.files) ? params.files.slice(0, MAX_IMAGES) : [];
 					if (params.kind === "html") {
 						if (typeof params.file !== "string" || params.file.trim() === "") return fail("missing_file");
 					} else if (paths.length === 0 || paths.some((path) => typeof path !== "string" || path.trim() === "")) {
@@ -126,13 +129,11 @@ export function artifactTool(harness: { readonly value: OpenHarness | undefined 
 				}
 				const checked = validateArtifactInput({ kind: params.kind, content, url, allowNetwork });
 				if (!checked.ok) return fail(checked.code);
-				const objects = harness?.value?.objects;
-				if (objects === undefined) return fail("session_not_ready");
 				const result = await chord(async (ctx) => {
-					const artifact = await makeAsAgents(
-						objects.here,
-						undefined,
-						ArtifactKind,
+					const session = ctx.principal?.kind === "worker" ? ctx.principal.session : undefined;
+					if (session === undefined) throw new Error("session_not_ready");
+					const artifacts = await ctx.get(Artifacts, { session });
+					const { artifact } = await artifacts.create!(
 						{
 							name: title,
 							input: {
@@ -146,8 +147,10 @@ export function artifactTool(harness: { readonly value: OpenHarness | undefined 
 					);
 					const refs: string[] = [];
 					for (const file of files) {
-						const thing = await getThingWith(ArtifactKind, artifact, "write", ctx);
-						const { ref } = await thing.addFile(file, ctx);
+						const { ref } = await artifacts.addFile!(
+							{ artifact, name: file.name, mime: file.mime, base64: file.base64 },
+							ctx,
+						);
 						refs.push(ref);
 					}
 					return { artifact, refs };

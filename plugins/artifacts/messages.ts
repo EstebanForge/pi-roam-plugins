@@ -1,4 +1,4 @@
-// The plugin's texts people read: its kind's title, its ticks, the Artifacts pane and the artifact tool's card.
+// The plugin's texts people read: its legacy kind's ticks, the Artifacts pane and the artifact tool's card.
 
 import { artifactsPlugin } from "./plugin.ts";
 
@@ -18,12 +18,12 @@ export const sendLabels = {
 export const messages = artifactsPlugin.messages({
 	en: {
 		title: "Artifacts",
-		kindTitle: "Artifact",
 		tickRead: "Read",
 		tickWrite: "Add files",
 		missingContent: "A markdown artifact needs a body.",
 		badUrl: "An artifact link must be an http or https address.",
 		noSignIn: "Viewing an artifact needs a person's sign-in.",
+		notPresent: "You can't see this session's artifacts.",
 		empty: "No artifacts yet.",
 		emptyHint: "Artifacts the agent declares with the artifact tool show here.",
 		back: "Back to artifacts",

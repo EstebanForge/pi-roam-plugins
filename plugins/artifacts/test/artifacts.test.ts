@@ -3,14 +3,14 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, describe, it } from "node:test";
-import { ArtifactKind, MAX_FILE_BYTES, toArtifactType } from "../contract.ts";
+import { Artifact, Artifacts, LEGACY_ARTIFACT_KIND, MAX_FILE_BYTES, toArtifactType } from "../contract.ts";
 import {
 	decodeArtifactBase64,
 	insideBase,
 	readArtifactFile,
 	sniffImage,
-	validHttpUrl,
 	validateArtifactInput,
+	validHttpUrl,
 } from "../lib/artifacts.ts";
 import { messages } from "../messages.ts";
 import { ARTIFACT_CSP, ARTIFACT_CSP_NETWORK, artifactHeaders, isFileRef, VIEW_PATH, viewPath } from "../own.ts";
@@ -134,16 +134,21 @@ describe("artifact names and headers", () => {
 		assert.doesNotMatch(ARTIFACT_CSP_NETWORK, /allow-same-origin/);
 		assert.doesNotMatch(ARTIFACT_CSP, /https:/);
 		const strict = artifactHeaders(undefined);
-		assert.match(strict["Content-Security-Policy"] ?? "", /default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline';/);
+		assert.match(
+			strict["Content-Security-Policy"] ?? "",
+			/default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline';/,
+		);
 		const network = artifactHeaders(undefined, true);
 		assert.match(network["Content-Security-Policy"] ?? "", /connect-src https:/);
 		assert.match(network["Content-Security-Policy"] ?? "", /frame-ancestors 'self'/);
 	});
 
-	it("names the kind and the panel in its texts", () => {
+	it("names the panel and its contracts", () => {
 		assert.equal(messages.message("title").key, "title");
-		assert.equal(messages.message("kindTitle").key, "kindTitle");
-		assert.ok(ArtifactKind !== undefined);
+		assert.equal(messages.message("notPresent").key, "notPresent");
+		assert.equal(Artifacts.name, "estebanforge.artifacts.api");
+		assert.equal(Artifact.name, "estebanforge.artifacts.one");
+		assert.equal(LEGACY_ARTIFACT_KIND, "estebanforge.artifacts.artifact");
 	});
 });
 
@@ -166,10 +171,10 @@ describe("artifact tool", () => {
 		assert.match(tool.description, /Artifacts panel/);
 		assert.match(tool.description, /Sample Data/);
 		assert.deepEqual(
-			tool.subject?.(
-				{ title: "T", kind: "markdown" } as never,
-				{ structuredOutput: undefined, details: { ok: true, artifact: "a1", refs: [] } },
-			),
+			tool.subject?.({ title: "T", kind: "markdown" } as never, {
+				structuredOutput: undefined,
+				details: { ok: true, artifact: "a1", refs: [] },
+			}),
 			{ artifact: "a1" },
 		);
 		assert.deepEqual(tool.subject?.({ title: "T", kind: "markdown" } as never, undefined), {});
@@ -214,7 +219,10 @@ describe("validateArtifactInput", () => {
 			message: "artifacts: a markdown artifact needs a body",
 			messageKey: "missingContent",
 		});
-		assert.equal((validateArtifactInput({ kind: "markdown", content: "x".repeat(512_001) }) as { code: string }).code, "content_too_large");
+		assert.equal(
+			(validateArtifactInput({ kind: "markdown", content: "x".repeat(512_001) }) as { code: string }).code,
+			"content_too_large",
+		);
 		assert.deepEqual(validateArtifactInput({ kind: "url" }), {
 			ok: false,
 			code: "bad_url",
@@ -222,8 +230,16 @@ describe("validateArtifactInput", () => {
 			messageKey: "badUrl",
 		});
 		assert.equal((validateArtifactInput({ kind: "url", url: "ftp://x" }) as { code: string }).code, "bad_url");
-		assert.equal((validateArtifactInput({ kind: "url", url: "https://example.com", content: "extra" }) as { code: string }).code, "content_not_allowed");
-		assert.equal((validateArtifactInput({ kind: "markdown", content: "# ok", url: "https://example.com" }) as { code: string }).code, "url_not_allowed");
+		assert.equal(
+			(validateArtifactInput({ kind: "url", url: "https://example.com", content: "extra" }) as { code: string })
+				.code,
+			"content_not_allowed",
+		);
+		assert.equal(
+			(validateArtifactInput({ kind: "markdown", content: "# ok", url: "https://example.com" }) as { code: string })
+				.code,
+			"url_not_allowed",
+		);
 		assert.deepEqual(validateArtifactInput({ kind: "markdown", content: "# ok", allowNetwork: true }), {
 			ok: false,
 			code: "allow_network_html_only",

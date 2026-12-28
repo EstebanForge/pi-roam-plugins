@@ -1,30 +1,56 @@
-// The artifacts plugin on the server: the artifact kind's server (its metadata and files in the store, a signed view
-// address per file), the view route that serves a stored file into the pane (HTML under its own sandboxed CSP,
-// images inline by their stored type), and the page's permission to frame it.
+// The artifacts plugin on the server: the store, the two contracts that serve a session's artifacts (`Artifacts`,
+// `Artifact`), the legacy thing kind (kept only so old artifacts stay readable until adopted, and their retirement
+// finds a registered kind), the view route that serves a stored file into the pane (HTML under its own sandboxed CSP,
+// images inline by their stored type), the page's permission to frame it, and the one-time move of artifacts declared
+// as things (v0.1.x) into the store, removing those things so they leave the session's "+" menu.
 
 import {
-	checkValue,
-	contribute,
+	type Admission,
+	type AdmitSelf,
+	type AllowedOf,
+	allow,
+	type EpochMs,
 	type Ctx,
+	checkValue,
+	constant,
+	contribute,
 	defineFacet,
+	deny,
 	type FacetHost,
 	forbidden,
 	invalid,
 	isChordError,
 	type PiRoamPrincipal,
+	reportError,
 	type Reference,
+	type Self,
+	type SessionId,
+	ThingsList,
+	uuidv7,
+	type Watchable,
 	WorkspaceId,
-	withAbortSignal,
 } from "@earendil-works/pi-roam/v1";
 import {
-	abortWhenLost,
+	callerKey,
+	callerOfPrincipal,
+	Gives,
+	givesTo,
 	Http,
 	type HttpRequest,
 	type HttpResponse,
+	ServerRuntime,
 	thingServer,
+	Things,
 } from "@earendil-works/pi-roam/v1/server";
 import { SignIns } from "@earendil-works/pi-roam/v1/server/sign-in";
-import { ArtifactId, ArtifactKind, MAX_IMAGES } from "./contract.ts";
+import {
+	Artifact,
+	ArtifactId,
+	Artifacts,
+	LEGACY_ARTIFACT_KIND,
+	LegacyArtifactKind,
+	MAX_IMAGES,
+} from "./contract.ts";
 import { validateArtifactInput } from "./lib/artifacts.ts";
 import { messages } from "./messages.ts";
 import { artifactHeaders, isFileRef, VIEW_PATH, viewPath } from "./own.ts";
@@ -36,16 +62,98 @@ const FRAME_SOURCES: Readonly<Record<string, readonly string[]>> = { "frame-src"
 
 export default defineFacet((host) => {
 	serveStore(host);
-	thingServer(host, ArtifactKind, {
+	serveLegacyKind(host);
+	host.serve(
+		Artifacts,
+		({ session }, _principal, _admitted, self) => {
+			const store = self.get(ArtifactsStore, {});
+			const workspace = session as unknown as WorkspaceId;
+			adoptLegacyArtifacts(session, self);
+			return {
+				rows: () => self.list("rows", [[store.rows.ofSession, { workspace }]]).value,
+				create: async ({ name, input }, ctx) => {
+					const check = validateArtifactInput(input);
+					if (!check.ok) {
+						throw invalid(
+							"args",
+							check.message,
+							check.messageKey === undefined ? undefined : { message: messages.message(check.messageKey) },
+						);
+					}
+					const artifact = uuidv7() as ArtifactId;
+					await store.create(
+						{
+							artifact,
+							workspace,
+							name,
+							kind: check.kind,
+							content: check.content,
+							url: check.url,
+							allowNetwork: check.allowNetwork,
+						},
+						ctx,
+					);
+					return { artifact };
+				},
+				addFile: ({ artifact, name, mime, base64 }, ctx) =>
+					store.addFile({ artifact, workspace, name, mime, base64 }, ctx),
+			};
+		},
+		{ admit: admitArtifacts },
+	);
+	host.serve(
+		Artifact,
+		({ session, artifact }, _principal, _admitted, self) => {
+			const store = self.get(ArtifactsStore, {});
+			const workspace = session as unknown as WorkspaceId;
+			const meta = self.liveQuery(store.artifact.one, { artifact }, { first: 1 });
+			// The artifact only where it belongs to this session: another session's id reads as absent, nothing of it leaks.
+			const owned = self.derive([meta], ([{ rows }]) => {
+				const row = rows[0];
+				return row !== undefined && row.workspace === workspace ? row : null;
+			});
+			const files = self.liveQuery(store.files.ofArtifact, { artifact }, { first: MAX_IMAGES });
+			return {
+				found: () => self.derive([owned], ([row]) => row !== null),
+				kind: () => self.derive([owned], ([row]) => row?.kind ?? "markdown"),
+				content: () => self.derive([owned], ([row]) => row?.content ?? ""),
+				url: () => self.derive([owned], ([row]) => row?.url ?? ""),
+				createdAt: () => self.derive([owned], ([row]) => row?.createdAt ?? (0 as EpochMs)),
+				allowNetwork: () => self.derive([owned], ([row]) => row?.allowNetwork === true),
+				files: () =>
+					self.derive([owned, files], ([row, { rows }]) =>
+						row === null ? [] : rows.map(({ ref, name, mime, size }) => ({ ref, name, mime, size })),
+					),
+				view: async ({ ref }, ctx) => {
+					if (owned.value === null) throw invalid("args", `artifacts: no artifact ${artifact} in this session`);
+					return {
+						url: await signedUrl(await ctx.get(SignIns, {}), ctx.principal, viewPath(workspace, artifact, ref), ctx),
+					};
+				},
+			};
+		},
+		{ admit: admitArtifact },
+	);
+	serveViews(host);
+});
+
+/**
+ * Serves the legacy artifact kind (`LegacyArtifactKind`): its state and methods read the store, as the old kind did,
+ * so artifacts declared before the move keep working until the adoption step removes them. It has no `making` and no
+ * `deleted`: nothing new is made of it, and its `deleted` must not clear the store row the adoption step keeps.
+ */
+function serveLegacyKind(host: FacetHost<PiRoamPrincipal>): void {
+	thingServer(host, LegacyArtifactKind, {
 		implement: ({ thing, workspace, self }) => {
 			const store = self.get(ArtifactsStore, {});
-			const metaQuery = () => self.liveQuery(store.artifact.one, { artifact: thing }, { first: 1 });
+			const artifact = thing as unknown as ArtifactId;
+			const metaQuery = () => self.liveQuery(store.artifact.one, { artifact }, { first: 1 });
 			let meta: ReturnType<typeof metaQuery> | undefined;
 			const theMeta = () => {
 				meta ??= metaQuery();
 				return meta;
 			};
-			const filesQuery = () => self.liveQuery(store.files.ofArtifact, { artifact: thing }, { first: MAX_IMAGES });
+			const filesQuery = () => self.liveQuery(store.files.ofArtifact, { artifact }, { first: MAX_IMAGES });
 			let files: ReturnType<typeof filesQuery> | undefined;
 			const theFiles = () => {
 				files ??= filesQuery();
@@ -59,34 +167,117 @@ export default defineFacet((host) => {
 				allowNetwork: () => self.derive([theMeta()], ([{ rows }]) => rows[0]?.allowNetwork === true),
 				files: () =>
 					self.derive([theFiles()], ([{ rows }]) => rows.map(({ ref, name, mime, size }) => ({ ref, name, mime, size }))),
-				addFile: ({ name, mime, base64 }, ctx) => store.addFile({ artifact: thing, name, mime, base64 }, ctx),
+				addFile: ({ name, mime, base64 }, ctx) => store.addFile({ artifact, workspace, name, mime, base64 }, ctx),
 				view: async ({ ref }, ctx) => ({
-					url: await signedUrl(await ctx.get(SignIns, {}), ctx.principal, viewPath(workspace, thing, ref), ctx),
+					url: await signedUrl(await ctx.get(SignIns, {}), ctx.principal, viewPath(workspace, artifact, ref), ctx),
 				}),
 			};
 		},
-		/** A new artifact's metadata row, before the commit that makes the thing; a throw makes nothing. */
-		making: async ({ thing, input }, ctx) => {
-			const check = validateArtifactInput(input);
-			if (!check.ok) {
-				throw invalid(
-					"args",
-					check.message,
-					check.messageKey === undefined ? undefined : { message: messages.message(check.messageKey) },
-				);
-			}
-			await (await ctx.get(ArtifactsStore, {})).create(
-				{ artifact: thing, kind: check.kind, content: check.content, url: check.url, allowNetwork: check.allowNetwork },
-				ctx,
-			);
-		},
-		/** Its metadata and files go with it. The things layer may run this again: `clear` is safe to repeat. */
-		deleted: async (thing, ctx) => {
-			await (await ctx.get(ArtifactsStore, {})).clear({ artifact: thing }, ctx);
-		},
 	});
-	serveViews(host);
-});
+}
+
+/** What a caller may do with a session's artifacts: nothing, read them, or read and write them. */
+type Reach = "none" | "read" | "write";
+
+/**
+ * `principal`'s reach on session `session`'s artifacts: the server and the session's own worker may write; a person
+ * present in the session (any role there) may read; anyone else, and another session's worker, nothing.
+ */
+function reachIn(
+	{ session }: { readonly session: SessionId },
+	principal: PiRoamPrincipal,
+	self: AdmitSelf,
+): Watchable<Reach> {
+	switch (principal.kind) {
+		case "server":
+			return constant("write");
+		case "worker":
+			return constant(principal.session === session ? "write" : "none");
+		case "person": {
+			// Present in the session: a row of their own in its answers (`session` is the caller's text, never a prototype's).
+			const answers = givesTo(self, session, callerOfPrincipal(principal));
+			return self.derive([answers], ([given]) => (Object.hasOwn(given, session) ? "read" : "none"));
+		}
+	}
+}
+
+/** The denial of a caller not present in the session. */
+function notHere(): Admission<never> {
+	return deny("artifacts: not present in this session", messages.message("notPresent"));
+}
+
+/** Admission of `Artifacts`: present people read; the session's worker and the server write too. */
+function admitArtifacts(
+	params: { readonly session: SessionId },
+	principal: PiRoamPrincipal,
+	self: AdmitSelf,
+): Watchable<Admission<AllowedOf<typeof Artifacts>>> {
+	const readWrite: ("read" | "write")[] = ["read", "write"];
+	const readOnly: ("read" | "write")[] = ["read"];
+	return self.derive([reachIn(params, principal, self)], ([reach]) => {
+		switch (reach) {
+			case "write":
+				return allow({ granted: readWrite });
+			case "read":
+				return allow({ granted: readOnly });
+			case "none":
+				return notHere();
+		}
+	}) as Watchable<Admission<AllowedOf<typeof Artifacts>>>;
+}
+
+/** Admission of `Artifact`: present people and the session's worker read. */
+function admitArtifact(
+	params: { readonly session: SessionId },
+	principal: PiRoamPrincipal,
+	self: AdmitSelf,
+): Watchable<Admission<AllowedOf<typeof Artifact>>> {
+	const readOnly: "read"[] = ["read"];
+	return self.derive([reachIn(params, principal, self)], ([reach]) =>
+		reach === "none" ? notHere() : allow({ granted: readOnly }),
+	) as Watchable<Admission<AllowedOf<typeof Artifact>>>;
+}
+
+/**
+ * The one-time move off per-artifact things (v0.1.x) for session `session`: each old artifact thing still living there
+ * takes its session and title in the store, and the thing is removed so it leaves the session's things list (the "+"
+ * menu). Safe to run again; a row that fails is reported and the rest go on, and the next view of the session's
+ * artifacts tries the failed one again.
+ */
+function adoptLegacyArtifacts(session: SessionId, self: Self<PiRoamPrincipal>): void {
+	const store = self.get(ArtifactsStore, {});
+	const things = self.get(Things, {});
+	const runtime = self.registry(ServerRuntime);
+	const workspace = session as unknown as WorkspaceId;
+	self.open(
+		async (context) => {
+			try {
+				await runtime.value.host.root(
+					async (ctx) => {
+						const listed = await ctx.get(ThingsList, { workspace, kind: LEGACY_ARTIFACT_KIND, from: "here" });
+						const list = await listed.list.watch(ctx);
+						const rows = list.value.rows;
+						await list.stop();
+						for (const row of rows) {
+							try {
+								const artifact = row.thing as unknown as ArtifactId;
+								await store.adopt({ artifact, workspace, name: row.name }, ctx);
+								await things.remove({ thing: row.thing }, ctx);
+							} catch (error) {
+								reportError(`artifacts: adopting legacy artifact ${row.thing}`, error, context);
+							}
+						}
+					},
+					context,
+					{ principal: { kind: "server" } },
+				);
+			} catch (error) {
+				reportError("artifacts: listing legacy artifacts", error, context);
+			}
+		},
+		() => {},
+	);
+}
 
 /** Serves the view route on `host`, and lets the Pi's page frame it. */
 function serveViews(host: FacetHost<PiRoamPrincipal>): void {
@@ -102,9 +293,9 @@ function serveViews(host: FacetHost<PiRoamPrincipal>): void {
 
 /**
  * The answer to `request` on the view route: the stored file's bytes, 400 for a malformed address, 403 when the
- * person may not read the artifact, 404 for a file it doesn't have.
+ * person may not read the session's artifacts or is not signed in, 404 for a file it doesn't have.
  */
-async function view(request: HttpRequest, ctx: Ctx): Promise<HttpResponse> {
+export async function view(request: HttpRequest, ctx: Ctx): Promise<HttpResponse> {
 	const { workspace: asked, artifact: named, ref } = request.params;
 	// The address is the trust boundary: each part checked against its schema.
 	if (checkValue(WorkspaceId, asked) !== undefined || checkValue(ArtifactId, named) !== undefined || !isFileRef(ref)) {
@@ -112,46 +303,41 @@ async function view(request: HttpRequest, ctx: Ctx): Promise<HttpResponse> {
 	}
 	const workspace = asked as WorkspaceId;
 	const id = named as ArtifactId;
-	let artifact: Reference<typeof ArtifactKind.contract>;
+	const principal = ctx.principal as PiRoamPrincipal | undefined;
+	if (principal?.kind !== "person" || principal.signIn === undefined) return { kind: "error", status: 403 };
+	// Present in the session the artifact belongs to: the same rule the contracts admit by (`reachIn`).
+	const gives = await ctx.get(Gives, { workspace, callerKey: callerKey(principal) });
+	const present = Object.hasOwn(gives.answers.value, workspace);
+	gives.release();
+	if (!present) return { kind: "error", status: 403 };
+	const store = await ctx.get(ArtifactsStore, {});
+	let meta: { readonly workspace: WorkspaceId; readonly allowNetwork: boolean } | undefined;
 	try {
-		artifact = await ctx.get(ArtifactKind.contract, { workspace, thing: id });
+		meta = (await store.artifact.one.page({ artifact: id }, 1, ctx)).items[0];
 	} catch (error) {
-		if (isChordError(error) && error.code === "forbidden") return { kind: "error", status: 403 };
-		throw error;
-	}
-	// Read withdrawn while the file is read cuts the read, and no body goes.
-	const lost = new AbortController();
-	try {
-		// Read lets a person in: its `view` is the person's way to a file. The bytes come from the store, as Read gives
-		// no person the file itself.
-		if (artifact.view === undefined) return { kind: "error", status: 403 };
-		abortWhenLost(artifact, "view", lost, ctx);
-		const file = await (await ctx.get(ArtifactsStore, {})).readFile(
-			{ artifact: id, ref },
-			withAbortSignal(lost.signal, ctx),
-		);
-		if (lost.signal.aborted) return { kind: "error", status: 403 };
-		const bytes = Buffer.from(file.data, "base64");
-		if (file.mime === "text/html") {
-			const allowNetwork = artifact.allowNetwork?.value === true;
-			return { kind: "html", body: bytes.toString("utf8"), headers: artifactHeaders(request.framer, allowNetwork) };
-		}
-		return {
-			kind: "bytes",
-			mime: file.mime,
-			size: bytes.length,
-			inline: true,
-			read: async (offset, length) => bytes.subarray(offset, offset + length),
-			headers: { "X-Content-Type-Options": "nosniff" },
-		};
-	} catch (error) {
-		if (lost.signal.aborted) return { kind: "error", status: 403 };
 		if (isChordError(error) && error.code === "invalid") return { kind: "error", status: 404 };
 		throw error;
-	} finally {
-		lost.abort();
-		artifact.release();
 	}
+	if (meta === undefined || meta.workspace !== workspace) return { kind: "error", status: 404 };
+	let file: { readonly name: string; readonly mime: string; readonly data: string };
+	try {
+		file = await store.readFile({ artifact: id, ref }, ctx);
+	} catch (error) {
+		if (isChordError(error) && error.code === "invalid") return { kind: "error", status: 404 };
+		throw error;
+	}
+	const bytes = Buffer.from(file.data, "base64");
+	if (file.mime === "text/html") {
+		return { kind: "html", body: bytes.toString("utf8"), headers: artifactHeaders(request.framer, meta.allowNetwork) };
+	}
+	return {
+		kind: "bytes",
+		mime: file.mime,
+		size: bytes.length,
+		inline: true,
+		read: async (offset, length) => bytes.subarray(offset, offset + length),
+		headers: { "X-Content-Type-Options": "nosniff" },
+	};
 }
 
 /**

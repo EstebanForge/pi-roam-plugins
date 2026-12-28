@@ -2,12 +2,15 @@
 // once (`useSessionSide().open(ArtifactsPane, id)`), without going through the pane's list.
 
 import { FileCard, IconButton, Tooltip } from "@earendil-works/elanor-react";
-import { idOf } from "@earendil-works/pi-roam/v1";
-import { AutoAwesomeIcon, OpenInFullIcon, useMessages, useThings } from "@earendil-works/pi-roam/v1/web";
-import { useSessionSide, type CardArgs, type ItemCall } from "@earendil-works/pi-roam/v1/web/transcript";
-import { ArtifactKind, type ArtifactId } from "./contract.ts";
+import { AutoAwesomeIcon, OpenInFullIcon, useHeld, useMessages } from "@earendil-works/pi-roam/v1/web";
+import { type CardArgs, type ItemCall, useSessionSide } from "@earendil-works/pi-roam/v1/web/transcript";
+import { useMemo } from "react";
+import { type ArtifactId, Artifacts } from "./contract.ts";
 import { ArtifactsPane } from "./contract.web.ts";
 import { messages } from "./messages.ts";
+
+/** What the row reads of the session's artifact list: the artifact's title. */
+const LIST_READ = ["rows"] as const;
 
 /** The artifact a finished call declared: its `details` (the run's call), else its `subject` (a settled script's call). */
 export function artifactIdOf(call: ItemCall): ArtifactId | undefined {
@@ -35,15 +38,13 @@ function titleOf(args: CardArgs): string | undefined {
 export function ArtifactItem({ call }: { readonly call: ItemCall }) {
 	const { t } = useMessages(messages);
 	const side = useSessionSide();
-	const listed = useThings(call.session, { kind: ArtifactKind });
+	const params = useMemo(() => ({ session: call.session }), [call.session]);
+	const listed = useHeld(Artifacts, params, LIST_READ);
 	const id = call.status === "done" ? artifactIdOf(call) : undefined;
 	const listedName =
 		id === undefined || listed.kind !== "ready"
 			? undefined
-			: listed.rows.flatMap((row) => {
-					const rowId = idOf(ArtifactKind, row);
-					return rowId === id ? [row.name] : [];
-				})[0];
+			: listed.held.data.rows.rows.find((row) => row.artifact === id)?.name;
 	const title = listedName ?? titleOf(call.args);
 	if (id === undefined) {
 		const failed = call.status === "error" || call.status === "interrupted" || call.status === "cancelled";
@@ -65,7 +66,9 @@ export function ArtifactItem({ call }: { readonly call: ItemCall }) {
 				<AutoAwesomeIcon />
 			</FileCard.Icon>
 			{/* A press anywhere on the row opens the artifact; the button beside it does the same, named. */}
-			<FileCard.Title render={open === undefined ? undefined : <button onClick={open} type="button" />}>{label}</FileCard.Title>
+			<FileCard.Title render={open === undefined ? undefined : <button onClick={open} type="button" />}>
+				{label}
+			</FileCard.Title>
 			{open === undefined ? null : (
 				<FileCard.Actions>
 					<Tooltip.Root>

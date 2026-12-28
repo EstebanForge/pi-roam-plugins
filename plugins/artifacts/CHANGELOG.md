@@ -1,5 +1,17 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- artifacts are no longer things in the session workspace: each declaration is a row in the plugin's own store, served by two server contracts (`estebanforge.artifacts.api` for the session's list, declaring one and storing files; `estebanforge.artifacts.one` for one artifact's content and view address) admitted for a person present in the session (read) and the session's own worker (write). Artifacts no longer show as separate tabs in the session's "+" menu (only the Artifacts side entry does), and no longer appear in the session's things list or "+ New…".
+- the old `estebanforge.artifacts.artifact` thing kind stays registered with no `make` (nothing new is made of it) and serves the old things from the store, so artifacts declared before this change keep working until the adoption step moves them into the store and removes the old things the first time a session's artifacts are served. Their retirement then finds a registered kind instead of waiting for one.
+- stored file refs now increase with time, so a file list reads in insertion order (image slideshows keep the order the agent passed).
+
+### Removed
+
+- the per-artifact thing face: artifacts no longer appear in the things lists or Settings, so there is no per-artifact Settings/Delete row; artifacts live with the session's store (removing the session does not clear them yet).
+
 ## [0.1.3] - 2026-12-27
 
 ### Fixed

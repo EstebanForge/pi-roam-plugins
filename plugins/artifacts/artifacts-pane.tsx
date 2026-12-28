@@ -5,7 +5,8 @@
 
 import { Markdown } from "@earendil-works/elanor-markdown/react";
 import { IconButton, Text } from "@earendil-works/elanor-react";
-import { idOf, type SessionId } from "@earendil-works/pi-roam/v1";
+import type { SessionId } from "@earendil-works/pi-roam/v1";
+import type { ConversationKey } from "@earendil-works/pi-roam/v1/harness";
 import {
 	type Access,
 	ArrowBackIcon,
@@ -14,41 +15,37 @@ import {
 	ErrorLine,
 	NotAvailable,
 	useAction,
+	useHeld,
 	useMessages,
-	useThing,
-	useThings,
 } from "@earendil-works/pi-roam/v1/web";
 import { TimeAgo } from "@earendil-works/pi-roam/v1/web/sessions";
 import type { SidePartProps } from "@earendil-works/pi-roam/v1/web/transcript";
-import { useEffect, useEffectEvent, useState } from "react";
-import type { ConversationKey } from "@earendil-works/pi-roam/v1/harness";
-import { type ArtifactFile, type ArtifactId, ArtifactKind } from "./contract.ts";
+import { useEffect, useEffectEvent, useMemo, useState } from "react";
+import styles from "./artifacts.module.css";
+import { Artifact, type ArtifactFile, type ArtifactId, type ArtifactRow, Artifacts } from "./contract.ts";
 import { LoadingStatus } from "./loading-status.tsx";
 import { messages } from "./messages.ts";
 import { SendToAgent } from "./send-to-agent.tsx";
-import styles from "./artifacts.module.css";
+
+/** What the list reads: the session's artifact rows. */
+const LIST_READ = ["rows"] as const;
 
 /** What the viewer reads of the selected artifact. */
-const READ = ["kind", "content", "url", "files", "createdAt"] as const;
+const VIEW_READ = ["found", "kind", "content", "url", "files", "createdAt", "allowNetwork"] as const;
 
-/** What a list row reads: its kind pill and its age. */
-const ROW_READ = ["kind", "createdAt"] as const;
+/** Newest first: by declaration time, then by id (time ordered). */
+function newestFirst(a: ArtifactRow, b: ArtifactRow): number {
+	if (a.createdAt !== b.createdAt) return b.createdAt - a.createdAt;
+	return a.artifact < b.artifact ? 1 : a.artifact > b.artifact ? -1 : 0;
+}
 
 /** The pane for session `session`: the artifacts as cards, newest first, or the one open in `route.value` with a back
  * header stripe. */
 export function ArtifactsPaneView({ session, conversation, route }: SidePartProps<ArtifactId | undefined>) {
 	const { t } = useMessages(messages);
-	const listed = useThings(session, { kind: ArtifactKind });
-	const rows =
-		listed.kind === "ready"
-			? listed.rows
-					.flatMap((row) => {
-						const id = idOf(ArtifactKind, row);
-						return id === undefined ? [] : [{ id, name: row.name }];
-					})
-					// Artifact ids are UUIDv7 (time ordered): newest first.
-					.sort((a, b) => (a.id < b.id ? 1 : a.id > b.id ? -1 : 0))
-			: [];
+	const params = useMemo(() => ({ session }), [session]);
+	const listed = useHeld(Artifacts, params, LIST_READ);
+	const rows = listed.kind === "ready" ? [...listed.held.data.rows.rows].sort(newestFirst) : [];
 	const selected = route.value;
 	if (selected === undefined) {
 		return (
@@ -70,7 +67,7 @@ export function ArtifactsPaneView({ session, conversation, route }: SidePartProp
 					) : (
 						<ul className={styles.cards}>
 							{rows.map((row) => (
-								<ArtifactCard key={row.id} session={session} artifact={row.id} name={row.name} onOpen={() => route.go(row.id)} />
+								<ArtifactCard key={row.artifact} row={row} onOpen={() => route.go(row.artifact)} />
 							))}
 						</ul>
 					)}
@@ -78,11 +75,16 @@ export function ArtifactsPaneView({ session, conversation, route }: SidePartProp
 			</div>
 		);
 	}
-	const selectedName = rows.find((row) => row.id === selected)?.name;
+	const selectedName = rows.find((row) => row.artifact === selected)?.name;
 	return (
 		<div className={styles.pane} data-artifacts-pane="">
 			<div className={styles.header} data-artifact-header="">
-				<IconButton aria-label={t("back")} data-artifact-back="" hierarchy="tertiary" onClick={() => route.go(undefined)}>
+				<IconButton
+					aria-label={t("back")}
+					data-artifact-back=""
+					hierarchy="tertiary"
+					onClick={() => route.go(undefined)}
+				>
 					<ArrowBackIcon />
 				</IconButton>
 				<span className={styles.headerTitle}>{selectedName ?? t("title")}</span>
@@ -103,7 +105,12 @@ export function ArtifactsPaneView({ session, conversation, route }: SidePartProp
 }
 
 /** What the agent receives when a person sends the artifact: the body, the link or the file names. */
-function snapshotOf(data: { readonly kind: string; readonly content: string; readonly url: string; readonly files: readonly ArtifactFile[] }): string {
+function snapshotOf(data: {
+	readonly kind: string;
+	readonly content: string;
+	readonly url: string;
+	readonly files: readonly ArtifactFile[];
+}): string {
 	if (data.kind === "markdown" || data.kind === "html") return data.content;
 	if (data.kind === "url") return data.url;
 	return data.files.map((file) => `${file.name} (${file.mime})`).join("\n");
@@ -122,8 +129,9 @@ function ArtifactSend({
 	readonly title: string;
 }) {
 	const { t } = useMessages(messages);
-	const hold = useThing(ArtifactKind, session, artifact, READ);
-	if (hold.kind !== "ready" || hold.held.can.read === undefined) return null;
+	const params = useMemo(() => ({ session, artifact }), [session, artifact]);
+	const hold = useHeld(Artifact, params, VIEW_READ);
+	if (hold.kind !== "ready" || !hold.held.data.found) return null;
 	return (
 		<SendToAgent
 			compact
@@ -137,28 +145,15 @@ function ArtifactSend({
 }
 
 /** One artifact card in the list: its title, its kind pill and when it was declared; a press opens it. */
-function ArtifactCard({
-	session,
-	artifact,
-	name,
-	onOpen,
-}: {
-	readonly session: SessionId;
-	readonly artifact: ArtifactId;
-	readonly name: string;
-	readonly onOpen: () => void;
-}) {
+function ArtifactCard({ row, onOpen }: { readonly row: ArtifactRow; readonly onOpen: () => void }) {
 	const { t } = useMessages(messages);
-	const hold = useThing(ArtifactKind, session, artifact, ROW_READ);
-	const kind = hold.kind === "ready" ? hold.held.data.kind : undefined;
-	const createdAt = hold.kind === "ready" ? hold.held.data.createdAt : undefined;
 	return (
-		<li className={styles.cardItem} data-artifact-card={artifact}>
+		<li className={styles.cardItem} data-artifact-card={row.artifact}>
 			<button type="button" className={styles.card} onClick={onOpen}>
-				<span className={styles.cardTitle}>{name}</span>
+				<span className={styles.cardTitle}>{row.name}</span>
 				<span className={styles.cardMeta}>
-					{kind === undefined ? null : <span className={styles.pill}>{t(kindKey(kind))}</span>}
-					{createdAt === undefined ? null : <TimeAgo at={createdAt} />}
+					<span className={styles.pill}>{t(kindKey(row.kind))}</span>
+					<TimeAgo at={row.createdAt} />
 				</span>
 			</button>
 		</li>
@@ -176,11 +171,13 @@ function ArtifactViewer({
 	readonly title: string;
 }) {
 	const { t } = useMessages(messages);
-	const hold = useThing(ArtifactKind, session, artifact, READ);
+	const params = useMemo(() => ({ session, artifact }), [session, artifact]);
+	const hold = useHeld(Artifact, params, VIEW_READ);
 	if (hold.kind === "loading") return <LoadingStatus label={t("loading")} />;
 	if (hold.kind === "unavailable") return <NotAvailable />;
 	if (hold.kind === "failed") return <ErrorLine text={hold.error} />;
-	const { kind, content, url, files } = hold.held.data;
+	const { found, kind, content, url, files } = hold.held.data;
+	if (!found) return <NotAvailable />;
 	const read = hold.held.can.read;
 	if (kind === "markdown") {
 		return (
@@ -231,7 +228,7 @@ type Loaded = { readonly ref: string; readonly url?: string; readonly error?: st
  * Asks `read.view` for `fileRef`'s signed address once per ref (and keeps it while the ref stays): an address is good
  * for an hour, so a re-render or a moved frame loads again without asking anew.
  */
-function useViewUrl(read: Access<typeof ArtifactKind.contract, "read">, fileRef: string) {
+function useViewUrl(read: Access<typeof Artifact, "read">, fileRef: string) {
 	const action = useAction(read);
 	const run = useEffectEvent(action.overlap);
 	const [loaded, setLoaded] = useState<Loaded>();
@@ -255,7 +252,7 @@ function ArtifactHtml({
 	fileRef,
 	title,
 }: {
-	readonly read: Access<typeof ArtifactKind.contract, "read">;
+	readonly read: Access<typeof Artifact, "read">;
 	readonly fileRef: string;
 	readonly title: string;
 }) {
@@ -264,13 +261,7 @@ function ArtifactHtml({
 	if (loaded?.error !== undefined) return <ErrorLine text={loaded.error} />;
 	if (loaded?.url === undefined) return <LoadingStatus label={t("loading")} />;
 	return (
-		<iframe
-			className={styles.frame}
-			data-artifact-html=""
-			sandbox="allow-scripts"
-			src={loaded.url}
-			title={title}
-		/>
+		<iframe className={styles.frame} data-artifact-html="" sandbox="allow-scripts" src={loaded.url} title={title} />
 	);
 }
 
@@ -280,7 +271,7 @@ function ArtifactImage({
 	fileRef,
 	alt,
 }: {
-	readonly read: Access<typeof ArtifactKind.contract, "read">;
+	readonly read: Access<typeof Artifact, "read">;
 	readonly fileRef: string;
 	readonly alt: string;
 }) {
@@ -297,7 +288,7 @@ function ArtifactSlideshow({
 	files,
 	title,
 }: {
-	readonly read: Access<typeof ArtifactKind.contract, "read">;
+	readonly read: Access<typeof Artifact, "read">;
 	readonly files: readonly ArtifactFile[];
 	readonly title: string;
 }) {
@@ -313,11 +304,7 @@ function ArtifactSlideshow({
 					<ChevronLeftIcon />
 				</IconButton>
 				<Text data-artifact-counter="">{t("counter", shown + 1, files.length)}</Text>
-				<IconButton
-					aria-label={t("next")}
-					disabled={shown >= files.length - 1}
-					onClick={() => setIndex(shown + 1)}
-				>
+				<IconButton aria-label={t("next")} disabled={shown >= files.length - 1} onClick={() => setIndex(shown + 1)}>
 					<ChevronRightIcon />
 				</IconButton>
 			</div>

@@ -1,20 +1,22 @@
-// The artifact kind (`estebanforge.artifacts.artifact`): a visual deliverable an agent declares for a session's
-// Artifacts panel, one thing per declaration. Its state holds what the panel lists and shows (the kind, a markdown
-// body, a link address, the stored files' metadata); its bytes live in the plugin's server store, keyed by the
-// thing's id, and are served only through the signed view route. Data only: every facet imports it.
+// The artifacts plugin's data and contracts. An artifact is a row in the plugin's own server store, keyed by its id
+// and belonging to the session it was declared in; two remote contracts serve them to that session's people and its
+// worker: `Artifacts` (the session's list, declaring one and storing its files) and `Artifact` (one artifact's content
+// and a signed view address per stored file). Data only: every facet imports it.
 
 import {
 	arr,
+	type Brand,
 	bool,
-	editor,
 	EpochMs,
-	type IdOf,
 	int,
+	listOf,
 	method,
 	obj,
 	oneOf,
 	opt,
 	participant,
+	Server,
+	SessionId,
 	type Static,
 	str,
 	viewer,
@@ -51,6 +53,9 @@ export const MAX_FILE_BYTES = 4 * 1024 * 1024;
 /** The longest link address an artifact may declare. */
 export const MAX_URL_CHARS = 2048;
 
+/** The longest title an artifact may carry. */
+export const MAX_NAME_CHARS = 200;
+
 /** One stored file of an artifact as its state lists it: its ref (the route's name), its original name, type and size. */
 export const ArtifactFile = obj({
 	ref: str({ min: 1, max: 64 }),
@@ -62,29 +67,120 @@ export const ArtifactFile = obj({
 /** One stored file of an artifact (see `ArtifactFile`). */
 export type ArtifactFile = Static<typeof ArtifactFile>;
 
-/** An artifact: its kind, markdown body, link address, stored files and when it was declared. */
-export const ArtifactKind = artifactsPlugin.thing("artifact", {
+/** An artifact's id: a string (UUIDv7, time ordered), minted by the plugin's server when it is declared. */
+export type ArtifactId = Brand<string, "estebanforge.artifacts.artifact">;
+
+/** An artifact's id as a schema (see `ArtifactId`). */
+export const ArtifactId = str<ArtifactId>();
+
+/** One row of a session's artifact list: its id, its title, its kind and when it was declared. */
+export const ArtifactRow = obj({
+	artifact: ArtifactId,
+	name: str({ max: MAX_NAME_CHARS }),
+	kind: ArtifactType,
+	createdAt: EpochMs,
+});
+
+/** One row of a session's artifact list (see `ArtifactRow`). */
+export type ArtifactRow = Static<typeof ArtifactRow>;
+
+/** What declaring an artifact hands over: its kind, markdown body, link address and network flag. */
+export const ArtifactInput = obj({
+	kind: ArtifactType,
+	content: opt(str({ max: MAX_MARKDOWN_CHARS })),
+	url: opt(str({ max: MAX_URL_CHARS })),
+	allowNetwork: opt(bool()),
+});
+
+/** What declaring an artifact hands over (see `ArtifactInput`). */
+export type ArtifactInput = Static<typeof ArtifactInput>;
+
+/**
+ * A session's artifacts, on the server: `rows` is the session's list (oldest first), `create` declares one for the
+ * session and `addFile` stores a file on one. Admitted for a person present in the session (Read), the session's own
+ * worker (Read and Write) and the server.
+ */
+export const Artifacts = artifactsPlugin.remote("api", {
 	version: 1,
-	make: { atLeast: editor },
+	params: { session: SessionId },
+	hostAddress: () => Server(),
+	admission: obj({}),
+	state: { rows: listOf(ArtifactRow) },
+	methods: {
+		/** Declares an artifact named `name` in the session; answers its id. */
+		create: method(
+			obj({ name: str({ min: 1, max: MAX_NAME_CHARS }), input: ArtifactInput }),
+			obj({ artifact: ArtifactId }),
+		),
+		/** Stores one file (base64 bytes) on artifact `artifact` of this session; answers its ref. */
+		addFile: method(
+			obj({
+				artifact: ArtifactId,
+				name: str({ min: 1, max: 255 }),
+				mime: str({ min: 1, max: 100 }),
+				base64: str({ min: 1 }),
+			}),
+			obj({ ref: str() }),
+		),
+	},
+	ticks: {
+		read: { gives: ["rows"] },
+		write: { gives: ["rows", "create", "addFile"] },
+	},
+});
+
+/**
+ * One artifact of a session, on the server: its content (`found`: false for an id the session doesn't hold) and
+ * `view`, a signed address of a stored file for the calling person's sign-in. Admitted for a person present in the
+ * session, the session's own worker and the server.
+ */
+export const Artifact = artifactsPlugin.remote("one", {
+	version: 1,
+	params: { session: SessionId, artifact: ArtifactId },
+	hostAddress: () => Server(),
+	admission: obj({}),
+	state: {
+		found: bool(),
+		kind: ArtifactType,
+		content: str(),
+		url: str(),
+		files: arr(ArtifactFile),
+		createdAt: EpochMs,
+		allowNetwork: bool(),
+	},
+	methods: {
+		/**
+		 * A signed address of the view route for stored file `ref`, for the calling person's sign-in; refused for a
+		 * caller with no sign-in (an agent).
+		 */
+		view: method(obj({ ref: str({ min: 1, max: 64 }) }), obj({ url: str() })),
+	},
+	ticks: {
+		read: { gives: ["found", "kind", "content", "url", "files", "createdAt", "allowNetwork", "view"] },
+	},
+});
+
+/**
+ * The kind artifacts were declared as before they moved into the store (v0.1.x). Nothing new is made of it (`make`
+ * left out, so the add sheet never offers it): it stays registered so the old things keep working until the server's
+ * adoption step moves them into the store and removes them, and so their retirement finds a registered kind instead of
+ * waiting for one forever.
+ */
+export const LegacyArtifactKind = artifactsPlugin.thing("artifact", {
+	version: 1,
 	state: {
 		kind: ArtifactType,
 		content: str(),
 		url: str(),
 		files: arr(ArtifactFile),
 		createdAt: EpochMs,
-		/** HTML only: the page may load https resources (scripts, styles, images, fonts, media, fetch). */
 		allowNetwork: bool(),
 	},
 	methods: {
-		/** Stores one file (base64 bytes) and answers its ref. */
 		addFile: method(
 			obj({ name: str({ min: 1, max: 255 }), mime: str({ min: 1, max: 100 }), base64: str({ min: 1 }) }),
 			obj({ ref: str() }),
 		),
-		/**
-		 * A signed address of the view route for stored file `ref`, for the calling person's sign-in; refused for a
-		 * caller with no sign-in (an agent).
-		 */
 		view: method(obj({ ref: str({ min: 1, max: 64 }) }), obj({ url: str() })),
 	},
 	ticks: {
@@ -103,8 +199,5 @@ export const ArtifactKind = artifactsPlugin.thing("artifact", {
 	}),
 });
 
-/** An artifact's id: a thing of `ArtifactKind`. */
-export type ArtifactId = IdOf<typeof ArtifactKind>;
-
-/** An artifact's id as a schema (see `ArtifactId`). */
-export const ArtifactId = str<ArtifactId>();
+/** The legacy kind's name, for the adoption step's things listing. */
+export const LEGACY_ARTIFACT_KIND = LegacyArtifactKind.name;

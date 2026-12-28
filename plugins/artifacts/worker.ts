@@ -1,6 +1,6 @@
 // The artifacts plugin on a session's worker: the `artifact` tool, installed always in every conversation while the
-// plugin is on. The tool is direct (the model calls it) and makes the artifact thing in the session's workspace
-// through the harness's objects.
+// plugin is on. The tool is direct (the model calls it) and declares the artifact in the session's store through the
+// server's `Artifacts` contract.
 
 import { contribute, defineFacet } from "@earendil-works/pi-roam/v1";
 import { defineExtension } from "@earendil-works/pi-roam/v1/worker";
