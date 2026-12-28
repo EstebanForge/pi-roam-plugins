@@ -1,7 +1,6 @@
 // The voice input settings' defaults and the pure helpers over them. The settings' shape lives in contract.ts.
 
 import type { VoiceInputSettings } from "./contract.ts";
-import { DEFAULT_POLISH_PROMPT } from "./lib/prompt.ts";
 
 export type { VoiceInputSettings } from "./contract.ts";
 export { SETTINGS_KEYS, SETTINGS_READ } from "./contract.ts";
@@ -19,7 +18,6 @@ export const DEFAULTS: VoiceInputSettings = {
 	sidecar: DEFAULT_SIDECAR,
 	polishModel: DEFAULT_POLISH_MODEL,
 	keyEnv: DEFAULT_KEY_ENV,
-	prompt: DEFAULT_POLISH_PROMPT,
 	own: true,
 	binary: "",
 	modelDir: "",
@@ -40,11 +38,11 @@ export function envKeyFor(
 	return (env[keyEnvName(settings)] ?? "").trim();
 }
 
-/** Whether the polish pass can run: given a prompt and a key (from Secrets or the environment). */
+/** Whether the polish pass can run: a key from Secrets or the environment (the prompt is the person's preference). */
 export function polishAvailable(
 	settings: VoiceInputSettings,
 	env: Readonly<Record<string, string | undefined>> = process.env,
 	secret = false,
 ): boolean {
-	return settings.prompt.trim() !== "" && (secret || envKeyFor(settings, env) !== "");
+	return secret || envKeyFor(settings, env) !== "";
 }

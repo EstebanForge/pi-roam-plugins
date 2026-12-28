@@ -25,6 +25,7 @@ import {
 	viewer,
 } from "@earendil-works/pi-roam/v1";
 import { ConversationKey } from "@earendil-works/pi-roam/v1/harness";
+import { DEFAULT_POLISH_PROMPT } from "./lib/prompt.ts";
 import { messages } from "./messages.ts";
 import { voiceInputPlugin } from "./plugin.ts";
 
@@ -67,11 +68,47 @@ export const VoiceInputSettingsV1 = voiceInputPlugin.thing("settings", {
 });
 
 /** Version 2: where the speech server runs (the plugin's own process or an address), the key in Secrets. */
-export const SETTINGS_FIELDS = {
+const SETTINGS_FIELDS_V2 = {
 	sidecar: str({ max: 300 }),
 	polishModel: str({ max: 200 }),
 	keyEnv: str({ max: 100 }),
 	prompt: str({ max: 4000 }),
+	own: bool({ default: true }),
+	binary: str({ max: 500, default: "" }),
+	modelDir: str({ max: 500, default: "" }),
+	keySet: bool({ default: false }),
+};
+const SomeFieldsV2 = Object.fromEntries(
+	Object.entries(SETTINGS_FIELDS_V2).map(([key, schema]) => [key, opt(schema)]),
+) as unknown as typeof SETTINGS_FIELDS_V2;
+const SomeSettingsV2 = obj(SomeFieldsV2);
+export const VoiceInputSettingsV2 = VoiceInputSettingsV1.evolve(
+	(e) =>
+		e
+			.removeState("polish")
+			.addState("own", bool({ default: true }))
+			.addState("binary", str({ max: 500, default: "" }))
+			.addState("modelDir", str({ max: 500, default: "" }))
+			.addState("keySet", bool({ default: false }))
+			.args("set", SomeSettingsV2)
+			.addMethod("setKey", obj({ key: str({ min: 1, max: 4096 }) }), nul())
+			.addMethod("clearKey", obj({}), nul())
+			.changeTick("read", {
+				label: messages.message("read"),
+				gives: ["sidecar", "polishModel", "keyEnv", "prompt", "own", "binary", "modelDir", "keySet"],
+			})
+			.changeTick("edit", {
+				label: messages.message("edit"),
+				gives: ["read", "set", "setKey", "clearKey"],
+			}),
+	{ input: SomeSettingsV2 },
+);
+
+/** Version 3: the polish prompt moves to the person's preferences; the place keeps the speech server and the model. */
+export const SETTINGS_FIELDS = {
+	sidecar: str({ max: 300 }),
+	polishModel: str({ max: 200 }),
+	keyEnv: str({ max: 100 }),
 	own: bool({ default: true }),
 	binary: str({ max: 500, default: "" }),
 	modelDir: str({ max: 500, default: "" }),
@@ -89,7 +126,6 @@ export const WRITABLE_KEYS = [
 	"sidecar",
 	"polishModel",
 	"keyEnv",
-	"prompt",
 	"own",
 	"binary",
 	"modelDir",
@@ -100,35 +136,19 @@ export const SomeSettings = obj({
 	sidecar: opt(SETTINGS_FIELDS.sidecar),
 	polishModel: opt(SETTINGS_FIELDS.polishModel),
 	keyEnv: opt(SETTINGS_FIELDS.keyEnv),
-	prompt: opt(SETTINGS_FIELDS.prompt),
 	own: opt(SETTINGS_FIELDS.own),
 	binary: opt(SETTINGS_FIELDS.binary),
 	modelDir: opt(SETTINGS_FIELDS.modelDir),
 });
 export type SomeSettings = { [K in (typeof WRITABLE_KEYS)[number]]?: VoiceInputSettings[K] };
 
-export const SETTINGS_READ = [
-	"sidecar",
-	"polishModel",
-	"keyEnv",
-	"prompt",
-	"own",
-	"binary",
-	"modelDir",
-	"keySet",
-] as const;
+export const SETTINGS_READ = ["sidecar", "polishModel", "keyEnv", "own", "binary", "modelDir", "keySet"] as const;
 
-export const VoiceInputSettingsKind = VoiceInputSettingsV1.evolve(
+export const VoiceInputSettingsKind = VoiceInputSettingsV2.evolve(
 	(e) =>
 		e
-			.removeState("polish")
-			.addState("own", bool({ default: true }))
-			.addState("binary", str({ max: 500, default: "" }))
-			.addState("modelDir", str({ max: 500, default: "" }))
-			.addState("keySet", bool({ default: false }))
+			.removeState("prompt")
 			.args("set", SomeSettings)
-			.addMethod("setKey", obj({ key: str({ min: 1, max: 4096 }) }), nul())
-			.addMethod("clearKey", obj({}), nul())
 			.changeTick("read", {
 				label: messages.message("read"),
 				gives: [...SETTINGS_READ],
@@ -140,7 +160,7 @@ export const VoiceInputSettingsKind = VoiceInputSettingsV1.evolve(
 	{ input: SomeSettings },
 );
 
-/** The settings' make input: every v2 field optional. */
+/** The settings' make input: every field optional. */
 export const SettingsInput = SomeSettings;
 
 /**
@@ -178,4 +198,11 @@ export const PausePreference = voiceInputPlugin.preference<number>("pause", {
 	version: 1,
 	schema: num({ min: MIN_PAUSE, max: MAX_PAUSE }),
 	default: DEFAULT_PAUSE,
+});
+
+/** The proofreader instructions the person sends with their transcripts (the pi-couch template when unchanged). */
+export const PromptPreference = voiceInputPlugin.preference<string>("prompt", {
+	version: 1,
+	schema: str({ max: 4000 }),
+	default: DEFAULT_POLISH_PROMPT,
 });

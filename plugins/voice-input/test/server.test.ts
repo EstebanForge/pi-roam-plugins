@@ -127,15 +127,22 @@ describe("server routes", () => {
 		});
 	});
 
-	it("polishes only with a prompt and a key, and fails open at the caller", async () => {
+	it("polishes only with a key, and fails open at the caller", async () => {
 		const settings = settingsOf();
 		assert.deepEqual(await polish(request(new Uint8Array(), { text: "hola" }), person, settings, undefined, ""), {
 			kind: "error",
 			status: 404,
 		});
-		const blank = await polish(request(new Uint8Array(), { text: "   " }), person, settings, undefined, "k");
+		const blank = await polish(
+			request(new Uint8Array(), { text: "   " }),
+			person,
+			settings,
+			undefined,
+			"k",
+			"Clean it.",
+		);
 		assert.deepEqual(blank, { kind: "error", status: 400 });
-		const malformed = await polish(request(new Uint8Array(), null), person, settings, undefined, "k");
+		const malformed = await polish(request(new Uint8Array(), null), person, settings, undefined, "k", "Clean it.");
 		assert.deepEqual(malformed, { kind: "error", status: 400 });
 		let asked: { text?: string; model?: string; apiKey?: string; prompt?: string } = {};
 		const answered = await polish(
@@ -147,12 +154,13 @@ describe("server routes", () => {
 				return "Hola, mundo.";
 			},
 			"test-key",
+			"Clean it.",
 		);
 		assert.deepEqual(answered, { kind: "json", value: { text: "Hola, mundo." } });
 		assert.equal(asked.text, "hola mundo");
 		assert.equal(asked.model, "gemini-3.5-flash-lite");
 		assert.equal(asked.apiKey, "test-key");
-		assert.equal(asked.prompt, DEFAULTS.prompt);
+		assert.equal(asked.prompt, "Clean it.");
 		const failed = await polish(
 			request(new Uint8Array(), { text: "hola" }),
 			person,
@@ -161,6 +169,7 @@ describe("server routes", () => {
 				throw new Error("gemini down");
 			},
 			"k",
+			"Clean it.",
 		);
 		assert.deepEqual(failed, { kind: "error", status: 502 });
 	});

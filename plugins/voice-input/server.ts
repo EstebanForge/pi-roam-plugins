@@ -24,13 +24,15 @@ import {
 	WorkspaceId,
 	withTicks,
 } from "@earendil-works/pi-roam/v1";
+import { MyPreferences, readPreferenceValue } from "@earendil-works/pi-roam/v1/preferences";
 import { Http, type HttpRequest, type HttpResponse, thingServer } from "@earendil-works/pi-roam/v1/server";
 import { Preferences } from "@earendil-works/pi-roam/v1/server/preferences";
 import { Secrets, withSecret } from "@earendil-works/pi-roam/v1/server/secrets";
-import { DEFAULTS, envKeyFor, polishAvailable } from "./config.ts";
+import { DEFAULTS, envKeyFor } from "./config.ts";
 import {
 	PausePreference,
 	PolishPreference,
+	PromptPreference,
 	SETTINGS_KEYS,
 	SomeSettings,
 	VoiceInputSettings,
@@ -39,23 +41,27 @@ import {
 import { concatBytes } from "./lib/audio.ts";
 import { OwnSpeech, ownBinary, ownModelDir } from "./lib/own.ts";
 import { polishText } from "./lib/polish.ts";
+import { DEFAULT_POLISH_PROMPT } from "./lib/prompt.ts";
 import { MAX_CLIP_BYTES, sidecarHealthy, transcribeAt } from "./lib/sidecar.ts";
 import { LOG_PATH, POLISH_PATH, PROBE_PATH, TRANSCRIBE_PATH } from "./own.ts";
 import { voiceInputPlugin } from "./plugin.ts";
 
 /** Each settings thing's values, a value per thing: written by `making` from its input, retired with its thing. */
 const SettingsValue = voiceInputPlugin.thingValue(VoiceInputSettingsKind, "values", {
-	version: 2,
+	version: 3,
 	schema: VoiceInputSettings,
 	empty: DEFAULTS,
 	migrate: (old) => {
-		const v1 = (typeof old === "object" && old !== null ? old : {}) as Record<string, unknown>;
+		const was = (typeof old === "object" && old !== null ? old : {}) as Record<string, unknown>;
 		return {
 			...DEFAULTS,
-			sidecar: typeof v1.sidecar === "string" ? v1.sidecar : DEFAULTS.sidecar,
-			polishModel: typeof v1.polishModel === "string" ? v1.polishModel : DEFAULTS.polishModel,
-			keyEnv: typeof v1.keyEnv === "string" ? v1.keyEnv : DEFAULTS.keyEnv,
-			prompt: typeof v1.prompt === "string" ? v1.prompt : DEFAULTS.prompt,
+			sidecar: typeof was.sidecar === "string" ? was.sidecar : DEFAULTS.sidecar,
+			polishModel: typeof was.polishModel === "string" ? was.polishModel : DEFAULTS.polishModel,
+			keyEnv: typeof was.keyEnv === "string" ? was.keyEnv : DEFAULTS.keyEnv,
+			own: typeof was.own === "boolean" ? was.own : DEFAULTS.own,
+			binary: typeof was.binary === "string" ? was.binary : DEFAULTS.binary,
+			modelDir: typeof was.modelDir === "string" ? was.modelDir : DEFAULTS.modelDir,
+			keySet: typeof was.keySet === "boolean" ? was.keySet : DEFAULTS.keySet,
 		};
 	},
 });
@@ -112,7 +118,7 @@ function serveKeys(host: FacetHost<PiRoamPrincipal>): void {
 }
 
 export default defineFacet((host, self) => {
-	self.contribute(Preferences, [PolishPreference, PausePreference]);
+	self.contribute(Preferences, [PolishPreference, PausePreference, PromptPreference]);
 	host.serve(SpeechProcess, (_params, self) => {
 		self.open(
 			async () => {
@@ -135,11 +141,22 @@ export default defineFacet((host, self) => {
 		values: [SettingsValue],
 		accepts: {
 			1: {
-				state: { polish: () => false },
+				state: { polish: () => false, prompt: () => DEFAULT_POLISH_PROMPT },
 				methods: {
 					set: {
 						args: (old: Record<string, unknown>) => {
-							const { polish: _dropped, ...rest } = old;
+							const { polish: _polish, prompt: _prompt, ...rest } = old;
+							return rest;
+						},
+					},
+				},
+			},
+			2: {
+				state: { prompt: () => DEFAULT_POLISH_PROMPT },
+				methods: {
+					set: {
+						args: (old: Record<string, unknown>) => {
+							const { prompt: _prompt, ...rest } = old;
 							return rest;
 						},
 					},
@@ -241,7 +258,6 @@ export async function settingsAt(
 			sidecar: read.sidecar.value,
 			polishModel: read.polishModel.value,
 			keyEnv: read.keyEnv.value,
-			prompt: read.prompt.value,
 			own: read.own.value,
 			binary: read.binary.value,
 			modelDir: read.modelDir.value,
@@ -328,9 +344,7 @@ export async function probe(
 		const healthy = await sidecarHealthy(speech.address);
 		state = healthy ? { state: "ready", problem: "" } : { state: "unreachable", problem: speech.address };
 	}
-	const key =
-		(await keyFor(resolved.thing, resolved.settings, ctx as Ctx<PiRoamPrincipal>)) !== "" &&
-		resolved.settings.prompt.trim() !== "";
+	const key = (await keyFor(resolved.thing, resolved.settings, ctx as Ctx<PiRoamPrincipal>)) !== "";
 	return { kind: "json", value: { mode: speech.mode, setup: state, key } };
 }
 
@@ -361,21 +375,32 @@ export async function transcribe(request: HttpRequest, ctx: Ctx, settings?: Voic
 	return { kind: "json", value: { text: answer.text } };
 }
 
-/** POST polish: {"text"} cleaned up by the configured model; {"text"} back. 404 when no key or prompt is there. */
+/** The calling person's polish prompt (the pi-couch template when unset or blank). */
+export async function promptFor(ctx: Ctx<PiRoamPrincipal>): Promise<string> {
+	try {
+		const prefs = await ctx.get(MyPreferences, { key: PromptPreference.name }, ctx);
+		const prompt = readPreferenceValue(PromptPreference, prefs.current.value).trim();
+		return prompt === "" ? DEFAULT_POLISH_PROMPT : prompt;
+	} catch {
+		return DEFAULT_POLISH_PROMPT;
+	}
+}
+
+/** POST polish: {"text"} cleaned up by the configured model; {"text"} back. 404 when no key is there. */
 export async function polish(
 	request: HttpRequest,
 	ctx: Ctx,
 	settings?: VoiceInputSettings,
 	run: typeof polishText = polishText,
 	key?: string,
+	prompt?: string,
 ): Promise<HttpResponse> {
 	if (ctx.principal?.kind !== "person") return { kind: "error", status: 403 };
 	const resolved =
 		settings !== undefined ? { settings, thing: undefined } : await effective(request, ctx as Ctx<PiRoamPrincipal>);
 	if (resolved === undefined) return { kind: "error", status: 400 };
 	const apiKey = key ?? (await keyFor(resolved.thing, resolved.settings, ctx as Ctx<PiRoamPrincipal>));
-	if (apiKey === "" || !polishAvailable(resolved.settings, process.env, apiKey !== ""))
-		return { kind: "error", status: 404 };
+	if (apiKey === "") return { kind: "error", status: 404 };
 	const body = (await request.json(1 << 20)) as { text?: unknown } | null;
 	const text = typeof body?.text === "string" ? body.text.trim() : "";
 	if (text === "") return { kind: "error", status: 400 };
@@ -384,7 +409,7 @@ export async function polish(
 			text,
 			model: resolved.settings.polishModel,
 			apiKey,
-			prompt: resolved.settings.prompt,
+			prompt: prompt ?? (await promptFor(ctx as Ctx<PiRoamPrincipal>)),
 			signal: ctx.abortSignal,
 		});
 		return { kind: "json", value: { text: polished } };

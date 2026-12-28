@@ -24,6 +24,8 @@ export const messages = voiceInputPlugin.messages({
 		prefGroup: "Voice input",
 		prefPolish: "Polish transcripts",
 		prefPolishHint: "Clean up what you dictate with the configured model (the transcript text is sent to it).",
+		prefPrompt: "Polish prompt",
+		prefPromptHint: "The proofreader instructions sent with your transcripts when polish is on.",
 		prefPause: "Pause before sending",
 		prefPauseHint: "How long you stop speaking before an utterance is transcribed.",
 		pauseSeconds: (seconds: number) => `${seconds} s`,

@@ -4,7 +4,8 @@ import { fileURLToPath } from "node:url";
 import { BACKGROUND_CONTEXT as context } from "@earendil-works/pi-roam/v1";
 import { MyPreferences, readPreferenceValue } from "@earendil-works/pi-roam/v1/preferences";
 import { owner, testServer } from "@earendil-works/pi-roam/v1/testing";
-import { PausePreference, PolishPreference } from "../contract.ts";
+import { PausePreference, PolishPreference, PromptPreference } from "../contract.ts";
+import { DEFAULT_POLISH_PROMPT } from "../lib/prompt.ts";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 
@@ -29,6 +30,10 @@ describe("the voice input preferences", () => {
 			assert.equal(readPreferenceValue(PausePreference, pause.current.value), 0.8);
 			await pause.set({ version: PausePreference.version, value: 1.2 }, ctx);
 			assert.equal(readPreferenceValue(PausePreference, pause.current.value), 1.2);
+			const prompt = await ctx.get(MyPreferences, { key: PromptPreference.name }, ctx);
+			assert.equal(readPreferenceValue(PromptPreference, prompt.current.value), DEFAULT_POLISH_PROMPT);
+			await prompt.set({ version: PromptPreference.version, value: "Clean it." }, ctx);
+			assert.equal(readPreferenceValue(PromptPreference, prompt.current.value), "Clean it.");
 		});
 	});
 });

@@ -3,7 +3,7 @@
 // once; the text fields are typed in place and saved on Enter (the prompt on blur). The Gemini key is not a setting:
 // it is written to Pi's Secrets through the kind's `setKey` method and never shown again.
 
-import { Button, Field, Stack, TextArea } from "@earendil-works/elanor-react";
+import { Button, Stack } from "@earendil-works/elanor-react";
 import type { Context } from "@earendil-works/pi-roam/v1";
 import {
 	CheckRow,
@@ -122,17 +122,6 @@ export function SettingsMake(props: MakeProps<SomeSettings>) {
 									/>
 								</li>
 							);
-						case "prompt":
-							return (
-								<li key={field.key}>
-									<PromptField
-										label={field.label}
-										description={field.description}
-										value={shown[field.key] as string}
-										onChange={(text) => change(field.key, text)}
-									/>
-								</li>
-							);
 						default:
 							return null;
 					}
@@ -172,17 +161,6 @@ export function SettingsSettings({
 						case "text":
 							return (
 								<TextKeyRow
-									key={`${field.key}:${String(value)}`}
-									label={field.label}
-									description={field.description}
-									value={value as string}
-									held={held}
-									save={set === undefined ? undefined : (next, ctx) => save(field.key, next, ctx)}
-								/>
-							);
-						case "prompt":
-							return (
-								<PromptKeyRow
 									key={`${field.key}:${String(value)}`}
 									label={field.label}
 									description={field.description}
@@ -331,65 +309,5 @@ function TextKeyRow({
 				</li>
 			)}
 		</>
-	);
-}
-
-function PromptKeyRow({
-	label,
-	description,
-	value,
-	held,
-	save,
-}: {
-	readonly label: string;
-	readonly description: string;
-	readonly value: string;
-	readonly held: Owned;
-	readonly save: ((value: string, context: Context) => Promise<unknown>) | undefined;
-}) {
-	const action = useAction(held);
-	const [text, setText] = useState(value);
-	const commit = () => {
-		if (save === undefined || text === value) return;
-		void action.run((ctx) => save(text, ctx));
-	};
-	return (
-		<>
-			<PromptField
-				label={label}
-				description={description}
-				value={text}
-				onChange={setText}
-				onBlur={save === undefined ? undefined : commit}
-			/>
-			{action.error === undefined ? null : (
-				<li>
-					<ErrorLine text={action.error} />
-				</li>
-			)}
-		</>
-	);
-}
-
-/** A multi-line text field: the prompt, in the make form and on the Settings part. */
-function PromptField({
-	label,
-	description,
-	value,
-	onChange,
-	onBlur,
-}: {
-	readonly label: string;
-	readonly description: string;
-	readonly value: string;
-	readonly onChange: (value: string) => void;
-	readonly onBlur?: (() => void) | undefined;
-}) {
-	return (
-		<Field.Root>
-			<Field.Label>{label}</Field.Label>
-			<TextArea rows={8} value={value} onValueChange={onChange} onBlur={onBlur} />
-			<Field.Description>{description}</Field.Description>
-		</Field.Root>
 	);
 }

@@ -9,7 +9,7 @@
 - The Gemini key lives in Pi's Secrets (set and removed on the settings page), with the configured environment variable as the fallback.
 - Polish on/off and the pause before an utterance ends are the person's preferences (Your settings → Voice input), not place settings.
 - The status chip shows why the speech server is not ready before anything is pressed (starting, unreachable, not set up, failed) and warns when polish is on without a key.
-- The settings thing is version 2 with a migration from version 1 (values and state).
+- The settings thing is version 3 with migrations from versions 1 and 2 (values and state): the polish prompt moved to the person's preferences (Your settings → Voice input → Polish prompt), leaving the place the speech server, the polish model and the key's environment variable.
 - While a person's voice mode is on, the conversation's prompt section asks the agent for short, plain spoken answers (`VoiceMode` on the session's worker, gated on Send).
 - New `POST /x/estebanforge.voiceinput/log` route: the page's voice diagnostics go to the server's log.
 

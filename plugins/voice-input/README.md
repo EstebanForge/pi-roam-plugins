@@ -44,6 +44,7 @@ The **Gemini API key** is not a setting: the Settings part writes it into Pi's *
 Per person, on every browser and conversation:
 
 - **Polish transcripts** (off): clean up what you dictate with the model.
+- **Polish prompt** (pi-couch's proofreader template): the system prompt sent with your transcripts when polish is on; saved when the field loses focus, empty falls back to the template.
 - **Pause before sending** (0.8 s): how long you stop speaking before an utterance is transcribed.
 
 ## Limits

@@ -3,7 +3,7 @@
 // the controller's lifetime (it never goes into a phone's More menu), shows the speech server's setup before anything
 // is pressed, and shows voice mode's state and errors while it runs.
 
-import { IconButton, Meter } from "@earendil-works/elanor-react";
+import { Field, IconButton, Meter, TextArea } from "@earendil-works/elanor-react";
 import type { SessionId } from "@earendil-works/pi-roam/v1";
 import { defineFacet, Translations } from "@earendil-works/pi-roam/v1";
 import type { ConversationKey } from "@earendil-works/pi-roam/v1/harness";
@@ -28,7 +28,7 @@ import {
 } from "@earendil-works/pi-roam/v1/web/preferences";
 import { type ComposerButtonProps, composerPart, WorkingMark } from "@earendil-works/pi-roam/v1/web/transcript";
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import { PausePreference, PolishPreference, VoiceInputSettingsKind, VoiceMode } from "./contract.ts";
+import { PausePreference, PolishPreference, PromptPreference, VoiceInputSettingsKind, VoiceMode } from "./contract.ts";
 import { controllerFor, type DictateSnapshot, type SetupState, whereKey } from "./lib/controller.ts";
 import { MicIcon } from "./lib/icons.tsx";
 import { messages } from "./messages.ts";
@@ -45,6 +45,13 @@ export default defineFacet((_host, self) => {
 		group: messages.message("prefGroup"),
 		description: messages.message("prefPolishHint"),
 		component: PolishRow,
+	});
+	preferenceView(self, {
+		preference: PromptPreference,
+		title: messages.message("prefPrompt"),
+		group: messages.message("prefGroup"),
+		description: messages.message("prefPromptHint"),
+		component: PromptRow,
 	});
 	preferenceView(self, {
 		preference: PausePreference,
@@ -84,6 +91,35 @@ function PolishRow(named: PreferenceControlProps) {
 			/>
 			{action.error === undefined ? null : <ErrorLine text={action.error} />}
 		</>
+	);
+}
+
+/** The polish prompt: a multi-line text saved when the field loses focus. */
+function PromptRow(named: PreferenceControlProps) {
+	const [prompt, set] = usePreference(PromptPreference);
+	const hold = useHeld(MyPreferences, { key: PromptPreference.name }, ["current"] as const);
+	const action = useAction(hold);
+	const [text, setText] = useState(prompt);
+	const shown = text === "" && prompt !== "" ? prompt : text;
+	return (
+		<li>
+			<Field.Root>
+				<Field.Label>{named.label}</Field.Label>
+				<TextArea
+					rows={6}
+					value={shown}
+					onValueChange={setText}
+					onBlur={() => {
+						const next = shown.trim();
+						if (next !== prompt && next !== "") {
+							void action.run((ctx) => set(next, ctx));
+						}
+					}}
+				/>
+				<Field.Description>{named.description}</Field.Description>
+			</Field.Root>
+			{action.error === undefined ? null : <ErrorLine text={action.error} />}
+		</li>
 	);
 }
 

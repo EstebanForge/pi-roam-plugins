@@ -61,7 +61,6 @@ describe("the settings thing", () => {
 			assert.equal(settings.own, false);
 			assert.equal(settings.polishModel, "gemini-test");
 			assert.equal(settings.keyEnv, "OTHER_KEY");
-			assert.equal(settings.prompt, DEFAULTS.prompt);
 		}, context);
 	});
 
