@@ -1,6 +1,6 @@
 {
 	"name": "@estebanforge/pi-roam-web-providers",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"description": "Configurable web access tools for Pi Roam with per-tool provider routing (Exa and Brave), ported from pi-web-providers.",
 	"license": "MIT",
 	"repository": {

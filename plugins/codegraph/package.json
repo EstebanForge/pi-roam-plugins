@@ -1,6 +1,6 @@
 {
 	"name": "@estebanforge/pi-roam-codegraph",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"description": "CodeGraph structural code tools and automatic index maintenance for Pi Roam, ported from @estebanforge/pi-codegraph-enhanced.",
 	"license": "MIT",
 	"repository": {

@@ -1,6 +1,6 @@
 {
 	"name": "@estebanforge/pi-roam-rtk-optimizer",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"description": "RTK command rewriting and tool output compaction for Pi Roam, ported from pi-rtk-optimizer.",
 	"license": "MIT",
 	"repository": {

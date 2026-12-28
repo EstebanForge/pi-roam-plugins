@@ -1,6 +1,6 @@
 {
 	"name": "@estebanforge/pi-roam-slack-me",
-	"version": "0.1.2",
+	"version": "0.1.3",
 	"description": "Slack tools that act as you in Pi Roam, ported from @estebanforge/pi-slack-me.",
 	"license": "MIT",
 	"repository": {

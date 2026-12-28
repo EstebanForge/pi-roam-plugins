@@ -1,6 +1,6 @@
 {
 	"name": "@estebanforge/pi-roam-ask-user-question",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"description": "Structured user questionnaires for Pi Roam, ported from @juicesharp/rpiv-ask-user-question.",
 	"license": "MIT",
 	"repository": {

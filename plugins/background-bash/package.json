@@ -1,6 +1,6 @@
 {
 	"name": "@estebanforge/pi-roam-background-bash",
-	"version": "0.1.1",
+	"version": "0.1.2",
 	"description": "Background shell commands for Pi Roam with output reading, waiting, kill and completion wake, ported from pi-bg-bash.",
 	"license": "MIT",
 	"repository": {

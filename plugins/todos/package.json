@@ -1,6 +1,6 @@
 {
 	"name": "@estebanforge/pi-roam-todos",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"description": "Session-owned task lists for Pi Roam, ported from @thoth-agents/pi-todo.",
 	"license": "MIT",
 	"repository": {
