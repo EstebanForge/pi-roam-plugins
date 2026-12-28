@@ -44,6 +44,7 @@ The **Gemini API key** is not a setting: the Settings part writes it into Pi's *
 Per person, on every browser and conversation:
 
 - **Polish transcripts** (off): clean up what you dictate with the model.
+- **When to polish** (at the end): _at the end_ keeps each phrase's raw text until you stop voice mode, then polishes the whole transcript once and inserts it (raw if polish fails; Cancel discards it); _after each phrase_ polishes every phrase about a second after you pause. With polish off the text is inserted per phrase either way. A short "Transcript improved" / "Polish failed — raw text used" note shows under the composer after a pass.
 - **Polish prompt** (pi-couch's proofreader template): the system prompt sent with your transcripts when polish is on; saved when the field loses focus, empty falls back to the template.
 - **Pause before sending** (0.8 s): how long you stop speaking before an utterance is transcribed.
 

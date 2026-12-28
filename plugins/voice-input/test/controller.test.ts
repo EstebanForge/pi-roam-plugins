@@ -43,7 +43,13 @@ describe("composer controller", () => {
 			},
 		);
 		const inserted: string[] = [];
-		controller.bind({ insert: (text) => inserted.push(text), focus: () => {}, polish: true, pauseMs: 800 });
+		controller.bind({
+			insert: (text) => inserted.push(text),
+			focus: () => {},
+			polish: true,
+			polishWhen: "utterance",
+			pauseMs: 800,
+		});
 		controller.toggle();
 		await new Promise((resolve) => setTimeout(resolve, 0));
 		assert.equal(controller.getSnapshot().listening, true);
@@ -64,6 +70,58 @@ describe("composer controller", () => {
 		controller.release();
 	});
 
+	it("keeps phrases raw until stop in 'end' mode, then polishes the whole text once", async () => {
+		const polishes: string[] = [];
+		let clips = 0;
+		globals.fetch = async (url: string, init?: RequestInit) => {
+			if (url.includes("/probe")) return { ok: true, json: async () => PROBE_OK } as unknown as Response;
+			if (url.includes("/transcribe")) {
+				clips += 1;
+				return { ok: true, json: async () => ({ text: clips === 1 ? "hola" : "amigo" }) } as unknown as Response;
+			}
+			if (url.includes("/polish")) {
+				const body = JSON.parse(String(init?.body ?? "{}")) as { text?: string };
+				polishes.push(body.text ?? "");
+				return { ok: true, json: async () => ({ text: "Hola, amigo." }) } as unknown as Response;
+			}
+			throw new Error(`unexpected ${url}`);
+		};
+		let callbacks: SessionCallbacks | undefined;
+		const controller = new DictateController(
+			() => {},
+			"w1",
+			async (cb) => {
+				callbacks = cb;
+				return { stop: () => {}, cancel: () => {} };
+			},
+		);
+		const inserted: string[] = [];
+		controller.bind({
+			insert: (text) => inserted.push(text),
+			focus: () => {},
+			polish: true,
+			polishWhen: "end",
+			pauseMs: 800,
+		});
+		controller.toggle();
+		await new Promise((resolve) => setTimeout(resolve, 0));
+		callbacks?.onClip(new Blob([new Uint8Array([1])], { type: "audio/wav" }));
+		await new Promise((resolve) => setTimeout(resolve, 0));
+		callbacks?.onClip(new Blob([new Uint8Array([2])], { type: "audio/wav" }));
+		await new Promise((resolve) => setTimeout(resolve, 0));
+		await new Promise((resolve) => setTimeout(resolve, 0));
+		assert.deepEqual(inserted, []);
+		assert.equal(controller.getSnapshot().heard, 2);
+		assert.deepEqual(polishes, []);
+		controller.toggle();
+		await new Promise((resolve) => setTimeout(resolve, 0));
+		await new Promise((resolve) => setTimeout(resolve, 0));
+		assert.deepEqual(polishes, ["hola amigo"]);
+		assert.deepEqual(inserted, ["Hola, amigo."]);
+		assert.equal(controller.getSnapshot().heard, 0);
+		controller.release();
+	});
+
 	it("fails on an error status and forgets the failure on dismiss", async () => {
 		globals.fetch = async (url: string) => {
 			if (url.includes("/probe")) return { ok: true, json: async () => PROBE_OK } as unknown as Response;
@@ -78,7 +136,7 @@ describe("composer controller", () => {
 				return { stop: () => {}, cancel: () => {} };
 			},
 		);
-		controller.bind({ insert: () => {}, focus: () => {}, polish: false, pauseMs: 800 });
+		controller.bind({ insert: () => {}, focus: () => {}, polish: false, polishWhen: "end", pauseMs: 800 });
 		controller.toggle();
 		await new Promise((resolve) => setTimeout(resolve, 0));
 		callbacks?.onClip(new Blob([new Uint8Array([1])], { type: "audio/wav" }));

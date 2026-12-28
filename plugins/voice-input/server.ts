@@ -32,6 +32,7 @@ import { DEFAULTS, envKeyFor } from "./config.ts";
 import {
 	PausePreference,
 	PolishPreference,
+	PolishWhenPreference,
 	PromptPreference,
 	SETTINGS_KEYS,
 	SomeSettings,
@@ -118,7 +119,7 @@ function serveKeys(host: FacetHost<PiRoamPrincipal>): void {
 }
 
 export default defineFacet((host, self) => {
-	self.contribute(Preferences, [PolishPreference, PausePreference, PromptPreference]);
+	self.contribute(Preferences, [PolishPreference, PolishWhenPreference, PausePreference, PromptPreference]);
 	host.serve(SpeechProcess, (_params, self) => {
 		self.open(
 			async () => {

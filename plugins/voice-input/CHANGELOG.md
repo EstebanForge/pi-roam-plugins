@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Added
+
+- "When to polish" preference: _at the end_ (default) keeps each phrase's raw text while you speak and polishes the whole transcript once when you stop voice mode, inserting it then (raw if polish fails; Cancel discards it); _after each phrase_ is the previous behaviour.
+- A short flash under the composer after a polish pass: "Transcript improved" or "Polish failed — raw text used".
+
 ### Changed
 
 - Voice mode streams: one microphone session stays open while the person speaks, a local VAD cuts each utterance at a pause, and every utterance is transcribed and inserted as it finishes (no more one clip per tap).

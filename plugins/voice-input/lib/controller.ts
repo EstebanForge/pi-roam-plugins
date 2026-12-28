@@ -8,6 +8,7 @@
 // broken speech server shows before anything is pressed.
 
 import type { MentionWhere } from "@earendil-works/pi-roam/v1/mentions";
+import type { PolishWhen } from "../contract.ts";
 import { POLISH_PATH, PROBE_PATH, TRANSCRIBE_PATH, workspaceRoute } from "../own.ts";
 import { authHeaders } from "./auth.ts";
 import type { DictateFailure } from "./failures.ts";
@@ -37,21 +38,31 @@ export type DictateSnapshot = {
 	readonly polish: boolean;
 	/** The server has a polish key (Secrets or the environment). */
 	readonly keyReady: boolean;
+	/** The person's choice: polish after each phrase, or once at the end. */
+	readonly polishWhen: PolishWhen;
+	/** In "end" mode: phrases kept raw until stop (inserted polished then). */
+	readonly heard: number;
+	/** A short-lived note after a polish pass: it worked, or it failed and the raw text was used. */
+	readonly flash: "improved" | "polishFailed" | undefined;
 };
 
 export type DictateBinding = {
 	readonly insert: (text: string) => void;
 	readonly focus: () => void;
 	readonly polish: boolean;
+	readonly polishWhen: PolishWhen;
 	readonly pauseMs: number;
 };
 
-const IDLE: Omit<DictateSnapshot, "mode" | "setup" | "polish" | "keyReady"> = {
+const IDLE: Omit<DictateSnapshot, "mode" | "setup" | "polish" | "keyReady" | "polishWhen" | "heard" | "flash"> = {
 	listening: false,
 	busy: undefined,
 	level: 0,
 	failure: undefined,
 };
+
+/** How long a polish flash stays up. */
+const FLASH_MS = 2_500;
 
 /** The polish pass's budget (pi-couch ADR-0019: one call, no retries, ~20s). */
 const POLISH_TIMEOUT_MS = 20_000;
@@ -77,6 +88,9 @@ export class DictateController {
 		setup: { state: "unknown", problem: "" },
 		polish: false,
 		keyReady: false,
+		polishWhen: "end",
+		heard: 0,
+		flash: undefined,
 	};
 	readonly #listeners = new Set<() => void>();
 	#retained = 0;
@@ -94,6 +108,9 @@ export class DictateController {
 	#pending = 0;
 	// Clips of generations at or below this were discarded (Cancel or a failure): they never insert.
 	#discardThrough = 0;
+	// In "end" mode: the raw transcripts of this listening session, joined and polished once when it stops.
+	#raw: string[] = [];
+	#flashTimer: ReturnType<typeof setTimeout> | undefined;
 	readonly #onEmpty: () => void;
 	readonly #workspace: string;
 	readonly #startSession: typeof startSession;
@@ -146,6 +163,7 @@ export class DictateController {
 	bind(binding: DictateBinding): void {
 		this.#binding = binding;
 		if (binding.polish !== this.#snapshot.polish) this.#set({ polish: binding.polish });
+		if (binding.polishWhen !== this.#snapshot.polishWhen) this.#set({ polishWhen: binding.polishWhen });
 	}
 
 	/** Asks the server where speech runs and whether it is ready now. */
@@ -184,7 +202,23 @@ export class DictateController {
 		const speech = this.#speech;
 		this.#speech = undefined;
 		speech?.stop();
-		this.#set({ ...IDLE });
+		this.#raw = [];
+		this.#clearFlash();
+		this.#set({ ...IDLE, heard: 0, flash: undefined });
+	}
+
+	#flash(kind: "improved" | "polishFailed"): void {
+		if (this.#flashTimer !== undefined) clearTimeout(this.#flashTimer);
+		this.#set({ flash: kind });
+		this.#flashTimer = setTimeout(() => {
+			this.#flashTimer = undefined;
+			if (this.#snapshot.flash === kind) this.#set({ flash: undefined });
+		}, FLASH_MS);
+	}
+
+	#clearFlash(): void {
+		if (this.#flashTimer !== undefined) clearTimeout(this.#flashTimer);
+		this.#flashTimer = undefined;
 	}
 
 	async #start(): Promise<void> {
@@ -197,7 +231,9 @@ export class DictateController {
 				return;
 			}
 			const generation = ++this.#generation;
-			this.#set({ failure: undefined, busy: undefined, level: 0 });
+			this.#raw = [];
+			this.#clearFlash();
+			this.#set({ failure: undefined, busy: undefined, level: 0, heard: 0, flash: undefined });
 			if (mode === "speech") {
 				const speech = startSpeech({
 					onFinal: (text) => {
@@ -230,7 +266,9 @@ export class DictateController {
 				},
 				onError: (failure) => this.#fail(generation, failure),
 				onEnd: () => {
-					if (generation === this.#generation) this.#set({ listening: false, level: 0 });
+					if (generation !== this.#generation) return;
+					this.#set({ listening: false, level: 0 });
+					if (this.#pending === 0) void this.#flushEnd();
 				},
 			});
 			if (session === null) return; // the engine already reported its failure
@@ -255,8 +293,10 @@ export class DictateController {
 			.catch(() => {})
 			.finally(() => {
 				this.#pending -= 1;
-				if (this.#pending === 0) this.#set({ busy: undefined });
-				else if (this.#snapshot.busy === "polishing") this.#set({ busy: "transcribing" });
+				if (this.#pending === 0) {
+					this.#set({ busy: undefined });
+					if (!this.#snapshot.listening) void this.#flushEnd();
+				} else if (this.#snapshot.busy === "polishing") this.#set({ busy: "transcribing" });
 			});
 	}
 
@@ -266,6 +306,7 @@ export class DictateController {
 		if (session !== undefined) {
 			session.stop(); // its onEnd sets listening false once the last utterance is handed over
 			this.#set({ listening: false, level: 0 });
+			if (this.#pending === 0) void this.#flushEnd();
 			return;
 		}
 		const speech = this.#speech;
@@ -314,17 +355,53 @@ export class DictateController {
 			voiceLog(`transcribe: ${wav.size} bytes, no speech`);
 			return;
 		}
+		// "At the end": keep the raw phrase; the whole text is polished once when the person stops.
+		if (this.#snapshot.polish && this.#snapshot.keyReady && this.#snapshot.polishWhen === "end") {
+			this.#raw.push(raw);
+			this.#set({ heard: this.#raw.length });
+			voiceLog(`transcribe: ${raw.length} chars kept for the end`);
+			return;
+		}
 		let text = raw;
 		if (this.#snapshot.polish && this.#snapshot.keyReady) {
 			this.#set({ busy: "polishing" });
 			const polished = await this.#polish(raw);
 			if (generation <= this.#discardThrough) return;
-			if (polished !== undefined) text = polished;
+			if (polished !== undefined) {
+				text = polished;
+				this.#flash("improved");
+			} else {
+				this.#flash("polishFailed");
+			}
 			if (this.#pending > 1) this.#set({ busy: "transcribing" });
 		}
 		if (generation <= this.#discardThrough) return;
 		this.#insert(text);
 		voiceLog(`transcribe: ${raw.length} chars inserted`);
+	}
+
+	/** "At the end": the session's raw phrases, joined and polished once, inserted now (raw when polish fails). */
+	async #flushEnd(): Promise<void> {
+		if (this.#raw.length === 0) return;
+		const raw = this.#raw.join(" ");
+		this.#raw = [];
+		this.#set({ heard: 0 });
+		const generation = this.#generation;
+		let text = raw;
+		if (this.#snapshot.polish && this.#snapshot.keyReady) {
+			this.#set({ busy: "polishing" });
+			const polished = await this.#polish(raw);
+			if (generation <= this.#discardThrough) return;
+			if (polished !== undefined) {
+				text = polished;
+				this.#flash("improved");
+			} else {
+				this.#flash("polishFailed");
+			}
+		}
+		this.#set({ busy: undefined });
+		this.#insert(text);
+		voiceLog(`transcribe: ${raw.length} chars inserted at the end`);
 	}
 
 	async #polish(text: string): Promise<string | undefined> {

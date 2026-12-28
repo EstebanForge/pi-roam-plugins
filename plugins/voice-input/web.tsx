@@ -10,6 +10,7 @@ import type { ConversationKey } from "@earendil-works/pi-roam/v1/harness";
 import type { MentionWhere } from "@earendil-works/pi-roam/v1/mentions";
 import { MyPreferences } from "@earendil-works/pi-roam/v1/preferences";
 import {
+	CheckIcon,
 	CloseIcon,
 	ErrorLine,
 	StopCircleIcon,
@@ -28,7 +29,14 @@ import {
 } from "@earendil-works/pi-roam/v1/web/preferences";
 import { type ComposerButtonProps, composerPart, WorkingMark } from "@earendil-works/pi-roam/v1/web/transcript";
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import { PausePreference, PolishPreference, PromptPreference, VoiceInputSettingsKind, VoiceMode } from "./contract.ts";
+import {
+	PausePreference,
+	PolishPreference,
+	PolishWhenPreference,
+	PromptPreference,
+	VoiceInputSettingsKind,
+	VoiceMode,
+} from "./contract.ts";
 import { controllerFor, type DictateSnapshot, type SetupState, whereKey } from "./lib/controller.ts";
 import { MicIcon } from "./lib/icons.tsx";
 import { messages } from "./messages.ts";
@@ -45,6 +53,13 @@ export default defineFacet((_host, self) => {
 		group: messages.message("prefGroup"),
 		description: messages.message("prefPolishHint"),
 		component: PolishRow,
+	});
+	preferenceView(self, {
+		preference: PolishWhenPreference,
+		title: messages.message("prefPolishWhen"),
+		group: messages.message("prefGroup"),
+		description: messages.message("prefPolishWhenHint"),
+		component: PolishWhenRow,
 	});
 	preferenceView(self, {
 		preference: PromptPreference,
@@ -91,6 +106,24 @@ function PolishRow(named: PreferenceControlProps) {
 			/>
 			{action.error === undefined ? null : <ErrorLine text={action.error} />}
 		</>
+	);
+}
+
+/** When polish runs: after each phrase, or once at the end. */
+function PolishWhenRow(named: PreferenceControlProps) {
+	const [when, set] = usePreference(PolishWhenPreference);
+	const { t } = useMessages(messages);
+	return (
+		<PreferenceChoice
+			data={{ "data-preference-choice": PolishWhenPreference.name }}
+			onPick={set}
+			options={[
+				{ value: "end", label: t("polishWhenEnd") },
+				{ value: "utterance", label: t("polishWhenUtterance") },
+			]}
+			value={when}
+			{...named}
+		/>
 	);
 }
 
@@ -158,6 +191,7 @@ function useDictation(where: MentionWhere, insert: ComposerButtonProps["insert"]
 	const controller = controllerFor(whereKey(where), where.workspace);
 	const coarse = useCoarsePointer();
 	const [polish] = usePreference(PolishPreference);
+	const [polishWhen] = usePreference(PolishWhenPreference);
 	const [pause] = usePreference(PausePreference);
 	const boundInsert = useCallback(
 		(text: string) => {
@@ -173,8 +207,14 @@ function useDictation(where: MentionWhere, insert: ComposerButtonProps["insert"]
 		return () => controller.release();
 	}, [controller]);
 	useEffect(() => {
-		controller.bind({ insert: boundInsert, focus: boundFocus, polish, pauseMs: Math.round(pause * 1000) });
-	}, [controller, boundInsert, boundFocus, polish, pause]);
+		controller.bind({
+			insert: boundInsert,
+			focus: boundFocus,
+			polish,
+			polishWhen,
+			pauseMs: Math.round(pause * 1000),
+		});
+	}, [controller, boundInsert, boundFocus, polish, polishWhen, pause]);
 	const snapshot: DictateSnapshot = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
 	return { controller, snapshot };
 }
@@ -257,7 +297,7 @@ function setupLine(
 function DictateStatus({ where, insert, focus }: ComposerButtonProps) {
 	const { t } = useMessages(messages);
 	const { controller, snapshot } = useDictation(where, insert, focus);
-	const { listening, busy, level, mode, setup, failure, polish, keyReady } = snapshot;
+	const { listening, busy, level, mode, setup, failure, polish, keyReady, polishWhen, heard, flash } = snapshot;
 	const hold =
 		where.session !== undefined && where.conversation !== undefined ? (
 			<VoiceModeHold session={where.session} conversation={where.conversation} listening={listening} />
@@ -309,9 +349,29 @@ function DictateStatus({ where, insert, focus }: ComposerButtonProps) {
 			</>
 		);
 	}
+	if (flash !== undefined) {
+		const improved = flash === "improved";
+		return (
+			<>
+				{hold}
+				<div
+					className={styles.status}
+					data-voice-input="status"
+					data-state={improved ? "flash-ok" : "flash-warn"}
+					role="status"
+				>
+					{improved ? <CheckIcon className={styles.icon} /> : <WarningIcon className={styles.icon} />}
+					<span className={styles.text}>{improved ? t("flashImproved") : t("flashPolishFailed")}</span>
+				</div>
+			</>
+		);
+	}
 	if (listening) {
+		const base = busy === "transcribing" ? t("transcribing") : busy === "polishing" ? t("improving") : t("listening");
 		const label =
-			busy === "transcribing" ? t("transcribing") : busy === "polishing" ? t("improving") : t("listening");
+			busy === undefined && polish && keyReady && polishWhen === "end" && heard > 0
+				? `${base} · ${t("phrases", heard)}`
+				: base;
 		return (
 			<>
 				{hold}

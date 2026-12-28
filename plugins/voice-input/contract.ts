@@ -17,6 +17,7 @@ import {
 	nul,
 	num,
 	obj,
+	oneOf,
 	opt,
 	Session,
 	SessionId,
@@ -198,6 +199,17 @@ export const PausePreference = voiceInputPlugin.preference<number>("pause", {
 	version: 1,
 	schema: num({ min: MIN_PAUSE, max: MAX_PAUSE }),
 	default: DEFAULT_PAUSE,
+});
+
+/** When the polish pass runs: after each phrase, or once when the person stops voice mode. */
+export const POLISH_WHEN = ["utterance", "end"] as const;
+export type PolishWhen = (typeof POLISH_WHEN)[number];
+
+/** The person's choice of when polish runs. */
+export const PolishWhenPreference = voiceInputPlugin.preference<PolishWhen>("polish-when", {
+	version: 1,
+	schema: oneOf(...POLISH_WHEN),
+	default: "end",
 });
 
 /** The proofreader instructions the person sends with their transcripts (the pi-couch template when unchanged). */
