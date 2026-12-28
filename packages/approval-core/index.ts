@@ -23,3 +23,8 @@ export {
 	ApprovalInputSchema,
 	MAX_SUMMARY_CHARS,
 } from "./schema.ts";
+export {
+	type ApprovalResultDetails,
+	parseApprovalResult,
+	type ParsedApprovalResult,
+} from "./result-info.ts";

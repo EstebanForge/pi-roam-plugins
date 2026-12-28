@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- the delete approval card shares the redesigned approval components (warning callout, metadata grid, responsive destructive action bar).
+- an approved delete shows its success line as a result card in the transcript (nothing when the engine removed no records).
+
 ## [0.1.2] - 2026-12-27
 
 ### Fixed

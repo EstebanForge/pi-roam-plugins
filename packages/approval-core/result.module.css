@@ -1,0 +1,43 @@
+/* The approved write's result card in the transcript: as wide as the transcript's column, like the open and
+   terminal cards. */
+
+.card {
+	flex: 1 1 auto;
+	min-inline-size: 0;
+	max-inline-size: none;
+}
+
+.link {
+	justify-self: stretch;
+	min-inline-size: 0;
+	font: var(--semantic-typography-code-secondary);
+	color: var(--semantic-color-text-secondary);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	user-select: text;
+	-webkit-user-select: text;
+}
+
+.open {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-xx-small);
+	min-block-size: 2rem;
+	padding: 0 var(--semantic-dimension-space-padding-small);
+	border: var(--semantic-dimension-border-width-small) solid var(--semantic-color-border-secondary);
+	border-radius: var(--semantic-dimension-radius-small);
+	color: var(--semantic-color-text-primary);
+	font: var(--semantic-typography-ui-secondary);
+	text-decoration: none;
+	white-space: nowrap;
+}
+
+.open:hover {
+	background: var(--semantic-color-background-fill-ghost-hover);
+}
+
+.open:focus-visible {
+	outline: var(--semantic-dimension-border-width-focus-ring) solid var(--semantic-color-focus-ring);
+	outline-offset: 1px;
+}

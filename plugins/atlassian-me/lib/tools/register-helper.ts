@@ -31,7 +31,7 @@ function resolveIdentifier(params: unknown): string | undefined {
   return undefined;
 }
 
-function successMessage(name: string, params: unknown): string {
+export function successMessage(name: string, params: unknown): string {
   const identifier = resolveIdentifier(params);
   return identifier ? `${name} succeeded (${identifier}).` : `${name} succeeded.`;
 }

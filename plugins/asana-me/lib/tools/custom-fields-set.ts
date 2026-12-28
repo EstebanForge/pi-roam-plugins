@@ -113,7 +113,8 @@ export const setCustomFieldsTool: ToolDefinition<typeof Params, AsanaDetails> = 
         const now = byGid.get(r.gid);
         lines.push(`- ${r.name} = ${now?.display_value ?? "(empty)"}`);
       }
-      return toToolResult(lines.join("\n"));
+      const url = task.permalink_url ? `\n  url: ${task.permalink_url}` : "";
+      return toToolResult(lines.join("\n") + url);
     } catch (err) {
       return toToolResult(errorText(err));
     }

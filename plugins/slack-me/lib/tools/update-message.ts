@@ -3,6 +3,7 @@ import type { AgentToolResult, ToolDefinition } from "../tool-types.ts";
 import { slackPost, SlackApiError } from "../api.ts";
 import { parseBlocksParam } from "../blocks.ts";
 import { toToolResult, errorText, type SlackDetails } from "../result.ts";
+import { slackPermalink, withUrlLine } from "../permalink.ts";
 import {
   UPDATE_MESSAGE_TITLE,
   UPDATE_MESSAGE_DESCRIPTION,
@@ -56,8 +57,9 @@ export const updateMessageTool: ToolDefinition<typeof Params, SlackDetails> = {
       const body: Record<string, unknown> = { channel: params.channel, ts: params.ts, text };
       if (parsed.blocks) body.blocks = parsed.blocks;
       await slackPost<ChatUpdateResponse>("chat.update", { body });
+      const url = await slackPermalink(params.channel, params.ts);
       return toToolResult(
-        `Slack: message ${params.ts} updated in ${params.channel}.`,
+        withUrlLine(`Slack: message ${params.ts} updated in ${params.channel}.`, url),
       );
     } catch (err) {
       if (err instanceof SlackApiError && err.code === "cant_update_message") {

@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- approved Jira and Confluence writes now carry their success line and, where the result has a page (Jira issues, comments, boards, Confluence pages), its browser URL, shown as a clickable result card in the transcript.
+
 ## [0.1.3] - 2026-12-27
 
 ### Fixed

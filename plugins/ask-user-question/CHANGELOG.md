@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- the questionnaire card is rebuilt for mobile and desktop: focused one-question-at-a-time flow with step tabs, keyboard shortcuts (1-9), expandable custom answer and note fields, an optional preview pane, and a responsive Skip / Back / Next / Submit bar.
+
 ## [0.1.1] - 2026-12-27
 
 ### Fixed

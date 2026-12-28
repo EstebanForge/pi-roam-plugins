@@ -10,6 +10,7 @@ import {
 } from "@estebanforge/pi-roam-approval-core";
 import { AtlassianApproval } from "./contract.ts";
 import { atlassianPlugin } from "./plugin.ts";
+import { WRITE_TOOLS } from "./write-tools.ts";
 
 export { approved, decisionOf, MAX_SUMMARY_CHARS } from "@estebanforge/pi-roam-approval-core";
 export type { ApprovalQuestion } from "@estebanforge/pi-roam-approval-core";
@@ -18,33 +19,7 @@ export type { ApprovalQuestion } from "@estebanforge/pi-roam-approval-core";
 const ASKED = atlassianPlugin.id("asked");
 
 /** The Atlassian write tools the gate covers. */
-export const WRITE_TOOLS: readonly string[] = [
-	"jira_create_issue",
-	"jira_update_issue",
-	"jira_delete_issue",
-	"jira_transition_issue",
-	"jira_add_comment",
-	"jira_add_worklog",
-	"jira_create_issue_link",
-	"jira_remove_issue_link",
-	"jira_create_version",
-	"jira_batch_create_issues",
-	"jira_batch_create_versions",
-	"jira_create_board",
-	"jira_update_board",
-	"jira_delete_board",
-	"jira_create_sprint",
-	"jira_update_sprint",
-	"jira_delete_sprint",
-	"jira_move_issues_to_sprint",
-	"jira_rank_backlog_issues",
-	"jira_link_to_epic",
-	"confluence_create_page",
-	"confluence_update_page",
-	"confluence_delete_page",
-	"confluence_add_label",
-	"confluence_add_comment",
-];
+export { WRITE_TOOLS } from "./write-tools.ts";
 
 /** What a person is asked about `name` with `args`; `undefined`: not a gated write tool. */
 export function questionFor(name: string, args: Record<string, unknown>): ApprovalQuestion | undefined {

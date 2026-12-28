@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- approved comment writes show their success line and the task URL as a clickable result card in the transcript.
+- task create/update and set-custom-fields results include the task permalink; create/update and set-custom-fields also get the result card.
+
 ## [0.1.3] - 2026-12-27
 
 ### Fixed

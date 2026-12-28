@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- posted and edited messages now include their permalink (from `chat.getPermalink`, else the workspace URL) in the tool output, and show a clickable result card in the transcript.
+
 ## [0.1.3] - 2026-12-27
 
 ### Fixed

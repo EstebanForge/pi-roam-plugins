@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- the shared approval card is rebuilt for mobile and desktop: structured summary parsing (`parseApprovalSummary`), warning callouts, collapsible code and JSON blocks, destructive-tool styling (`isDestructiveTool`) and a responsive action bar (stacked labels and equal-width touch targets on narrow screens).
+- `ApprovalResultCard` and `parseApprovalResult`: the transcript result card of an approved write, showing the success line and a clickable link to the created or updated resource (from the tool's `details` or its `url:` output line).
+
 ## [0.1.1] - 2026-12-27
 
 ### Fixed

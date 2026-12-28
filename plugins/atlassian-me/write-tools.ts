@@ -1,0 +1,30 @@
+// The Atlassian write tools the gate covers and the transcript shows a result card for. Kept apart from gate.ts so
+// the web facet can name them without loading the worker side.
+
+export const WRITE_TOOLS: readonly string[] = [
+	"jira_create_issue",
+	"jira_update_issue",
+	"jira_delete_issue",
+	"jira_transition_issue",
+	"jira_add_comment",
+	"jira_add_worklog",
+	"jira_create_issue_link",
+	"jira_remove_issue_link",
+	"jira_create_version",
+	"jira_batch_create_issues",
+	"jira_batch_create_versions",
+	"jira_create_board",
+	"jira_update_board",
+	"jira_delete_board",
+	"jira_create_sprint",
+	"jira_update_sprint",
+	"jira_delete_sprint",
+	"jira_move_issues_to_sprint",
+	"jira_rank_backlog_issues",
+	"jira_link_to_epic",
+	"confluence_create_page",
+	"confluence_update_page",
+	"confluence_delete_page",
+	"confluence_add_label",
+	"confluence_add_comment",
+];

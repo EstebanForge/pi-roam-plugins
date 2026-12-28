@@ -14,6 +14,8 @@
 		"./schema": "./dist/schema.js",
 		"./form": "./dist/form.js",
 		"./form.module.css": "./dist/form.module.css",
+		"./result": "./dist/result.js",
+		"./result.module.css": "./dist/result.module.css",
 		"./package.json": "./package.json"
 	},
 	"files": [
@@ -24,7 +26,8 @@
 	"buildEntries": [
 		"index.ts",
 		"schema.ts",
-		"form.tsx"
+		"form.tsx",
+		"result.tsx"
 	],
 	"engines": {
 		"node": ">=26.15.1"

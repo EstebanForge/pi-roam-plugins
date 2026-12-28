@@ -74,7 +74,7 @@ export const updateTasksTool: ToolDefinition<typeof Params, AsanaDetails> = {
           "PUT",
           `/tasks/${encodeURIComponent(gid)}`,
           {
-            query: { opt_fields: "name,completed" },
+            query: { opt_fields: "name,completed,permalink_url" },
             body,
           },
         );
@@ -90,7 +90,8 @@ export const updateTasksTool: ToolDefinition<typeof Params, AsanaDetails> = {
     );
     for (const t of updated) {
       const flag = t.completed ? " [completed]" : "";
-      lines.push(`- ${t.name ?? "(untitled)"} (gid: ${t.gid})${flag}`);
+      const url = t.permalink_url ? `\n  url: ${t.permalink_url}` : "";
+      lines.push(`- ${t.name ?? "(untitled)"} (gid: ${t.gid})${flag}${url}`);
     }
     if (failures.length > 0) {
       lines.push("");

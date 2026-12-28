@@ -14,6 +14,7 @@ import { formatCommitMessage } from "./lib/format.ts";
 import { gitCurrentBranch, gitToplevel, stagedDiffDigest } from "./lib/git.ts";
 import { ghRepoView } from "./lib/github.ts";
 import { gitMePlugin } from "./plugin.ts";
+import { WRITE_TOOLS } from "./write-tools.ts";
 
 export { approved, decisionOf } from "@estebanforge/pi-roam-approval-core";
 export type { ApprovalQuestion } from "@estebanforge/pi-roam-approval-core";
@@ -22,18 +23,7 @@ export type { ApprovalQuestion } from "@estebanforge/pi-roam-approval-core";
 const ASKED = gitMePlugin.id("asked");
 
 /** The git-me write tools the gate covers. */
-export const WRITE_TOOLS: readonly string[] = [
-	"git_commit",
-	"git_pr_upsert",
-	"git_pr_comment",
-	"git_pr_review",
-	"git_pr_comment_edit",
-	"git_issue_comment",
-	"git_issue_comment_edit",
-	"git_issue_create",
-	"git_discussion_create",
-	"git_discussion_comment",
-];
+export { WRITE_TOOLS } from "./write-tools.ts";
 
 const TITLES: Readonly<Record<string, string>> = {
 	git_commit: "Commit staged changes",

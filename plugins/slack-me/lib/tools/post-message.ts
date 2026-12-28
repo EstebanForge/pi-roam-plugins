@@ -8,6 +8,7 @@ import {
   slackUploadAndShare,
 } from "../upload.ts";
 import { toToolResult, errorText, type SlackDetails } from "../result.ts";
+import { slackPermalink, withUrlLine } from "../permalink.ts";
 import {
   POST_MESSAGE_TITLE,
   POST_MESSAGE_DESCRIPTION,
@@ -141,8 +142,9 @@ export const postMessageTool: ToolDefinition<typeof Params, SlackDetails> = {
           });
           const kind = params.thread_ts ? "threaded reply" : "message";
           const tsPart = uploaded.ts ? ` (ts: ${uploaded.ts})` : "";
+          const url = uploaded.ts ? await slackPermalink(channel, uploaded.ts) : undefined;
           return toToolResult(
-            `Slack: ${kind} with ${imagePaths.length} image(s) sent to ${where}${tsPart}.`,
+            withUrlLine(`Slack: ${kind} with ${imagePaths.length} image(s) sent to ${where}${tsPart}.`, url),
           );
         } catch (err) {
           if (err instanceof SlackApiError && err.isAuthError) {
@@ -156,8 +158,9 @@ export const postMessageTool: ToolDefinition<typeof Params, SlackDetails> = {
 
       const resp = await slackPost<ChatPostResponse>("chat.postMessage", { body });
       const kind = params.thread_ts ? "threaded reply" : "message";
+      const url = resp.ts ? await slackPermalink(resp.channel ?? channel, resp.ts) : undefined;
       return toToolResult(
-        `Slack: ${kind} sent to ${where} (ts: ${resp.ts ?? "(unknown)"}).`,
+        withUrlLine(`Slack: ${kind} sent to ${where} (ts: ${resp.ts ?? "(unknown)"}).`, url),
       );
     } catch (err) {
       if (err instanceof SlackApiError && err.isAuthError) {

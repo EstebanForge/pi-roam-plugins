@@ -82,3 +82,37 @@ describe("atlassian approval question", () => {
 		assert.ok((big?.summary.length ?? 0) > MAX_SUMMARY_CHARS);
 	});
 });
+
+describe("atlassian result links", () => {
+	it("derives the browser URL of a Jira or Confluence write", async () => {
+		const { atlassianWebUrl } = await import("../lib/web-url.ts");
+		const saved = process.env.ATLASSIAN_BASE_URL;
+		process.env.ATLASSIAN_BASE_URL = "https://acme.atlassian.net";
+		try {
+			assert.equal(
+				atlassianWebUrl("jira_create_issue", {}, { id: "1", key: "WWID-12" }),
+				"https://acme.atlassian.net/browse/WWID-12",
+			);
+			assert.equal(
+				atlassianWebUrl("jira_add_comment", { issueIdOrKey: "WWID-12" }, { id: "99" }),
+				"https://acme.atlassian.net/browse/WWID-12?focusedCommentId=99",
+			);
+			assert.equal(
+				atlassianWebUrl("jira_update_issue", { issueIdOrKey: "WWID-12" }, undefined),
+				"https://acme.atlassian.net/browse/WWID-12",
+			);
+			assert.equal(atlassianWebUrl("jira_delete_issue", { issueIdOrKey: "WWID-12" }, undefined), undefined);
+			assert.equal(
+				atlassianWebUrl("confluence_update_page", { pageId: "123" }, undefined),
+				"https://acme.atlassian.net/wiki/pages/viewpage.action?pageId=123",
+			);
+			assert.equal(
+				atlassianWebUrl("confluence_create_page", {}, { id: "456", _links: { webui: "/spaces/DEV/pages/456/Title" } }),
+				"https://acme.atlassian.net/wiki/spaces/DEV/pages/456/Title",
+			);
+		} finally {
+			if (saved === undefined) delete process.env.ATLASSIAN_BASE_URL;
+			else process.env.ATLASSIAN_BASE_URL = saved;
+		}
+	});
+});

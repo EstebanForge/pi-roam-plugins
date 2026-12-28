@@ -6,7 +6,10 @@ import { defineTool } from "@earendil-works/pi-roam/v1/worker/harness";
 import { registerConfluenceTools } from "./lib/confluence/tools.ts";
 import { registerJiraSoftwareTools } from "./lib/jira/softwareTools.ts";
 import { registerJiraPlatformTools } from "./lib/jira/tools.ts";
+import { successMessage } from "./lib/tools/register-helper.ts";
+import { atlassianWebUrl } from "./lib/web-url.ts";
 import type { ToolDefinition } from "./lib/tool-types.ts";
+import { WRITE_TOOLS } from "./gate.ts";
 
 /** What the pi ExtensionAPI the registration functions need: only registerTool collects. */
 function collect(): readonly ToolDefinition[] {
@@ -95,10 +98,23 @@ export function toTool(def: ToolDefinition) {
 				}
 			}
 			const result = await def.execute("", args, context.abortSignal);
-			return {
-				output: result.content,
-				...(result.details === undefined ? {} : { details: result.details as never }),
-			};
+			const write = WRITE_TOOLS.includes(def.name);
+			if (!write) {
+				return {
+					output: result.content,
+					...(result.details === undefined ? {} : { details: result.details as never }),
+				};
+			}
+			// A write's result carries the success line and the browser URL of what it made or changed, for the
+			// transcript's result card and for the agent to cite.
+			const url = atlassianWebUrl(def.name, args, result.details);
+			const message = successMessage(def.name, args);
+			const raw = result.details;
+			const object = typeof raw === "object" && raw !== null && !Array.isArray(raw) ? (raw as Record<string, unknown>) : undefined;
+			const extra = { message, ...(url === undefined ? {} : { url }) };
+			const details = object === undefined ? extra : { ...object, ...extra };
+			const output = url === undefined ? result.content : [...result.content, { type: "text" as const, text: `\n  url: ${url}` }];
+			return { output, details: details as never };
 		},
 	});
 }

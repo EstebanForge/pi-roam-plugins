@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- approved writes (commit, pull request, comments, reviews, issues, discussions) show their success line and a clickable URL as a result card in the transcript.
+
 ## [0.1.3] - 2026-12-27
 
 ### Fixed

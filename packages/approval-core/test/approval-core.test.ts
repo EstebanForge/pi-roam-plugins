@@ -9,6 +9,7 @@ import {
 	decisionOf,
 	isDestructiveTool,
 	MAX_SUMMARY_CHARS,
+	parseApprovalResult,
 	parseApprovalSummary,
 } from "../index.ts";
 
@@ -211,5 +212,45 @@ describe("approval summary parsing", () => {
 		assert.equal(isDestructiveTool("jira_remove_issue_link"), true);
 		assert.equal(isDestructiveTool("git_commit"), false);
 		assert.equal(isDestructiveTool("asana_add_comment"), false);
+	});
+});
+
+describe("approval result links", () => {
+	it("reads a git tool's url line and keeps the success message", () => {
+		const parsed = parseApprovalResult(
+			"Opened PR main <- HEAD.\n  url: https://github.com/EstebanForge/pi-roam-plugins/pull/42",
+		);
+		assert.deepEqual(parsed, {
+			message: "Opened PR main <- HEAD.",
+			url: "https://github.com/EstebanForge/pi-roam-plugins/pull/42",
+		});
+	});
+
+	it("reads an inline URL: line from an Asana comment result", () => {
+		const parsed = parseApprovalResult(
+			"Asana: comment added to task 1216 (story gid: 99, at 2026-12-28). URL: https://app.asana.com/0/1207/1216",
+		);
+		assert.deepEqual(parsed, {
+			message: "Asana: comment added to task 1216 (story gid: 99, at 2026-12-28).",
+			url: "https://app.asana.com/0/1207/1216",
+		});
+	});
+
+	it("prefers structured details over the output text", () => {
+		const parsed = parseApprovalResult("Slack: message sent.", {
+			url: "https://acme.slack.com/archives/C123/p1700",
+			message: "Message sent to #general",
+		});
+		assert.deepEqual(parsed, {
+			message: "Message sent to #general",
+			url: "https://acme.slack.com/archives/C123/p1700",
+		});
+	});
+
+	it("keeps a message-only result and ignores non-http urls in details", () => {
+		assert.deepEqual(parseApprovalResult("Slack: message deleted (permanent)."), {
+			message: "Slack: message deleted (permanent).",
+		});
+		assert.deepEqual(parseApprovalResult("Done.", { url: "javascript:alert(1)" }), { message: "Done." });
 	});
 });
