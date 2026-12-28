@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
 import { describe, it } from "node:test";
-import { ownBinary, ownHealthy, ownModelDir } from "../lib/own.ts";
+import { ownBinary, ownHealth, ownModelDir } from "../lib/own.ts";
 
 describe("own speech server helpers", () => {
 	it("uses the configured paths, or the author's layout when blank", () => {
@@ -13,18 +13,26 @@ describe("own speech server helpers", () => {
 		assert.equal(ownModelDir("~/m").endsWith("/m"), true);
 	});
 
-	it("checks /healthz", async () => {
+	it("reads /healthz: ready, loading, plain ok from an older sidecar, or down", async () => {
+		let body = '{"ready":false}';
+		let status = 200;
 		const server = http.createServer((req, res) => {
-			if (req.url === "/healthz") res.writeHead(200).end("ok");
+			if (req.url === "/healthz") res.writeHead(status).end(body);
 			else res.writeHead(404).end();
 		});
 		await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", () => resolve()));
 		const { port } = server.address() as AddressInfo;
 		try {
-			assert.equal(await ownHealthy(`127.0.0.1:${port}`), true);
+			assert.equal(await ownHealth(`127.0.0.1:${port}`), "loading");
+			body = '{"ready":true}';
+			assert.equal(await ownHealth(`127.0.0.1:${port}`), "ready");
+			body = "ok";
+			assert.equal(await ownHealth(`127.0.0.1:${port}`), "ready");
+			status = 503;
+			assert.equal(await ownHealth(`127.0.0.1:${port}`), "down");
 		} finally {
 			await new Promise<void>((resolve) => server.close(() => resolve()));
 		}
-		assert.equal(await ownHealthy(`127.0.0.1:${port}`, 200), false);
+		assert.equal(await ownHealth(`127.0.0.1:${port}`, 200), "down");
 	});
 });

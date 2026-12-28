@@ -6,6 +6,7 @@
 
 - "When to polish" preference: _at the end_ (default) keeps each phrase's raw text while you speak and polishes the whole transcript once when you stop voice mode, inserting it then (raw if polish fails; Cancel discards it); _after each phrase_ is the previous behaviour.
 - A short flash under the composer after a polish pass: "Transcript improved" or "Polish failed — raw text used".
+- The status line says "Loading the speech model…" while the sidecar's `/healthz` reports `{"ready":false}` (the sidecar now listens at once and loads the model in the background; an older sidecar's plain `ok` still counts as ready).
 
 ### Changed
 

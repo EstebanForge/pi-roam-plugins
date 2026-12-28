@@ -17,6 +17,7 @@ export const messages = voiceInputPlugin.messages({
 		dismiss: "Dismiss",
 		retry: "Dictate again",
 		setupStarting: "Speech server starting…",
+		setupLoading: "Loading the speech model…",
 		setupUnreachable: (address: string) => `Speech server unreachable at ${address}`,
 		setupMisconfigured: (problem: string) => `Speech server not set up: ${problem}`,
 		setupFailed: (problem: string) => `Speech server failed: ${problem}`,

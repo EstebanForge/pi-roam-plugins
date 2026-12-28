@@ -281,7 +281,7 @@ async function effective(
 export type SpeechState = {
 	readonly mode: "own" | "service" | "speech";
 	readonly setup: {
-		readonly state: "ready" | "starting" | "unreachable" | "misconfigured" | "failed" | "speech";
+		readonly state: "ready" | "starting" | "loading" | "unreachable" | "misconfigured" | "failed" | "speech";
 		readonly problem: string;
 	};
 	/** The loopback address to relay to ("" unless ready). */
@@ -297,6 +297,9 @@ export function speechState(settings: VoiceInputSettings): SpeechState {
 		if (state.phase === "ready") return { mode: "own", setup: { state: "ready", problem: "" }, address: state.url };
 		if (state.phase === "starting" || state.phase === "off") {
 			return { mode: "own", setup: { state: "starting", problem: "" }, address: "" };
+		}
+		if (state.phase === "loading") {
+			return { mode: "own", setup: { state: "loading", problem: "" }, address: "" };
 		}
 		const misconfigured = state.problem.includes("not found");
 		return {

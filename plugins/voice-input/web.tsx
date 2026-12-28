@@ -284,6 +284,8 @@ function setupLine(
 			return undefined;
 		case "starting":
 			return t("setupStarting");
+		case "loading":
+			return t("setupLoading");
 		case "unreachable":
 			return t("setupUnreachable", setup.problem);
 		case "misconfigured":

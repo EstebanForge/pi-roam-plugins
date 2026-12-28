@@ -22,7 +22,7 @@ const PASSED =
 	/^(SystemRoot|windir|TEMP|TMP|TMPDIR|HOME|USERPROFILE|LOCALAPPDATA|https?_proxy|no_proxy|all_proxy|PATH)$/i;
 
 export type OwnState = {
-	readonly phase: "off" | "starting" | "ready" | "failed";
+	readonly phase: "off" | "starting" | "loading" | "ready" | "failed";
 	/** Its loopback address ("127.0.0.1:<port>") while ready or starting. */
 	readonly url: string;
 	/** Why it failed (English: a log and a status detail, not a translated sentence). */
@@ -60,22 +60,47 @@ export function ownModelDir(setting: string): string {
 	return join(homedir(), ".local", "share", "sherpa-onnx", "sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8");
 }
 
-/** Whether `url` answers its /healthz within `timeoutMs`. */
-export function ownHealthy(url: string, timeoutMs = 800): Promise<boolean> {
-	return new Promise<boolean>((resolve) => {
+/**
+ * What `url`'s /healthz says: `ready` (`{"ready":true}`, or a plain `ok` from an older sidecar), `loading`
+ * (`{"ready":false}`: the process listens while the model warms), or `down` (no answer, or not 200).
+ */
+export function ownHealth(url: string, timeoutMs = 800): Promise<"ready" | "loading" | "down"> {
+	return new Promise<"ready" | "loading" | "down">((resolve) => {
 		const req = http.get(
 			new URL("/healthz", url.startsWith("http") ? url : `http://${url}`),
 			{ timeout: timeoutMs },
 			(res) => {
-				res.resume();
-				resolve(res.statusCode === 200);
+				if (res.statusCode !== 200) {
+					res.resume();
+					resolve("down");
+					return;
+				}
+				let body = "";
+				res.setEncoding("utf8");
+				res.on("data", (chunk: string) => {
+					if (body.length < 512) body += chunk;
+				});
+				res.on("end", () => {
+					const text = body.trim();
+					if (text === "") {
+						resolve("ready");
+						return;
+					}
+					try {
+						const parsed = JSON.parse(text) as { ready?: unknown };
+						resolve(parsed.ready === false ? "loading" : "ready");
+					} catch {
+						resolve("ready");
+					}
+				});
+				res.on("error", () => resolve("down"));
 			},
 		);
 		req.on("timeout", () => {
 			req.destroy();
-			resolve(false);
+			resolve("down");
 		});
-		req.on("error", () => resolve(false));
+		req.on("error", () => resolve("down"));
 	});
 }
 
@@ -210,12 +235,17 @@ export class OwnSpeech {
 		const deadline = Date.now() + START_MS;
 		while (Date.now() < deadline) {
 			if (this.#child !== child || this.#stopped) return;
-			if (await ownHealthy(url)) {
+			const health = await ownHealth(url);
+			if (health === "ready") {
 				if (this.#child !== child || this.#stopped) return;
 				this.#state = { phase: "ready", url, problem: "" };
 				this.#attempts = 0;
 				this.#log(`ready on ${url}`);
 				return;
+			}
+			if (health === "loading" && this.#state.phase !== "loading") {
+				this.#state = { phase: "loading", url, problem: "" };
+				this.#log(`loading the model on ${url}`);
 			}
 			await new Promise((resolve) => setTimeout(resolve, POLL_MS));
 		}
