@@ -1,0 +1,8 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "estebanforge.quotas",
+	"version": "0.1.0",
+	"title": "Quotas",
+	"description": "Provider quota cards (Claude, Codex, GitHub Copilot, Antigravity, Zai GLM, MiniMax, Fireworks Nexus) on their own page, with server-saved provider toggles and ordering.",
+	"icon": "monitoring"
+}

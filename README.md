@@ -24,6 +24,7 @@ Plugins for [Pi Roam](https://github.com/earendil-works/pi/tree/main/apps/roam).
 | [CodeGraph](plugins/codegraph/README.md) | Structural code tools over the local CodeGraph index, with automatic index maintenance |
 | [Git Me](plugins/git-me/README.md) | Git and GitHub tools that act as you |
 | [Observational Memory](plugins/observational-memory/README.md) | Background observations and reflections; compaction summarizes from them |
+| [Quotas](plugins/quotas/README.md) | Provider quota cards (Claude, Codex, GitHub Copilot, Antigravity, Zai GLM, MiniMax, Fireworks Nexus) with server-saved provider toggles and ordering |
 | [Redact Secrets](plugins/redact-secrets/README.md) | Redacts secrets, certificates, PII and connection strings from tool output before the model sees them |
 | [RTK Optimizer](plugins/rtk-optimizer/README.md) | Rewrites bash commands to their rtk equivalents and compacts noisy tool output |
 | [Session Auto Name](plugins/session-auto-name/README.md) | Names a session from its first message with a small model call |

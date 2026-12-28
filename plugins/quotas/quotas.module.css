@@ -1,0 +1,483 @@
+.page {
+	inline-size: 100%;
+	min-block-size: 100%;
+	overflow-y: auto;
+	background: var(--semantic-color-background-canvas);
+}
+
+.content {
+	inline-size: 100%;
+	max-inline-size: 46rem;
+	margin-inline: auto;
+	padding: var(--semantic-dimension-space-padding-large) var(--semantic-dimension-space-padding-medium)
+		var(--semantic-dimension-space-padding-xx-large);
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-large);
+}
+
+.header {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--semantic-dimension-space-gap-medium);
+}
+
+.titleLeading {
+	min-inline-size: 0;
+	display: flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-small);
+}
+
+.titleIcon {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	color: var(--semantic-color-icon-information);
+	font-size: var(--semantic-dimension-size-icon);
+}
+
+.title {
+	margin: 0;
+	color: var(--semantic-color-text-primary);
+	font-size: 1.375rem;
+	line-height: 1.2;
+	font-weight: var(--semantic-font-weight-ui-emphasis);
+	letter-spacing: -0.02em;
+}
+
+.actions {
+	display: flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-small);
+}
+
+.actionButton {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-x-small);
+	min-block-size: 2.25rem;
+	padding: 0 var(--semantic-dimension-space-padding-small);
+	border: var(--semantic-dimension-border-width-small) solid var(--semantic-color-border-secondary);
+	border-radius: var(--semantic-dimension-radius-medium);
+	background: var(--semantic-color-background-surface);
+	color: var(--semantic-color-text-primary);
+	font: var(--semantic-typography-ui-secondary);
+	font-weight: var(--semantic-font-weight-ui-emphasis);
+	cursor: pointer;
+}
+
+.actionButton:hover:not(:disabled) {
+	background: var(--semantic-color-background-fill-ghost-neutral-hover);
+}
+
+.actionButton:active:not(:disabled) {
+	background: var(--semantic-color-background-fill-ghost-neutral-active);
+}
+
+.actionButton:disabled {
+	opacity: 0.5;
+	cursor: default;
+}
+
+.actionButton:focus-visible {
+	outline: var(--semantic-dimension-border-width-focus-halo) solid var(--semantic-color-focus-halo);
+	outline-offset: 2px;
+}
+
+.syncLine {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--semantic-dimension-space-gap-small);
+	padding-inline: var(--semantic-dimension-space-padding-x-small);
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.center {
+	display: flex;
+	min-block-size: 40vh;
+	align-items: center;
+	justify-content: center;
+}
+
+.empty {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-small);
+	padding: var(--semantic-dimension-space-padding-xx-large) var(--semantic-dimension-space-padding-large);
+	border: var(--semantic-dimension-border-width-small) solid var(--semantic-color-border-secondary);
+	border-radius: var(--semantic-dimension-radius-medium);
+	background: var(--semantic-color-background-surface);
+	text-align: center;
+}
+
+.emptyIcon {
+	color: var(--semantic-color-icon-secondary);
+	font-size: calc(var(--semantic-dimension-size-icon) * 1.4);
+}
+
+.emptyTitle {
+	color: var(--semantic-color-text-primary);
+	font: var(--semantic-typography-ui-primary);
+	font-weight: var(--semantic-font-weight-ui-emphasis);
+}
+
+.emptyHint {
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.cards {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-medium);
+}
+
+.card {
+	display: flex;
+	flex-direction: column;
+	padding: var(--semantic-dimension-space-padding-medium);
+	border: var(--semantic-dimension-border-width-small) solid var(--semantic-color-border-secondary);
+	border-radius: var(--semantic-dimension-radius-medium);
+	background: var(--semantic-color-background-surface);
+}
+
+.cardHead {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--semantic-dimension-space-gap-small);
+	padding-block-end: var(--semantic-dimension-space-padding-small);
+}
+
+.cardTitleGroup {
+	display: flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-small);
+	min-inline-size: 0;
+}
+
+.cardTitle {
+	color: var(--semantic-color-text-primary);
+	font: var(--semantic-typography-ui-primary);
+	font-weight: var(--semantic-font-weight-ui-emphasis);
+}
+
+.planBadge {
+	padding: 0.125rem 0.5rem;
+	border: var(--semantic-dimension-border-width-small) solid var(--semantic-color-border-information);
+	border-radius: var(--semantic-dimension-radius-full);
+	background: var(--semantic-color-background-fill-ghost-information);
+	color: var(--semantic-color-text-information);
+	font: var(--semantic-typography-ui-secondary);
+	font-weight: var(--semantic-font-weight-ui-emphasis);
+}
+
+.errorBadge {
+	padding: 0.125rem 0.5rem;
+	border: var(--semantic-dimension-border-width-small) solid var(--semantic-color-border-negative);
+	border-radius: var(--semantic-dimension-radius-full);
+	background: var(--semantic-color-background-fill-ghost-negative);
+	color: var(--semantic-color-text-negative);
+	font: var(--semantic-typography-ui-secondary);
+	font-weight: var(--semantic-font-weight-ui-emphasis);
+}
+
+.cardError {
+	margin: 0;
+	padding-block-start: var(--semantic-dimension-space-padding-small);
+	border-block-start: var(--semantic-dimension-border-width-small) solid var(--semantic-color-border-secondary);
+	color: var(--semantic-color-text-negative);
+	font: var(--semantic-typography-ui-secondary);
+	overflow-wrap: anywhere;
+}
+
+.windows {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-medium);
+	padding-block-start: var(--semantic-dimension-space-padding-small);
+	border-block-start: var(--semantic-dimension-border-width-small) solid var(--semantic-color-border-secondary);
+}
+
+.window {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-x-small);
+}
+
+.windowHead {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--semantic-dimension-space-gap-small);
+}
+
+.windowLabel {
+	color: var(--semantic-color-text-primary);
+	font: var(--semantic-typography-ui-secondary);
+	font-weight: var(--semantic-font-weight-ui-emphasis);
+}
+
+.windowNumbers {
+	display: flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-small);
+}
+
+.remaining {
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+	font-variant-numeric: tabular-nums;
+}
+
+.value,
+.valueHigh,
+.valueCritical {
+	font: var(--semantic-typography-ui-secondary);
+	font-weight: var(--semantic-font-weight-ui-emphasis);
+	font-variant-numeric: tabular-nums;
+}
+
+.value {
+	color: var(--semantic-color-text-primary);
+}
+
+.valueHigh {
+	color: var(--semantic-color-text-warning);
+}
+
+.valueCritical {
+	color: var(--semantic-color-text-negative);
+}
+
+.track {
+	position: relative;
+	block-size: 0.5rem;
+	inline-size: 100%;
+}
+
+.trackFill {
+	position: absolute;
+	inset: 0;
+	overflow: hidden;
+	border-radius: var(--semantic-dimension-radius-full);
+	background: var(--semantic-color-background-fill-secondary);
+}
+
+.bar {
+	block-size: 100%;
+	border-radius: var(--semantic-dimension-radius-full);
+	transition: inline-size 500ms ease;
+}
+
+.barNormal {
+	background: var(--semantic-color-icon-information);
+}
+
+.barHigh {
+	background: var(--semantic-color-border-warning);
+}
+
+.barCritical {
+	background: var(--semantic-color-border-negative);
+}
+
+.tick {
+	position: absolute;
+	inset-block-start: 50%;
+	inline-size: 0.125rem;
+	block-size: 0.625rem;
+	transform: translate(-50%, -50%);
+	border-radius: var(--semantic-dimension-radius-full);
+	background: var(--semantic-color-text-primary);
+	opacity: 0.7;
+}
+
+.windowFoot {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: var(--semantic-dimension-space-gap-small);
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.paceWarning {
+	color: var(--semantic-color-text-warning);
+	font-weight: var(--semantic-font-weight-ui-emphasis);
+}
+
+.paceCritical {
+	color: var(--semantic-color-text-negative);
+	font-weight: var(--semantic-font-weight-ui-emphasis);
+}
+
+.reset {
+	margin-inline-start: auto;
+}
+
+/* Settings part: provider rows with a drag handle, order arrows and a switch. */
+
+.settingsNote {
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.settingsList {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: flex;
+	flex-direction: column;
+	overflow: hidden;
+	border: var(--semantic-dimension-border-width-small) solid var(--semantic-color-border-secondary);
+	border-radius: var(--semantic-dimension-radius-medium);
+	background: var(--semantic-color-background-surface);
+}
+
+.settingsListDragging {
+	user-select: none;
+}
+
+.providerRow {
+	display: flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-x-small);
+	min-block-size: 3.25rem;
+	padding: 0 var(--semantic-dimension-space-padding-x-small);
+	border-block-start: var(--semantic-dimension-border-width-small) solid var(--semantic-color-border-secondary);
+	background: var(--semantic-color-background-surface);
+}
+
+.providerRow:first-child {
+	border-block-start: none;
+}
+
+.providerRowDragging {
+	position: relative;
+	z-index: 10;
+	background: var(--semantic-color-background-fill-ghost-information-active);
+	box-shadow: inset 0 0 0 1px var(--semantic-color-border-information);
+}
+
+.dragHandle {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	flex: none;
+	inline-size: 2.25rem;
+	block-size: 2.75rem;
+	border: none;
+	border-radius: var(--semantic-dimension-radius-small);
+	background: transparent;
+	color: var(--semantic-color-icon-secondary);
+	cursor: grab;
+	touch-action: none;
+}
+
+.dragHandle:hover {
+	background: var(--semantic-color-background-fill-ghost-neutral-hover);
+	color: var(--semantic-color-text-primary);
+}
+
+.dragHandle:active {
+	cursor: grabbing;
+}
+
+.providerName {
+	flex: 1 1 auto;
+	min-inline-size: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	color: var(--semantic-color-text-primary);
+	font: var(--semantic-typography-ui-primary);
+	font-weight: var(--semantic-font-weight-ui-emphasis);
+}
+
+.rowButtons {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 0.125rem;
+}
+
+.orderButton {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	inline-size: 2rem;
+	block-size: 2rem;
+	border: none;
+	border-radius: var(--semantic-dimension-radius-small);
+	background: transparent;
+	color: var(--semantic-color-icon-secondary);
+	cursor: pointer;
+}
+
+.orderButton:hover:not(:disabled) {
+	background: var(--semantic-color-background-fill-ghost-neutral-hover);
+	color: var(--semantic-color-text-primary);
+}
+
+.orderButton:disabled {
+	opacity: 0.3;
+	cursor: default;
+}
+
+.orderButton:focus-visible,
+.dragHandle:focus-visible,
+.switch:focus-visible {
+	outline: var(--semantic-dimension-border-width-focus-halo) solid var(--semantic-color-focus-halo);
+	outline-offset: 2px;
+}
+
+.switch {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	flex: none;
+	inline-size: 2.5rem;
+	block-size: 1.5rem;
+	padding: 0;
+	border: none;
+	border-radius: var(--semantic-dimension-radius-full);
+	background: var(--semantic-color-background-fill-secondary);
+	cursor: pointer;
+	transition: background-color 150ms ease;
+}
+
+.switchOn {
+	background: var(--semantic-color-background-fill-primary);
+}
+
+.switchKnob {
+	position: absolute;
+	inset-block-start: 0.1875rem;
+	inset-inline-start: 0.1875rem;
+	inline-size: 1.125rem;
+	block-size: 1.125rem;
+	border-radius: var(--semantic-dimension-radius-full);
+	background: var(--semantic-color-background-surface);
+	box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+	transition: transform 150ms ease;
+}
+
+.switchOn .switchKnob {
+	transform: translateX(1rem);
+}
+
+.saveStatus {
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.saveStatusError {
+	color: var(--semantic-color-text-negative);
+}

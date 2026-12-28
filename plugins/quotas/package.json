@@ -1,0 +1,38 @@
+{
+	"name": "@estebanforge/pi-roam-quotas",
+	"version": "0.1.0",
+	"description": "Provider quota cards (Claude, Codex, GitHub Copilot, Antigravity, Zai GLM, MiniMax, Fireworks Nexus) on their own page, with server-saved provider toggles and ordering.",
+	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/EstebanForge/pi-roam-plugins.git",
+		"directory": "plugins/quotas"
+	},
+	"type": "module",
+	"exports": {
+		"./contract": "./contract.ts",
+		"./package.json": "./package.json"
+	},
+	"files": [
+		"*.ts",
+		"*.tsx",
+		"*.css",
+		"lib",
+		"plugin.json",
+		"CHANGELOG.md"
+	],
+	"engines": {
+		"node": ">=26.15.1"
+	},
+	"peerDependencies": {
+		"@earendil-works/pi-roam": "^1.10.0"
+	},
+	"devDependencies": {
+		"@earendil-works/pi-roam": "^1.10.0"
+	},
+	"scripts": {
+		"format": "biome check --write .",
+		"check": "node ../../node_modules/typescript/bin/tsc -p tsconfig.json --noEmit && pi-roam plugin check .",
+		"test": "node --disable-warning=ExperimentalWarning --import @earendil-works/pi-roam/v1/testing/register --test --test-timeout=120000 \"test/*.test.ts\""
+	}
+}
