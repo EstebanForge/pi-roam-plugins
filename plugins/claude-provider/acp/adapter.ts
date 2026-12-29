@@ -68,6 +68,8 @@ export const claudeAdapter: AcpAdapter<DiscoveredClaudeModel> = {
 	// offered, so Claude's own file/shell tools cannot bypass Pi Roam's gates.
 	newSessionMeta: () => ({ claudeCode: { options: { tools: [], settingSources: [], permissionMode: "default" } } }),
 	toolsNote: TOOLS_NOTE,
+	// Claude's smallest window here is 200k tokens; 300k bytes stays well inside it.
+	promptBudgetBytes: 300_000,
 	isBridgeTool,
 	permissionOutcome,
 	modelOption: (model, options) => ({ id: "model", value: options.discovered?.configValue ?? model.id }),

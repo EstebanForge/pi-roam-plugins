@@ -10,14 +10,20 @@ import {
 	applyModelOptions,
 	applySessionOptions,
 	bridgePermissionOutcome,
+	buildPromptText,
+	clipPromptText,
 	createAcpProvider,
+	CURRENT_TOOL_RESULT_CAP_BYTES,
+	HISTORY_MESSAGE_CAP_BYTES,
 	isKnownNoiseLine,
 	JsonRpcSession,
 	mapUpdate,
+	PROMPT_BUDGET_BYTES,
 	redactText,
 	stripGluedNoise,
 	supportsChoice,
 	synthesizeUsage,
+	TOOL_RESULT_CAP_BYTES,
 } from "../index.ts";
 
 const FAKE = path.join(path.dirname(fileURLToPath(import.meta.url)), "fake-acp.mjs");
@@ -564,5 +570,323 @@ describe("bridged stream over a live session", () => {
 			.map((line) => JSON.parse(line) as string);
 		assert.match(prompts[1]!, /hello two/);
 		assert.doesNotMatch(prompts[1]!, /hello one/);
+	});
+});
+
+describe("buildPromptText", () => {
+	const system = { role: "system", content: "sys", timestamp: 0 };
+	const bytes = (text: string) => Buffer.byteLength(text, "utf8");
+
+	it("keeps a small transcript unchanged", () => {
+		const text = buildPromptText({
+			messages: [
+				system,
+				{ role: "user", content: "hello one" },
+				{ role: "assistant", content: [{ type: "text", text: "hi" }] },
+				{ role: "user", content: "hello two" },
+			],
+		} as never);
+		assert.equal(text, "System:\nsys\n\nUser:\nhello one\n\nAssistant:\nhi\n\nUser:\nhello two");
+	});
+
+	it("drops the oldest history first and always ends with the current user message", () => {
+		const messages: unknown[] = [system];
+		for (let i = 0; i < 100; i++) {
+			messages.push({ role: "user", content: `old user ${i} ${"x".repeat(2000)}` });
+			messages.push({ role: "assistant", content: [{ type: "text", text: `old answer ${i} ${"y".repeat(2000)}` }] });
+		}
+		messages.push({ role: "user", content: "Relevant long-term memory from agentmemory: recall block" });
+		messages.push({ role: "user", content: "Now analyze this NEW issue #4" });
+		const text = buildPromptText({ messages } as never);
+		assert.ok(bytes(text) <= PROMPT_BUDGET_BYTES, `prompt too long: ${bytes(text)} bytes`);
+		assert.match(text, /\[Earlier conversation omitted/);
+		assert.match(text, /old answer 99/);
+		assert.doesNotMatch(text, /old user 0 /);
+		assert.ok(text.endsWith("User:\nNow analyze this NEW issue #4"));
+		assert.match(text, /recall block\n\nUser:\nNow analyze this NEW issue #4$/);
+	});
+
+	it("keeps the whole prompt including reserved bytes within the budget", () => {
+		const messages: unknown[] = [system];
+		for (let i = 0; i < 100; i++) {
+			messages.push({ role: "user", content: `old user ${i} ${"x".repeat(3000)}` });
+			messages.push({ role: "assistant", content: [{ type: "text", text: `old answer ${i} ${"y".repeat(3000)}` }] });
+		}
+		messages.push({ role: "user", content: "current" });
+		const reserveBytes = 500;
+		const text = buildPromptText({ messages } as never, { reserveBytes });
+		assert.ok(bytes(text) + reserveBytes <= PROMPT_BUDGET_BYTES, `${bytes(text) + reserveBytes} > ${PROMPT_BUDGET_BYTES}`);
+	});
+
+	it("counts non-ASCII text in UTF-8 bytes, not UTF-16 code units", () => {
+		const messages: unknown[] = [system];
+		for (let i = 0; i < 60; i++) {
+			messages.push({ role: "user", content: `old ${i} ${"é".repeat(3000)}` });
+			messages.push({ role: "assistant", content: [{ type: "text", text: `réponse ${i} ${"é".repeat(3000)}` }] });
+		}
+		messages.push({ role: "user", content: "terminé" });
+		const text = buildPromptText({ messages } as never);
+		assert.ok(bytes(text) <= PROMPT_BUDGET_BYTES, `prompt too long: ${bytes(text)} bytes`);
+		assert.ok(text.endsWith("User:\nterminé"));
+		assert.equal(text.includes("\uFFFD"), false);
+	});
+
+	it("caps historical tool results but never the current user message", () => {
+		const huge = `HEAD-${"z".repeat(TOOL_RESULT_CAP_BYTES * 2)}-TAIL`;
+		const text = buildPromptText({
+			messages: [
+				system,
+				{ role: "user", content: "run it" },
+				{ role: "assistant", content: [{ type: "toolCall", id: "c1", name: "bash", arguments: {} }] },
+				{ role: "toolResult", toolCallId: "c1", toolName: "bash", content: [{ type: "text", text: huge }], isError: false },
+				{ role: "user", content: "next step" },
+			],
+		} as never);
+		assert.match(text, /HEAD-/);
+		assert.match(text, /-TAIL/);
+		assert.match(text, /\[truncated\]/);
+		assert.ok(text.includes(huge) === false);
+		const tailText = buildPromptText({
+			messages: [
+				system,
+				{ role: "user", content: "start" },
+				{ role: "toolResult", toolCallId: "c2", toolName: "bash", content: [{ type: "text", text: huge }], isError: false },
+			],
+		} as never);
+		assert.match(tailText, /HEAD-/);
+		assert.match(tailText, /-TAIL/);
+	});
+
+	it("pins the last user message when the transcript ends in a tool result", () => {
+		const messages: unknown[] = [system];
+		for (let i = 0; i < 80; i++) {
+			messages.push({ role: "user", content: `old user ${i} ${"x".repeat(2500)}` });
+			messages.push({ role: "assistant", content: [{ type: "text", text: `old answer ${i} ${"y".repeat(2500)}` }] });
+		}
+		messages.push({ role: "user", content: "the request I must not lose" });
+		messages.push({ role: "assistant", content: [{ type: "toolCall", id: "c9", name: "bash", arguments: {} }] });
+		messages.push({ role: "toolResult", toolCallId: "c9", toolName: "bash", content: [{ type: "text", text: "latest output" }], isError: false });
+		const text = buildPromptText({ messages } as never);
+		assert.ok(bytes(text) <= PROMPT_BUDGET_BYTES);
+		assert.match(text, /the request I must not lose/);
+		assert.ok(text.endsWith("Tool Result (bash):\nlatest output"));
+	});
+
+	it("clips an oversized current message from the middle, keeping its tail instructions", () => {
+		const hugePrompt = `START-${"p".repeat(PROMPT_BUDGET_BYTES * 2)}-FINAL INSTRUCTIONS`;
+		const text = buildPromptText({
+			messages: [system, { role: "user", content: hugePrompt }],
+		} as never);
+		assert.ok(bytes(text) <= PROMPT_BUDGET_BYTES, `prompt too long: ${bytes(text)} bytes`);
+		assert.match(text, /START-/);
+		assert.ok(text.endsWith("-FINAL INSTRUCTIONS"));
+	});
+
+	it("caps historical assistant messages", () => {
+		const longAnswer = `ANSWER-${"a".repeat(HISTORY_MESSAGE_CAP_BYTES * 2)}-END`;
+		const text = buildPromptText({
+			messages: [
+				system,
+				{ role: "user", content: "first" },
+				{ role: "assistant", content: [{ type: "text", text: longAnswer }] },
+				{ role: "user", content: "second" },
+			],
+		} as never);
+		assert.match(text, /ANSWER-/);
+		assert.match(text, /\[truncated\]/);
+		assert.ok(text.includes(longAnswer) === false);
+	});
+
+	it("keeps the newest current-run tool results when there are more than fit", () => {
+		const messages: unknown[] = [system];
+		messages.push({ role: "user", content: "current request" });
+		for (let i = 0; i < 30; i++) {
+			messages.push({ role: "assistant", content: [{ type: "toolCall", id: `c${i}`, name: "bash", arguments: {} }] });
+			messages.push({
+				role: "toolResult",
+				toolCallId: `c${i}`,
+				toolName: "bash",
+				content: [{ type: "text", text: `RESULT-${i}-${"r".repeat(CURRENT_TOOL_RESULT_CAP_BYTES - 32)}` }],
+				isError: false,
+			});
+		}
+		const text = buildPromptText({ messages } as never);
+		assert.ok(bytes(text) <= PROMPT_BUDGET_BYTES, `prompt too long: ${bytes(text)} bytes`);
+		assert.match(text, /RESULT-29-/);
+		assert.doesNotMatch(text, /RESULT-0-/);
+		assert.match(text, /\[Earlier tool results omitted/);
+	});
+
+	it("keeps the whole current request even when the tool tail fills the budget", () => {
+		const request = `CURRENT REQUEST ${"q".repeat(45_000)} END-REQUEST`;
+		const messages: unknown[] = [system];
+		messages.push({ role: "user", content: request });
+		for (let i = 0; i < 30; i++) {
+			messages.push({ role: "assistant", content: [{ type: "toolCall", id: `c${i}`, name: "bash", arguments: {} }] });
+			messages.push({
+				role: "toolResult",
+				toolCallId: `c${i}`,
+				toolName: "bash",
+				content: [{ type: "text", text: `RESULT-${i}-${"r".repeat(CURRENT_TOOL_RESULT_CAP_BYTES)}` }],
+				isError: false,
+			});
+		}
+		const text = buildPromptText({ messages } as never);
+		assert.ok(bytes(text) <= PROMPT_BUDGET_BYTES, `prompt too long: ${bytes(text)} bytes`);
+		assert.ok(text.includes(request), "the whole current request must survive");
+		assert.match(text, /RESULT-29-/);
+		assert.match(text, /\[Earlier tool results omitted/);
+	});
+
+	it("clips a live-session prompt to the budget", () => {
+		const huge = `HEAD-${"q".repeat(PROMPT_BUDGET_BYTES * 2)}-TAIL`;
+		const clipped = clipPromptText(huge, { reserveBytes: 100 });
+		assert.ok(bytes(clipped) + 100 <= PROMPT_BUDGET_BYTES);
+		assert.match(clipped, /^HEAD-/);
+		assert.match(clipped, /-TAIL$/);
+	});
+});
+
+describe("fresh-session prompt budget", () => {
+	it("keeps the full fresh prompt plus the tools note under the adapter byte budget", async () => {
+		const dir = fs.mkdtempSync(path.join(os.tmpdir(), "acp-core-budget-"));
+		const promptLog = path.join(dir, "prompts");
+		const env = { FAKE_ACP_PROMPT_LOG: promptLog };
+		const provider = createAcpProvider(testAdapter());
+		const system = { role: "system", content: "sys", toolsAdded: [{ name: "read", description: "", parameters: {} }] };
+		const messages: unknown[] = [system];
+		for (let i = 0; i < 80; i++) {
+			messages.push({ role: "user", content: `old user ${i} ${"x".repeat(3000)}`, timestamp: i * 3 + 1 });
+			messages.push({ role: "assistant", content: [{ type: "text", text: `old answer ${i} ${"y".repeat(3000)}` }], timestamp: i * 3 + 2 });
+		}
+		messages.push({ role: "user", content: "the current request", timestamp: 9999 });
+		for await (const _event of provider.stream(model, { messages } as never, {
+			sessionId: "core-budget-1",
+			env,
+			cwd: os.tmpdir(),
+		})) {
+			// drain
+		}
+		const { dropAllSessions } = await import("../bridge.ts");
+		dropAllSessions();
+		const prompts = fs
+			.readFileSync(promptLog, "utf8")
+			.trim()
+			.split("\n")
+			.map((line) => JSON.parse(line) as string);
+		const prompt = prompts[0]!;
+		assert.ok(Buffer.byteLength(prompt, "utf8") <= PROMPT_BUDGET_BYTES, `prompt is ${Buffer.byteLength(prompt, "utf8")} bytes`);
+		assert.match(prompt, /the current request/);
+		assert.ok(prompt.endsWith("\n\nTools: use MCP."));
+	});
+});
+
+describe("prompt budget wiring and live-session continuity", () => {
+	function logFile(prefix: string): string {
+		return path.join(fs.mkdtempSync(path.join(os.tmpdir(), prefix)), "log");
+	}
+
+	it("passes the adapter promptBudgetBytes to the fresh-session builder", async () => {
+		const promptLog = logFile("acp-core-adapter-budget-");
+		const env = { FAKE_ACP_PROMPT_LOG: promptLog };
+		const provider = createAcpProvider(testAdapter({ promptBudgetBytes: 20_000 }));
+		const system = { role: "system", content: "sys", toolsAdded: [{ name: "read", description: "", parameters: {} }] };
+		const messages: unknown[] = [system];
+		for (let i = 0; i < 40; i++) {
+			messages.push({ role: "user", content: `old ${i} ${"x".repeat(3000)}`, timestamp: i * 2 + 1 });
+			messages.push({ role: "assistant", content: [{ type: "text", text: `answer ${i} ${"y".repeat(3000)}` }], timestamp: i * 2 + 2 });
+		}
+		messages.push({ role: "user", content: "latest request", timestamp: 9999 });
+		for await (const _event of provider.stream(model, { messages } as never, { sessionId: "core-adapter-budget", env, cwd: os.tmpdir() })) {
+			// drain
+		}
+		const { dropAllSessions } = await import("../bridge.ts");
+		dropAllSessions();
+		const prompt = (fs.readFileSync(promptLog, "utf8").trim().split("\n").map((line) => JSON.parse(line) as string))[0]!;
+		assert.ok(Buffer.byteLength(prompt, "utf8") <= 20_000, `prompt is ${Buffer.byteLength(prompt, "utf8")} bytes`);
+		assert.match(prompt, /latest request/);
+	});
+
+	it("keeps the live session when a transient recall block shifts message indexes", async () => {
+		const sessionLog = logFile("acp-core-session-");
+		const promptLog = logFile("acp-core-prompts-");
+		const env = { FAKE_ACP_SESSION_LOG: sessionLog, FAKE_ACP_PROMPT_LOG: promptLog };
+		const provider = createAcpProvider(testAdapter());
+		const system = { role: "system", content: "sys", toolsAdded: [{ name: "read", description: "", parameters: {} }] };
+		const firstContext = {
+			messages: [
+				system,
+				{ role: "user", content: "recall one", timestamp: 900 },
+				{ role: "user", content: "hello one", timestamp: 1000 },
+			],
+		} as never;
+		const secondContext = {
+			messages: [
+				system,
+				{ role: "user", content: "hello one", timestamp: 1000 },
+				{
+					role: "assistant",
+					content: [{ type: "text", text: "my own answer" }],
+					api: "acp-test",
+					provider: "test",
+					model: "sonnet",
+					timestamp: 1500,
+				},
+				{ role: "user", content: "recall two", timestamp: 1900 },
+				{ role: "user", content: "hello two", timestamp: 2000 },
+			],
+		} as never;
+		for await (const _event of provider.stream(model, firstContext, { sessionId: "core-live-recall", env, cwd: os.tmpdir() })) {
+			// drain
+		}
+		for await (const _event of provider.stream(model, secondContext, { sessionId: "core-live-recall", env, cwd: os.tmpdir() })) {
+			// drain
+		}
+		const { dropAllSessions } = await import("../bridge.ts");
+		dropAllSessions();
+		assert.equal(fs.readFileSync(sessionLog, "utf8").trim().split("\n").length, 1);
+		const prompts = fs
+			.readFileSync(promptLog, "utf8")
+			.trim()
+			.split("\n")
+			.map((line) => JSON.parse(line) as string);
+		assert.match(prompts[1]!, /recall two/);
+		assert.match(prompts[1]!, /hello two/);
+		assert.doesNotMatch(prompts[1]!, /hello one/);
+	});
+
+	it("clips an oversized live-session turn to the budget and keeps its tail", async () => {
+		const sessionLog = logFile("acp-core-session-");
+		const promptLog = logFile("acp-core-prompts-");
+		const env = { FAKE_ACP_SESSION_LOG: sessionLog, FAKE_ACP_PROMPT_LOG: promptLog };
+		const provider = createAcpProvider(testAdapter());
+		const system = { role: "system", content: "sys", toolsAdded: [{ name: "read", description: "", parameters: {} }] };
+		const firstContext = { messages: [system, { role: "user", content: "hello one", timestamp: 1000 }] } as never;
+		const huge = `HEAD-${"h".repeat(PROMPT_BUDGET_BYTES * 2)}-TAIL-INSTRUCTIONS`;
+		const secondContext = {
+			messages: [
+				system,
+				{ role: "user", content: "hello one", timestamp: 1000 },
+				{ role: "assistant", content: [{ type: "text", text: "ok" }], api: "acp-test", provider: "test", model: "sonnet", timestamp: 1500 },
+				{ role: "user", content: huge, timestamp: 2000 },
+			],
+		} as never;
+		for await (const _event of provider.stream(model, firstContext, { sessionId: "core-live-huge", env, cwd: os.tmpdir() })) {
+			// drain
+		}
+		for await (const _event of provider.stream(model, secondContext, { sessionId: "core-live-huge", env, cwd: os.tmpdir() })) {
+			// drain
+		}
+		const { dropAllSessions } = await import("../bridge.ts");
+		dropAllSessions();
+		assert.equal(fs.readFileSync(sessionLog, "utf8").trim().split("\n").length, 1);
+		const prompts = fs
+			.readFileSync(promptLog, "utf8")
+			.trim()
+			.split("\n")
+			.map((line) => JSON.parse(line) as string);
+		const second = prompts[1]!;
+		assert.ok(Buffer.byteLength(second, "utf8") <= PROMPT_BUDGET_BYTES, `prompt is ${Buffer.byteLength(second, "utf8")} bytes`);
+		assert.match(second, /-TAIL-INSTRUCTIONS/);
 	});
 });

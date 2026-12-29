@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- fresh ACP session prompts are capped in UTF-8 bytes (default 160,000; an adapter may override it with `promptBudgetBytes`) and the tools note is reserved inside that budget. agy silently cuts prompts above 192,000 bytes from the tail (live case: a 544k-byte prompt lost the current user message and the tools note, so the model answered the previous topic). History is kept newest-first with per-message caps (8,000 bytes for tool results, 20,000 for assistant/user turns); the last user message and the current run's tool results stay pinned (newest results first, 40,000-byte cap, omission marker when older results are dropped); an oversized current message is clipped from the middle keeping its tail; an omitted-history marker appears when older turns are dropped. Live-session turns are clipped to the same budget, so an oversized paste cannot be cut by the provider either.
+- a live ACP session no longer reopens on every turn when a transient injected user block (agentmemory recall) shifts message indexes: `transcriptDiverged` now finds the last sent message by its timestamp instead of its index, so the session stays warm and later turns send only the new user message. Rewinds, compactions and foreign-model answers still reopen it.
+
 ## [0.1.3] - 2026-12-28
 
 ### Fixed

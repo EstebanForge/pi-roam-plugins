@@ -34,7 +34,20 @@ export { isKnownNoiseLine, stripGluedNoise } from "./frame-guard.ts";
 export { JsonRpcSession } from "./jsonrpc.ts";
 export { applyModelOptions, supportsChoice } from "./options.ts";
 export { killProcessTree, spawnDetached } from "./process-tree.ts";
-export { applySessionOptions, buildPromptText, emptyUsage, lastUserText, mapStopReason, supportsConfigOption } from "./prompt-text.ts";
+export {
+	applySessionOptions,
+	buildPromptText,
+	clipPromptText,
+	CURRENT_TOOL_RESULT_CAP_BYTES,
+	emptyUsage,
+	HISTORY_MESSAGE_CAP_BYTES,
+	lastUserText,
+	mapStopReason,
+	PROMPT_BUDGET_BYTES,
+	type PromptBudgetOptions,
+	supportsConfigOption,
+	TOOL_RESULT_CAP_BYTES,
+} from "./prompt-text.ts";
 export { redactText } from "./redact.ts";
 export { createAcpProvider, streamAcpText } from "./stream.ts";
 export { estimateTokens, type EstimatedUsage, synthesizeUsage } from "./usage-estimate.ts";

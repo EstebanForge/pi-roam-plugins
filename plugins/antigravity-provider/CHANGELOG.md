@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- fresh-session prompts are capped at 160,000 UTF-8 bytes (`promptBudgetBytes`), below agy's 192,000-byte head-only cut, and the current user message is pinned last (shared `acp-core` fix). A 544k-byte transcript made agy drop the current message and answer the previous topic.
+- live sessions stay warm across turns when a transient agentmemory recall block shifts message indexes (shared `acp-core` fix).
+
 ## [0.1.8] - 2026-12-28
 
 ### Fixed

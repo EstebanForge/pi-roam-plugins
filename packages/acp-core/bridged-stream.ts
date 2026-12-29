@@ -41,7 +41,7 @@ import {
 } from "./bridge.ts";
 import { AcpClient, type AcpPromptResult } from "./client.ts";
 import { applyModelOptions } from "./options.ts";
-import { buildPromptText, emptyUsage, lastUserText, mapStopReason } from "./prompt-text.ts";
+import { buildPromptText, clipPromptText, emptyUsage, lastUserText, mapStopReason, PROMPT_BUDGET_BYTES } from "./prompt-text.ts";
 import { redactText } from "./redact.ts";
 import { synthesizeUsage } from "./usage-estimate.ts";
 
@@ -205,11 +205,17 @@ async function syncModelOptions<D>(
 function transcriptDiverged(session: AgentSession, context: TranscriptContext, model: Model<Api>): boolean {
 	if (session.messageCount === undefined) return false;
 	if (context.messages.length < session.messageCount) return true;
-	const previous = context.messages[session.messageCount - 1] as { readonly timestamp?: number } | undefined;
-	if (previous?.timestamp !== session.lastTimestamp) return true;
+	// Find the last message the session was sent by its timestamp, not by index: transient injected blocks (agentmemory
+	// recall) are present in one request and gone from the next, which shifts indexes without changing the conversation.
+	const boundary = context.messages.findIndex(
+		(msg) => (msg as { readonly timestamp?: number }).timestamp === session.lastTimestamp,
+	);
+	if (boundary < 0) return true;
+	// Messages inserted before the boundary mean the prefix was rewritten (a prepend/compaction), not a transient shift.
+	if (boundary > session.messageCount - 1) return true;
 	// The live session only knows the turns it was sent. An assistant message from another provider or API means a
 	// different model answered in between (a mid-conversation model switch), which this session never saw.
-	for (let index = session.messageCount; index < context.messages.length; index++) {
+	for (let index = boundary + 1; index < context.messages.length; index++) {
 		const msg = context.messages[index] as { readonly role?: unknown; readonly api?: unknown; readonly provider?: unknown } | undefined;
 		if (msg?.role !== "assistant") continue;
 		if (msg.api !== model.api || msg.provider !== model.provider) return true;
@@ -458,8 +464,18 @@ export function streamAcpBridged<D>(
 				if (active.turn === undefined) {
 					await syncModelOptions(active, adapter, model, options);
 					const fresh = !active.started;
-					const base = pendingPrompt ?? (fresh ? buildPromptText(context) : (lastUserText(context) ?? buildPromptText(context)));
-					const text = pendingPrompt === undefined && tools.length > 0 ? `${base}${adapter.toolsNote}` : base;
+					const toolsNote = pendingPrompt === undefined && tools.length > 0 ? adapter.toolsNote : "";
+					const budget = {
+						budgetBytes: adapter.promptBudgetBytes ?? PROMPT_BUDGET_BYTES,
+						reserveBytes: Buffer.byteLength(toolsNote, "utf8"),
+					};
+					const base =
+						pendingPrompt !== undefined
+							? clipPromptText(pendingPrompt, { budgetBytes: adapter.promptBudgetBytes ?? PROMPT_BUDGET_BYTES })
+							: fresh
+								? buildPromptText(context, budget)
+								: clipPromptText(lastUserText(context) ?? buildPromptText(context, budget), budget);
+					const text = `${base}${toolsNote}`;
 					pendingPrompt = undefined;
 					// A new prompt: its own usage estimate and its own native-tool refusal record (a parked turn keeps both).
 					textBuf = "";

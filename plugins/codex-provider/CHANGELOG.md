@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- fresh-session prompts are capped at 300,000 UTF-8 bytes (`promptBudgetBytes`) with the current user message pinned last, and live-session turns are clipped to the same budget (shared `acp-core` fix).
+- live sessions stay warm across turns when a transient agentmemory recall block shifts message indexes (shared `acp-core` fix).
+
 ## [0.1.2] - 2026-12-28
 
 ### Fixed

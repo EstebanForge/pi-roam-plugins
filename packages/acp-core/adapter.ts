@@ -64,6 +64,8 @@ export interface AcpAdapter<D = unknown> {
 	newSessionMeta?(): unknown;
 	/** Told to the agent when tools are bridged: use the MCP tools, not its native ones. */
 	readonly toolsNote: string;
+	/** UTF-8 byte cap for a flattened fresh-session prompt (see `PROMPT_BUDGET_BYTES`). */
+	readonly promptBudgetBytes?: number;
 	/** Whether an ACP permission request is for the MCP bridge tool (the only tool allowed through). */
 	isBridgeTool(name: string): boolean;
 	/** The permission outcome to answer a request with. */

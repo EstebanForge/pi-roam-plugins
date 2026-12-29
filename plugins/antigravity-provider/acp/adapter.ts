@@ -33,6 +33,8 @@ export const agyAdapter: AcpAdapter<DiscoveredAgyModel> = {
 		return { command: resolved.command, args: ["acp"], env: agyEnv(env) };
 	},
 	toolsNote: TOOLS_NOTE,
+	// agy silently cuts prompts above 192,000 UTF-8 bytes from the tail; keep a margin.
+	promptBudgetBytes: 160_000,
 	isBridgeTool,
 	permissionOutcome,
 	modelOption: (model) => ({ id: "model", value: model.id }),

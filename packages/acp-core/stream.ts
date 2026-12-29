@@ -142,7 +142,7 @@ export function streamAcpText<D>(
 
 			const env = options?.env ?? {};
 			const spec = adapter.spawn(env);
-			const promptText = buildPromptText(context);
+			const promptText = buildPromptText(context, { budgetBytes: adapter.promptBudgetBytes });
 			const cwd = options?.cwd ?? (tempCwd = fs.mkdtempSync(path.join(os.tmpdir(), "acp-")));
 
 			client = new AcpClient({

@@ -171,6 +171,8 @@ export const codexAdapter: AcpAdapter<DiscoveredCodexModel> = {
 		return { command: adapter.command, args: adapter.args, env: codexEnv(env) };
 	},
 	toolsNote: TOOLS_NOTE,
+	// Codex's default window is 272k tokens; 300k bytes stays well inside it.
+	promptBudgetBytes: 300_000,
 	isBridgeTool,
 	permissionOutcome,
 	modelOption: (model, options) => ({ id: "model", value: options.discovered?.configValue ?? model.id }),
