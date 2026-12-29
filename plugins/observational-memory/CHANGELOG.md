@@ -4,7 +4,7 @@
 
 ### Fixed
 
-- the observer and reflector now read `pi.harness.input` entries, so messages a person types reach the ledger (they were dropped: `pi.user` is only Durable's own continuation). A person's reply to an agent's question (`pi.things.reply`) and a drawn input a person sent (a widget's send) are read too; an agent, subagent or plugin input is labelled `[Input from <kind> <name> @ ...]` instead of `[User @ ...]`, since only a person's words are user assertions. Existing ledgers are not backfilled: coverage already advanced past the messages an older version skipped.
+- the observer and reflector now read `pi.harness.input` entries, so messages a person types reach the ledger (they were dropped: `pi.user` is only Durable's own continuation). A person's reply to an agent's question (`pi.things.reply`) and a drawn input a person sent (a widget's send) are read too; an agent, subagent or plugin input is labelled `[Input from <kind> <name> @ ...]` instead of `[User @ ...]`, since only a person's words are user assertions (issue #1, reported by @mharris717). Existing ledgers are not backfilled: coverage already advanced past the messages an older version skipped.
 
 ## [0.1.2] - 2026-12-27
 
