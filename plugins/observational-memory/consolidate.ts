@@ -7,6 +7,7 @@
 // reply parsed, and only when the ledger's coverage is still the one it read (a second task that ran meanwhile wins).
 
 import type { Context } from "@earendil-works/pi-roam/v1";
+import { INPUT_ENTRY, inputAuthor, type InputAuthor } from "@earendil-works/pi-roam/v1/harness";
 import type { Message, TextContent, ToolResultMessage } from "@earendil-works/pi-roam/v1/worker";
 import { defineTask, type TaskRuntime } from "@earendil-works/pi-roam/v1/worker";
 import {
@@ -41,8 +42,17 @@ export type ConsolidateState = {
 	phase: "observer" | "reflector" | "dropper";
 };
 
-/** Source entry kinds the memory agents read: user, assistant and tool results. */
-const SOURCE_KINDS = new Set(["pi.user", "pi.assistant", "pi.tool-result"]);
+/**
+ * Source entry kinds the memory agents read: the harness's input entry (a person's typed message, a subagent's report,
+ * another session's agent message), Durable's own continuation, assistant messages, tool results, and a person's
+ * answer to a question the agent asked.
+ */
+const SOURCE_KINDS = new Set([INPUT_ENTRY, "pi.user", "pi.assistant", "pi.tool-result", "pi.things.reply"]);
+
+/** Whether the memory agents read `entry`: a source kind, or a drawn input a person sent (a widget's send). */
+export function isSourceEntry(entry: { kind: string; data?: unknown }): boolean {
+	return SOURCE_KINDS.has(entry.kind) || inputAuthor(entry)?.kind === "person";
+}
 
 /** Most tokens of source text one observer call gets; a longer backlog is read in chunks, oldest first. */
 export const OBSERVER_CHUNK_MAX_TOKENS = 60_000;
@@ -83,18 +93,24 @@ function messageText(message: Message): string {
 		.join("\n");
 }
 
-function roleLine(message: Message): string | undefined {
+function roleLine(message: Message, author?: InputAuthor): string | undefined {
 	const time = localTimestamp(message.timestamp);
 	const text = messageText(message).trim();
 	if (text === "") return undefined;
-	if (message.role === "user") return `[User @ ${time}]: ${text}`;
+	if (message.role === "user") {
+		// Only a person's input is a user assertion; an agent, subagent or plugin input keeps its sender in the label.
+		const label = author === undefined || author.kind === "person" ? "User" : `Input from ${author.kind} ${author.name}`;
+		return `[${label} @ ${time}]: ${text}`;
+	}
 	if (message.role === "assistant") return `[Assistant @ ${time}]: ${text}`;
 	return `[Tool result for ${(message as ToolResultMessage).toolName} @ ${time}]: ${text}`;
 }
 
 /** One source entry as the observer reads it: its source id label, then its messages. */
-export function serializeEntry(entry: { id: number; model?: readonly Message[] }): string {
-	const lines = (entry.model ?? []).map(roleLine).filter((line): line is string => line !== undefined);
+export function serializeEntry(entry: { id: number; model?: readonly Message[]; author?: InputAuthor }): string {
+	const lines = (entry.model ?? [])
+		.map((message) => roleLine(message, entry.author))
+		.filter((line): line is string => line !== undefined);
 	if (lines.length === 0) return "";
 	return `[Source entry id: ${entry.id}]\n${lines.join("\n\n")}`;
 }
@@ -160,9 +176,9 @@ async function entriesAfter(
 	const entries: { id: number; text: string; tokens: number; truncated: boolean }[] = [];
 	let used = 0;
 	for (const entry of view.entries) {
-		if (!SOURCE_KINDS.has(entry.kind)) continue;
+		if (!isSourceEntry(entry)) continue;
 		if (!afterCoverage(entry.id, coverage)) continue;
-		let text = serializeEntry({ id: entry.id, model: entry.model });
+		let text = serializeEntry({ id: entry.id, model: entry.model, author: inputAuthor(entry) });
 		if (text === "") continue;
 		let tokens = estimateStringTokens(text);
 		let truncated = false;

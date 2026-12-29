@@ -3,8 +3,10 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
+import { conversationKey } from "@earendil-works/pi-roam/v1/harness";
+import type { Message } from "@earendil-works/pi-roam/v1/worker";
 import { DEFAULTS, parseModel } from "../config.ts";
-import { afterCoverage, localTimestamp, parseJsonObject, serializeEntry } from "../consolidate.ts";
+import { afterCoverage, isSourceEntry, localTimestamp, parseJsonObject, serializeEntry } from "../consolidate.ts";
 import {
 	type Ledger,
 	type Observation,
@@ -97,6 +99,29 @@ describe("observational memory", () => {
 		assert.deepEqual(parseJsonObject('sure: {"observations": []} done'), { observations: [] });
 		assert.equal(parseJsonObject("no json"), undefined);
 		assert.match(localTimestamp(new Date(2026, 11, 24, 9, 5).getTime()), /^2026-12-24 09:05$/);
+	});
+
+	it("reads a person's typed input and labels a non-person input by its sender", () => {
+		assert.equal(isSourceEntry({ kind: "pi.harness.input" }), true);
+		assert.equal(isSourceEntry({ kind: "pi.user" }), true);
+		assert.equal(isSourceEntry({ kind: "pi.assistant" }), true);
+		assert.equal(isSourceEntry({ kind: "pi.tool-result" }), true);
+		assert.equal(isSourceEntry({ kind: "pi.things.reply" }), true);
+		// A drawn input a person sent (a widget's send), and a plugin's drawn news that nobody typed.
+		assert.equal(isSourceEntry({ kind: "pi.widget.send", data: { harness: "drawn", author: { kind: "person", person: "p1", name: "Esteban" } } }), true);
+		assert.equal(isSourceEntry({ kind: "pi.webhook.news", data: { harness: "drawn", author: { kind: "plugin", plugin: "x", name: "x" } } }), false);
+		assert.equal(isSourceEntry({ kind: "pi.harness.summary" }), false);
+
+		const message: Message = { role: "user", content: [{ type: "text", text: "we're not doing the second warehouse" }], timestamp: 0 };
+		assert.match(serializeEntry({ id: 7, model: [message] }), /\[User @ /);
+		assert.match(
+			serializeEntry({
+				id: 8,
+				model: [message],
+				author: { kind: "subagent", conversation: conversationKey(1 as never), name: "scout", outcome: "answered" },
+			}),
+			/\[Input from subagent scout @ /,
+		);
 	});
 
 	it("compares entry ids as numbers, not strings", () => {
