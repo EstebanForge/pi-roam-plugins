@@ -1,6 +1,6 @@
 {
 	"name": "@estebanforge/pi-roam-ask-peer",
-	"version": "0.1.4",
+	"version": "0.1.5",
 	"description": "Ask Claude Code, Codex and Antigravity CLIs from Pi Roam, ported from the @estebanforge/pi-ask-* extensions.",
 	"license": "MIT",
 	"repository": {
@@ -33,7 +33,7 @@
 		"test": "node --disable-warning=ExperimentalWarning --import @earendil-works/pi-roam/v1/testing/register --test --test-timeout=120000 \"test/*.test.ts\""
 	},
 	"dependencies": {
-		"@estebanforge/pi-roam-agy-models": "^0.1.0",
+		"@estebanforge/pi-roam-agy-models": "^0.1.2",
 		"@estebanforge/pi-roam-session-core": "^0.1.0"
 	}
 }
