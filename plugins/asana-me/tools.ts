@@ -63,10 +63,14 @@ export function asanaTools(harness?: { readonly value: OpenHarness | undefined }
 	return roamTools(TOOLS, {
 		prepare: async (def, _args, api, context) => {
 			const folder = await sessionFolder(harness, api.conversationId, context);
-			// A path tool on a session working on another machine cannot resolve its local paths here; refuse instead of
-			// using the server folder. API-only tools still work.
-			if (!folder.ok && folder.remote && LOCAL_PATH_TOOLS.has(def.name)) {
-				return { error: `asana-me: ${folder.reason}; the Asana tools run on the machine Pi Roam's server runs on.` };
+			// A path tool on a session working on another machine (or one whose folder cannot be resolved) cannot resolve
+			// its local paths here; refuse instead of using the server folder. API-only tools still work.
+			if (!folder.ok && LOCAL_PATH_TOOLS.has(def.name) && folder.kind !== "no-harness") {
+				return {
+					error: folder.remote
+						? `asana-me: ${folder.reason}; the Asana tools run on the machine Pi Roam's server runs on.`
+						: `asana-me: ${folder.reason}; local file paths need the session's working folder.`,
+				};
 			}
 			return { ctx: { cwd: folder.ok ? folder.cwd : process.cwd(), hasUI: true, ui: {} } };
 		},

@@ -30,10 +30,18 @@ export function isToolCallEventType(name: string, event: unknown): boolean {
 	return typeof event === "object" && event !== null && (event as { toolName?: unknown }).toolName === name;
 }
 
+/** Why the session's folder could not be used on the server machine. */
+export type SessionFolderFailureKind = "no-harness" | "no-location" | "machine-unavailable" | "remote" | "error";
+
 /** Where the session works on the server machine: its folder and environment, or why it cannot be used here. */
 export type SessionFolder =
 	| { readonly ok: true; readonly cwd: string; readonly env: NonNullable<Awaited<ReturnType<OpenHarness["env"]>>> }
-	| { readonly ok: false; readonly reason: string; readonly remote: boolean };
+	| {
+			readonly ok: false;
+			readonly kind: SessionFolderFailureKind;
+			readonly reason: string;
+			readonly remote: boolean;
+	  };
 
 /**
  * Resolves the session's working folder on the machine Pi Roam's server runs on. A session working on another
@@ -46,18 +54,25 @@ export async function sessionFolder(
 ): Promise<SessionFolder> {
 	try {
 		const open = harness?.value;
-		if (open === undefined) return { ok: false, reason: "no session machine is open yet", remote: false };
+		if (open === undefined) return { ok: false, kind: "no-harness", reason: "no session machine is open yet", remote: false };
 		const location = await open.location(conversationKey(conversationId), context);
-		if (location === undefined) return { ok: false, reason: "this session works on no machine", remote: false };
+		if (location === undefined) return { ok: false, kind: "no-location", reason: "this session works on no machine", remote: false };
 		const env = await open.env(location, context);
-		if (env === undefined) return { ok: false, reason: "this session's machine is not available", remote: false };
+		if (env === undefined) {
+			return { ok: false, kind: "machine-unavailable", reason: "this session's machine is not available", remote: false };
+		}
 		const local = new NodeExecutionEnv({ cwd: "/" });
 		if (env.id !== local.id) {
-			return { ok: false, reason: `this session works on another machine (${location.folder})`, remote: true };
+			return { ok: false, kind: "remote", reason: `this session works on another machine (${location.folder})`, remote: true };
 		}
 		return { ok: true, cwd: env.cwd, env };
 	} catch (error) {
-		return { ok: false, reason: error instanceof Error ? error.message : String(error), remote: false };
+		return {
+			ok: false,
+			kind: "error",
+			reason: error instanceof Error ? error.message : String(error),
+			remote: false,
+		};
 	}
 }
 

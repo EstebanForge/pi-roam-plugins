@@ -34,7 +34,7 @@ describe("session folder", () => {
 
 	it("names a remote session instead of using the server folder", async () => {
 		const folder = await sessionFolder(harnessWith({ env: async () => ({ id: "remote", cwd: "/elsewhere" }) }), 1 as never, context);
-		assert.deepEqual(folder, { ok: false, reason: "this session works on another machine (/work)", remote: true });
+		assert.deepEqual(folder, { ok: false, kind: "remote", reason: "this session works on another machine (/work)", remote: true });
 	});
 
 	it("catches a harness failure as a reason", async () => {
@@ -47,22 +47,25 @@ describe("session folder", () => {
 			1 as never,
 			context,
 		);
-		assert.deepEqual(folder, { ok: false, reason: "boom", remote: false });
+		assert.deepEqual(folder, { ok: false, kind: "error", reason: "boom", remote: false });
 	});
 
 	it("explains a missing harness, location or machine", async () => {
 		assert.deepEqual(await sessionFolder(undefined, 1 as never, context), {
 			ok: false,
+			kind: "no-harness",
 			reason: "no session machine is open yet",
 			remote: false,
 		});
 		assert.deepEqual(await sessionFolder(harnessWith({ location: async () => undefined }), 1 as never, context), {
 			ok: false,
+			kind: "no-location",
 			reason: "this session works on no machine",
 			remote: false,
 		});
 		assert.deepEqual(await sessionFolder(harnessWith({ env: async () => undefined }), 1 as never, context), {
 			ok: false,
+			kind: "machine-unavailable",
 			reason: "this session's machine is not available",
 			remote: false,
 		});
