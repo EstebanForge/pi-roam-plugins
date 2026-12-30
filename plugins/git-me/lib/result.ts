@@ -3,7 +3,7 @@
 // left open so future tools can attach metadata (e.g. a SHA, PR URL, diff
 // stat) without touching every caller.
 
-import type { AgentToolResult } from "./tool-types.ts";
+import type { AgentToolResult } from "@estebanforge/pi-roam-session-core";
 
 export type GitDetails = undefined;
 

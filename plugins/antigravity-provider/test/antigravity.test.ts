@@ -2,10 +2,12 @@ import assert from "node:assert/strict";
 import path from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
+import { BACKGROUND_CONTEXT } from "@earendil-works/pi-roam/v1";
+import { pluginFacet } from "@earendil-works/pi-roam/v1/testing";
 import { agyAdapter, isBridgeTool, permissionOutcome } from "../acp/adapter.ts";
 import { discoverAgyModels, getAgyStatus, resolveAgyBinaryWithReason } from "../acp/cli.ts";
 import { modelFromDiscovery, parseAgyModels, toAgyEffort } from "../acp/models.ts";
-import { rowOf, withRow } from "../own.ts";
+import { discoveredRow, withDiscoveredRow } from "@estebanforge/pi-roam-acp-core/provider-row";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const FAKE_AGY = path.join(__dirname, "fake-agy.mjs");
@@ -35,8 +37,8 @@ describe("parseAgyModels and modelFromDiscovery", () => {
 
 		const model = modelFromDiscovery(models[0]!);
 		assert.deepEqual(model.input, ["text"]);
-		assert.equal(rowOf(model), undefined);
-		assert.deepEqual(rowOf(withRow(model, models[0]!)), models[0]);
+		assert.equal(discoveredRow(model), undefined);
+		assert.deepEqual(discoveredRow(withDiscoveredRow(model, models[0]!)), models[0]);
 	});
 });
 
@@ -146,5 +148,13 @@ describe("Antigravity provider adapter", () => {
 		assert.equal(agyAdapter.transient?.detect("normal answer"), false);
 		assert.match(agyAdapter.emptyAnswer.nudge(true), /native tool/);
 		assert.match(agyAdapter.emptyAnswer.nudge(false), /without a reply/);
+	});
+});
+
+describe("plugin facets", () => {
+	it("builds its server and worker facets as production does", async () => {
+		const dir = fileURLToPath(new URL("../", import.meta.url));
+		await pluginFacet(dir, "server", BACKGROUND_CONTEXT);
+		await pluginFacet(dir, "worker", BACKGROUND_CONTEXT);
 	});
 });

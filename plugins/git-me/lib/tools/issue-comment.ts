@@ -1,6 +1,6 @@
 import { resolve } from "node:path";
 import { Type, type Static } from "../type.ts";
-import type { AgentToolResult, ToolDefinition } from "../tool-types.ts";
+import type { AgentToolResult, ToolDefinition } from "@estebanforge/pi-roam-session-core";
 import { runGh, requireGitRepo, requireGh, GitMeEnvError } from "../auth.ts";
 import { extractUrl, resolveCwd } from "../git.ts";
 import { ghRepoView } from "../github.ts";

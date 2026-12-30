@@ -3,6 +3,9 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { describe, it } from "node:test";
+import { fileURLToPath } from "node:url";
+import { BACKGROUND_CONTEXT } from "@earendil-works/pi-roam/v1";
+import { pluginFacet } from "@earendil-works/pi-roam/v1/testing";
 import type { AcpConfigOption } from "@estebanforge/pi-roam-acp-core/client";
 import { codexAdapter, permissionOutcome, prepareCodexHome, resolveAdapter } from "../acp/adapter.ts";
 import { modelFromDiscovery, parseCodexCatalog, toCodexEffort } from "../acp/models.ts";
@@ -152,5 +155,13 @@ describe("Codex provider adapter", () => {
 		prepareCodexHome({ CODEX_HOME: realHome, XDG_CACHE_HOME: cache });
 		assert.equal(fs.readFileSync(realAuth, "utf8"), '{"tokens":"new"}');
 		assert.equal(fs.lstatSync(isolatedAuth).isSymbolicLink(), true);
+	});
+});
+
+describe("plugin facets", () => {
+	it("builds its server and worker facets as production does", async () => {
+		const dir = fileURLToPath(new URL("../", import.meta.url));
+		await pluginFacet(dir, "server", BACKGROUND_CONTEXT);
+		await pluginFacet(dir, "worker", BACKGROUND_CONTEXT);
 	});
 });

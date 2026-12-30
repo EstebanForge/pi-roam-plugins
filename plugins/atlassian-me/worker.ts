@@ -5,7 +5,7 @@ import { againWhen, thingHarness } from "@earendil-works/pi-roam/v1/worker/harne
 import { AtlassianToolsKind } from "./contract.ts";
 import { approvalGate } from "./gate.ts";
 import { atlassianPlugin } from "./plugin.ts";
-import { enabledTools, GUIDANCE, toTool } from "./tools.ts";
+import { atlassianTools, enabledTools, GUIDANCE } from "./tools.ts";
 
 export default defineFacet((_host, self) => {
 	// A part of the Atlassian tools thing: the nearest held thing's switches decide which groups' tools the agents get.
@@ -19,7 +19,7 @@ export default defineFacet((_host, self) => {
 			confluence: read.confluence.value,
 		};
 		return {
-			tools: enabledTools(switches).map((def) => toTool(def)),
+			tools: atlassianTools(enabledTools(switches)),
 			hooks: [approvalGate()],
 			prompt: [section("atlassian", () => GUIDANCE)],
 			// A switch flip gives the part again, so the next request offers the new tool set.

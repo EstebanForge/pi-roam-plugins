@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- `@estebanforge/pi-roam-acp-core/provider-server`, `./provider-worker` and `./provider-row`: the shared model-provider facet (`defineAcpProviderFacet`), the worker wiring (`defineAcpProviderWorker`) and `withDiscoveredRow` / `discoveredRow`, split so server facets import only server modules and worker facets only worker modules. The Claude, Codex and Antigravity provider plugins now supply only their adapter, discovery, model mapping and wording; their duplicated server facets and worker facets are gone.
+
 ## [0.1.4] - 2026-12-29
 
 ### Fixed

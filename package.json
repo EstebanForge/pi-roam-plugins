@@ -18,16 +18,17 @@
 	},
 	"scripts": {
 		"check": "npm run check --workspaces && npm run check:packages",
-		"check:packages": "npm --prefix packages/acp-core run check && npm --prefix packages/approval-core run check && npm --prefix packages/agy-models run check",
+		"check:packages": "npm --prefix packages/acp-core run check && npm --prefix packages/approval-core run check && npm --prefix packages/agy-models run check && npm --prefix packages/session-core run check",
 		"test": "npm run test --workspaces && npm run test:packages",
-		"test:packages": "npm --prefix packages/acp-core test && npm --prefix packages/approval-core test && npm --prefix packages/agy-models test",
+		"test:packages": "npm --prefix packages/acp-core test && npm --prefix packages/approval-core test && npm --prefix packages/agy-models test && npm --prefix packages/session-core test",
 		"test:acp-core": "npm --prefix packages/acp-core test",
 		"test:approval-core": "npm --prefix packages/approval-core test",
 		"verify": "npm run sync:packages && npm run check && npm test",
 		"sync:packages": "node scripts/sync-packages.mjs",
 		"test:agy-models": "npm --prefix packages/agy-models test",
-		"typecheck": "npm --prefix packages/acp-core run typecheck && npm --prefix packages/approval-core run typecheck && npm --prefix packages/agy-models run typecheck",
-		"adapters:check": "node scripts/check-adapter-pins.mjs"
+		"typecheck": "npm --prefix packages/acp-core run typecheck && npm --prefix packages/approval-core run typecheck && npm --prefix packages/agy-models run typecheck && npm --prefix packages/session-core run typecheck",
+		"adapters:check": "node scripts/check-adapter-pins.mjs",
+		"test:session-core": "npm --prefix packages/session-core test"
 	},
 	"devDependencies": {
 		"typescript": "^7.1.2"

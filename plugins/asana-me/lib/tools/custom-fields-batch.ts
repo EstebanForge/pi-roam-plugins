@@ -1,5 +1,5 @@
 import { Type, type Static } from "../type.ts";
-import type { AgentToolResult, ToolDefinition } from "../tool-types.ts";
+import type { AgentToolResult, ToolDefinition } from "@estebanforge/pi-roam-session-core";
 import { callAsana, AsanaError } from "../api.ts";
 import { CUSTOM_FIELDS_OPT_FIELDS, resolveField, type ResolvedField } from "../custom-fields.ts";
 import { fmtTask } from "../resolve.ts";

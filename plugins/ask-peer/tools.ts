@@ -2,9 +2,8 @@
 // with its own tool loop, streams its JSONL events (or plain stdout for agy) through the peer adapter in lib/, and
 // returns the final answer with the session/conversation id for follow-ups. Foreground runs only.
 
-import { conversationKey } from "@earendil-works/pi-roam/v1/harness";
-import { NodeExecutionEnv } from "@earendil-works/pi-roam/v1/worker";
 import { defineTool, type OpenHarness } from "@earendil-works/pi-roam/v1/worker/harness";
+import { sessionFolder } from "@estebanforge/pi-roam-session-core";
 import { resolve as resolvePath } from "node:path";
 import { described, num, obj, opt, str } from "@earendil-works/pi-roam/v1";
 import { loadConfig } from "./config.ts";
@@ -74,15 +73,11 @@ function footer(parts: readonly (readonly [string, string | number | undefined |
 
 /** The session machine's working folder (the server machine only, like git-me: the CLIs run where Pi's server runs). */
 async function workingFolder(harness: { readonly value: OpenHarness | undefined }, api: { conversationId: never }, context: never) {
-	const open = harness.value;
-	if (open === undefined) return { error: "no session machine is open yet" };
-	const location = await open.location(conversationKey(api.conversationId), context);
-	if (location === undefined) return { error: "this session works on no machine" };
-	const env = await open.env(location, context);
-	if (env === undefined) return { error: "this session's machine is not available" };
-	const local = new NodeExecutionEnv({ cwd: "/" });
-	if (env.id !== local.id) return { error: `this session works on another machine (${location.folder}); ask runs on the machine Pi Roam's server runs on` };
-	return { cwd: env.cwd };
+	const folder = await sessionFolder(harness, api.conversationId, context);
+	if (!folder.ok) {
+		return { error: folder.remote ? `${folder.reason}; ask runs on the machine Pi Roam's server runs on` : folder.reason };
+	}
+	return { cwd: folder.cwd };
 }
 
 

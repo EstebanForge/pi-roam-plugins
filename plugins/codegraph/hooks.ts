@@ -4,9 +4,8 @@
 // holds the lock).
 
 import { GenerationTask, hook } from "@earendil-works/pi-roam/v1/worker";
-import { conversationKey } from "@earendil-works/pi-roam/v1/harness";
-import { NodeExecutionEnv } from "@earendil-works/pi-roam/v1/worker";
 import type { OpenHarness } from "@earendil-works/pi-roam/v1/worker/harness";
+import { sessionFolder } from "@estebanforge/pi-roam-session-core";
 import type { CodeGraphSettings } from "./config.ts";
 import { ensureCodeGraphIndexOnce, hasIndex, setLastIndexAction } from "./lib/codegraph.ts";
 
@@ -16,19 +15,8 @@ export async function serverFolder(
 	conversationId: unknown,
 	context: never,
 ): Promise<string | undefined> {
-	try {
-		const open = harness.value;
-		if (open === undefined) return undefined;
-		const location = await open.location(conversationKey(conversationId as never), context);
-		if (location === undefined) return undefined;
-		const env = await open.env(location, context);
-		if (env === undefined) return undefined;
-		const local = new NodeExecutionEnv({ cwd: "/" });
-		if (env.id !== local.id) return undefined;
-		return env.cwd;
-	} catch {
-		return undefined;
-	}
+	const folder = await sessionFolder(harness, conversationId as never, context);
+	return folder.ok ? folder.cwd : undefined;
 }
 
 export function codegraphHooks(settings: CodeGraphSettings, harness: { readonly value: OpenHarness | undefined }) {

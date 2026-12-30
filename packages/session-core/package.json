@@ -1,0 +1,41 @@
+{
+	"name": "@estebanforge/pi-roam-session-core",
+	"version": "0.1.0",
+	"description": "Shared session core for Pi Roam plugins: the session-folder lookup on the server machine and the extension-tool bridge.",
+	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/EstebanForge/pi-roam-plugins.git",
+		"directory": "packages/session-core"
+	},
+	"type": "module",
+	"exports": {
+		".": "./dist/index.js",
+		"./package.json": "./package.json"
+	},
+	"files": [
+		"dist",
+		"README.md",
+		"CHANGELOG.md"
+	],
+	"buildEntries": [
+		"index.ts"
+	],
+	"engines": {
+		"node": ">=26.15.1"
+	},
+	"peerDependencies": {
+		"@earendil-works/pi-roam": "^1.10.0"
+	},
+	"devDependencies": {
+		"@earendil-works/pi-roam": "^1.10.0"
+	},
+	"scripts": {
+		"format": "biome check --write .",
+		"build": "node ../../scripts/build-package.mjs",
+		"prepack": "node ../../scripts/build-package.mjs",
+		"check": "npm run typecheck && node --disable-warning=ExperimentalWarning -e \"import('./index.ts').then((m) => { if (Object.keys(m).length === 0) process.exit(1) })\"",
+		"test": "node --disable-warning=ExperimentalWarning --import @earendil-works/pi-roam/v1/testing/register --test --test-timeout=120000 \"test/*.test.ts\"",
+		"typecheck": "node ../../node_modules/typescript/bin/tsc -p tsconfig.json"
+	}
+}

@@ -1,6 +1,6 @@
 import { Type, type Static } from "../type.ts";
 import { resolveCwd } from "../git.ts";
-import type { AgentToolResult, ToolDefinition } from "../tool-types.ts";
+import type { AgentToolResult, ToolDefinition } from "@estebanforge/pi-roam-session-core";
 import { runGh, requireGitRepo, requireGh, GitMeEnvError } from "../auth.ts";
 import { resolvePrForBranch, branchPrRefusal, ghPrByNumber, verifyPrTarget, prTargetLabel, branchLabel } from "../pr-target.ts";
 import type { GhPullRequest } from "../types.ts";

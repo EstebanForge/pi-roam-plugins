@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- the server-machine check comes from the shared session core (`@estebanforge/pi-roam-session-core`).
+
 ## [0.1.1] - 2026-12-27
 
 ### Fixed

@@ -1,6 +1,6 @@
 {
 	"name": "@estebanforge/pi-roam-acp-core",
-	"version": "0.1.4",
+	"version": "0.2.0",
 	"description": "Shared ACP core for Pi Roam model providers: one deep module over the ACP client, loopback MCP tool bridge, text-only and bridged streams, with a small provider-adapter seam.",
 	"license": "MIT",
 	"repository": {
@@ -15,6 +15,9 @@
 		"./client": "./dist/client.js",
 		"./process-tree": "./dist/process-tree.js",
 		"./redact": "./dist/redact.js",
+		"./provider-server": "./dist/provider-server.js",
+		"./provider-worker": "./dist/provider-worker.js",
+		"./provider-row": "./dist/provider-row.js",
 		"./package.json": "./package.json"
 	},
 	"files": [
@@ -34,7 +37,7 @@
 	"scripts": {
 		"format": "biome check --write .",
 		"test": "node --disable-warning=ExperimentalWarning --import @earendil-works/pi-roam/v1/testing/register --test --test-timeout=120000 \"test/*.test.ts\"",
-		"check": "npm run typecheck && node --disable-warning=ExperimentalWarning -e \"import('./index.ts').then((m) => { if (Object.keys(m).length === 0) process.exit(1) })\"",
+		"check": "npm run typecheck && node --disable-warning=ExperimentalWarning -e \"Promise.all([import('./index.ts'), import('./provider-server.ts'), import('./provider-worker.ts'), import('./provider-row.ts')]).then((mods) => { if (mods.some((m) => Object.keys(m).length === 0)) process.exit(1) })\"",
 		"build": "node ../../scripts/build-package.mjs",
 		"prepack": "node ../../scripts/build-package.mjs",
 		"typecheck": "node ../../node_modules/typescript/bin/tsc -p tsconfig.json"
@@ -44,6 +47,9 @@
 		"client.ts",
 		"adapter.ts",
 		"process-tree.ts",
-		"redact.ts"
+		"redact.ts",
+		"provider-server.ts",
+		"provider-worker.ts",
+		"provider-row.ts"
 	]
 }

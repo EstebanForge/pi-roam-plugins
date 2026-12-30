@@ -1,5 +1,15 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- the tools go through the shared session core tool bridge (`@estebanforge/pi-roam-session-core`): the duplicated `ToolDefinition` types and tool adapter are gone.
+
+### Fixed
+
+- tools that read or write local files (asana_add_comment with images and asana_attachment_download) now refuse a session working on another machine instead of resolving paths against the server's folder; API-only tools still work there.
+
 ## [0.2.0] - 2026-12-28
 
 ### Added

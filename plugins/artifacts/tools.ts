@@ -6,9 +6,9 @@
 
 import { tmpdir } from "node:os";
 import { arr, bool, type Context, described, type JsonObject, obj, oneOf, opt, str } from "@earendil-works/pi-roam/v1";
-import { conversationKey } from "@earendil-works/pi-roam/v1/harness";
-import { chord, NodeExecutionEnv } from "@earendil-works/pi-roam/v1/worker";
+import { chord } from "@earendil-works/pi-roam/v1/worker";
 import { defineTool, type OpenHarness } from "@earendil-works/pi-roam/v1/worker/harness";
+import { sessionFolder } from "@estebanforge/pi-roam-session-core";
 import { Artifacts, MAX_IMAGES, MAX_MARKDOWN_CHARS, MAX_URL_CHARS } from "./contract.ts";
 import { readArtifactFile, sniffImage, validateArtifactInput } from "./lib/artifacts.ts";
 
@@ -35,23 +35,15 @@ async function sessionCwd(
 	conversationId: unknown,
 	context: Context,
 ): Promise<{ readonly cwd: string } | { readonly error: string }> {
-	try {
-		const open = harness?.value;
-		if (open === undefined) return { error: "no session machine is open yet" };
-		const location = await open.location(conversationKey(conversationId as never), context);
-		if (location === undefined) return { error: "this session works on no machine" };
-		const env = await open.env(location, context);
-		if (env === undefined) return { error: "this session's machine is not available" };
-		const local = new NodeExecutionEnv({ cwd: "/" });
-		if (env.id !== local.id) {
-			return {
-				error: `this session works on another machine (${location.folder}); artifacts read files on the machine Pi Roam's server runs on`,
-			};
-		}
-		return { cwd: env.cwd };
-	} catch (error) {
-		return { error: error instanceof Error ? error.message : String(error) };
+	const folder = await sessionFolder(harness, conversationId as never, context);
+	if (!folder.ok) {
+		return {
+			error: folder.remote
+				? `${folder.reason}; artifacts read files on the machine Pi Roam's server runs on`
+				: folder.reason,
+		};
 	}
+	return { cwd: folder.cwd };
 }
 
 /** The `artifact` tool: declared directly (the model calls it) and under the kind's namespace. */

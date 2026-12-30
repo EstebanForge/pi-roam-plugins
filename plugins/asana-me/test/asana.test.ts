@@ -46,6 +46,26 @@ describe("asana tools", () => {
 	});
 });
 
+describe("asana remote session", () => {
+	const remote = {
+		value: {
+			location: async () => ({ folder: "/work" }),
+			env: async () => ({ id: "remote", cwd: "/elsewhere" }),
+		},
+	} as never;
+	const remoteTools = new Map(asanaTools(remote).map((tool) => [tool.name, tool]));
+	const remoteApi = { conversationId: 1 } as never;
+
+	it("refuses a path tool on another machine but still runs an API tool", async () => {
+		const refused = await remoteTools.get("asana_add_comment")?.execute({ task_gid: "1", text: "hi" }, remoteApi, context);
+		assert.match(textOf(refused), /another machine/);
+		delete process.env.ASANA_ACCESS_TOKEN;
+		_resetAuthCache();
+		const apiCall = await remoteTools.get("asana_get_me")?.execute({}, remoteApi, context);
+		assert.match(textOf(apiCall), /ASANA_ACCESS_TOKEN/);
+	});
+});
+
 describe("asana approval question", () => {
 	it("lists absolute image paths and keeps the whole summary for the gate to size-check", async () => {
 		const { questionFor } = await import("../gate.ts");

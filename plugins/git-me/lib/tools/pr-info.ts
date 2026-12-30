@@ -1,5 +1,5 @@
 import { Type } from "../type.ts";
-import type { AgentToolResult, ToolDefinition } from "../tool-types.ts";
+import type { AgentToolResult, ToolDefinition } from "@estebanforge/pi-roam-session-core";
 import { requireGitRepo, requireGh, GitMeEnvError } from "../auth.ts";
 import { ghPrViewCurrentBranch, resolveCwd } from "../git.ts";
 import { toToolResult, type GitDetails } from "../result.ts";

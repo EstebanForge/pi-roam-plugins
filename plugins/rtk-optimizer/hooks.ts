@@ -3,9 +3,9 @@
 // compacts noisy bash/read/grep output. Config is `~/.config/pi/rtk-optimizer/config.json`, read on every call.
 
 import type { Context } from "@earendil-works/pi-roam/v1";
-import { conversationKey } from "@earendil-works/pi-roam/v1/harness";
-import { hook, NodeExecutionEnv, ToolTask, type ToolExecutionResult } from "@earendil-works/pi-roam/v1/worker";
+import { hook, ToolTask, type ToolExecutionResult } from "@earendil-works/pi-roam/v1/worker";
 import type { OpenHarness } from "@earendil-works/pi-roam/v1/worker/harness";
+import { sessionFolder } from "@estebanforge/pi-roam-session-core";
 import { computeRewriteDecision } from "./lib/command-rewriter.ts";
 import { loadRtkIntegrationConfig } from "./lib/config-store.ts";
 import { compactToolResult } from "./lib/output-compactor.ts";
@@ -99,19 +99,7 @@ export function compactResultOutput(
 
 /** Whether the conversation's tools run on the machine this server runs on: `rtk` must exist there for a rewrite. */
 export function serverMachineCheck(harness: { readonly value: OpenHarness | undefined }): (conversationId: unknown, context: Context) => Promise<boolean> {
-	return async (conversationId, context) => {
-		try {
-			const open = harness.value;
-			if (open === undefined) return false;
-			const location = await open.location(conversationKey(conversationId as never), context);
-			if (location === undefined) return false;
-			const env = await open.env(location, context);
-			if (env === undefined) return false;
-			return env.id === new NodeExecutionEnv({ cwd: "/" }).id;
-		} catch {
-			return false;
-		}
-	};
+	return async (conversationId, context) => (await sessionFolder(harness, conversationId as never, context)).ok;
 }
 
 /** The rtk hooks: bash rewrite before the call (only where the session runs on this machine), output compaction before the result is committed. */

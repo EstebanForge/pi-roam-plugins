@@ -1,4 +1,4 @@
-import type { AgentToolResult } from "./tool-types.ts";
+import type { AgentToolResult } from "@estebanforge/pi-roam-session-core";
 
 export type SlackDetails = undefined;
 

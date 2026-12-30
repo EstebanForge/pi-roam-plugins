@@ -3,9 +3,8 @@
 
 import { isAbsolute as isAbsolutePath, relative as relativePath, resolve as resolvePath } from "node:path";
 import { described, bool, num, obj, oneOf, opt, str } from "@earendil-works/pi-roam/v1";
-import { conversationKey } from "@earendil-works/pi-roam/v1/harness";
-import { NodeExecutionEnv } from "@earendil-works/pi-roam/v1/worker";
 import { defineTool, type OpenHarness } from "@earendil-works/pi-roam/v1/worker/harness";
+import { sessionFolder } from "@estebanforge/pi-roam-session-core";
 import {
 	callCodeGraphTool,
 	hasIndex,
@@ -36,29 +35,23 @@ function failOut(text: string, details: Record<string, unknown> = {}) {
 	return { output: [{ type: "text" as const, text }], isError: true, details: details as never };
 }
 
-async function sessionFolder(
+async function folderFor(
 	harness: { readonly value: OpenHarness | undefined },
 	api: { readonly conversationId: never },
 	context: never,
 ): Promise<{ cwd: string } | { error: string }> {
-	try {
-		const open = harness.value;
-		if (open === undefined) return { error: "no session machine is open yet" };
-		const location = await open.location(conversationKey(api.conversationId), context);
-		if (location === undefined) return { error: "this session works on no machine" };
-		const env = await open.env(location, context);
-		if (env === undefined) return { error: "this session's machine is not available" };
-		const local = new NodeExecutionEnv({ cwd: "/" });
-		if (env.id !== local.id) return { error: `this session works on another machine (${location.folder}); CodeGraph runs on the machine Pi Roam's server runs on` };
-		return { cwd: env.cwd };
-	} catch (error) {
-		return { error: error instanceof Error ? error.message : String(error) };
+	const folder = await sessionFolder(harness, api.conversationId, context);
+	if (!folder.ok) {
+		return {
+			error: folder.remote ? `${folder.reason}; CodeGraph runs on the machine Pi Roam's server runs on` : folder.reason,
+		};
 	}
+	return { cwd: folder.cwd };
 }
 
 export function codegraphTools(harness: { readonly value: OpenHarness | undefined }) {
 	const projectOf = async (args: { projectPath?: unknown }, api: { conversationId: never }, context: never) => {
-		const folder = await sessionFolder(harness, api, context);
+		const folder = await folderFor(harness, api, context);
 		if ("error" in folder) return { error: folder.error };
 		const projectPath = typeof args.projectPath === "string" && args.projectPath !== "" ? resolvePath(folder.cwd, args.projectPath) : folder.cwd;
 		// A project outside the session's working folder is only touched when it already has a .codegraph index.

@@ -93,6 +93,30 @@ describe("slack tools", () => {
 	});
 });
 
+describe("slack remote session", () => {
+	const remote = {
+		value: {
+			location: async () => ({ folder: "/work" }),
+			env: async () => ({ id: "remote", cwd: "/elsewhere" }),
+		},
+	} as never;
+	const remoteTools = new Map(slackTools(remote).map((tool) => [tool.name, tool]));
+	const remoteApi = { conversationId: 1 } as never;
+
+	it("refuses a path tool on another machine but still runs an API tool", async () => {
+		const refused = await remoteTools.get("slack_post_message")?.execute(
+			{ channel: "C1", text: "hi", images: ["shot.png"] },
+			remoteApi,
+			context,
+		);
+		assert.match(textOf(refused as never), /another machine/);
+		delete process.env.SLACK_USER_TOKEN;
+		_resetAuthCache();
+		const apiCall = await remoteTools.get("slack_list_channels")?.execute({}, remoteApi, context);
+		assert.match(textOf(apiCall as never), /SLACK_USER_TOKEN/);
+	});
+});
+
 describe("slack approval question", () => {
 	it("shows the Block Kit blocks and absolute image paths on the card", async () => {
 		const { questionFor, MAX_SUMMARY_CHARS } = await import("../gate.ts");

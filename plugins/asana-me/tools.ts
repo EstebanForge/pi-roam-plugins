@@ -1,9 +1,8 @@
 // The Asana tools, ported from @estebanforge/pi-asana-me: the tool definitions in lib/tools are the extension's own,
-// adapted to Pi Roam's tool shape (direct tools the model calls by name).
+// adapted to Pi Roam's tool shape through the shared session core (direct tools the model calls by name).
 
-import { conversationKey } from "@earendil-works/pi-roam/v1/harness";
-import { defineTool } from "@earendil-works/pi-roam/v1/worker/harness";
 import type { OpenHarness } from "@earendil-works/pi-roam/v1/worker/harness";
+import { roamTools, sessionFolder, type ToolDefinition } from "@estebanforge/pi-roam-session-core";
 import { downloadAttachmentTool } from "./lib/tools/attachment-download.ts";
 import { listAttachmentsTool } from "./lib/tools/attachment-list.ts";
 import { addCommentTool } from "./lib/tools/comment-add.ts";
@@ -23,7 +22,6 @@ import { getTaskDescriptionTool } from "./lib/tools/task-description.ts";
 import { getTaskTool } from "./lib/tools/task.ts";
 import { getTasksTool } from "./lib/tools/tasks.ts";
 import { updateTasksTool } from "./lib/tools/update-tasks.ts";
-import type { ToolDefinition } from "./lib/tool-types.ts";
 
 const TOOLS: readonly ToolDefinition[] = [
 	searchObjectsTool,
@@ -57,34 +55,20 @@ export const GUIDANCE = [
 	"Custom fields: asana_get_custom_fields reads the schema and current values; asana_set_custom_fields writes by field name. asana_add_comment defaults to plain text; html=true is only for @-mentions or inline formatting with the allowed tag set.",
 ].join(" ");
 
-/** The Asana tools as Pi Roam tools: the model calls them directly. */
-async function sessionCwd(harness: { readonly value: OpenHarness | undefined } | undefined, conversationId: unknown, context: never): Promise<string> {
-	try {
-		const open = harness?.value;
-		if (open === undefined) return process.cwd();
-		const location = await open.location(conversationKey(conversationId as never), context);
-		const env = location === undefined ? undefined : await open.env(location, context);
-		return env?.cwd ?? process.cwd();
-	} catch {
-		return process.cwd();
-	}
-}
+/** The tools that read or write local files (image paths, attachment downloads); API-only tools need no session folder. */
+const LOCAL_PATH_TOOLS = new Set(["asana_add_comment", "asana_attachment_download"]);
 
+/** The Asana tools as Pi Roam tools: the model calls them directly. */
 export function asanaTools(harness?: { readonly value: OpenHarness | undefined }) {
-	return TOOLS.map((def) =>
-		defineTool({
-			name: def.name,
-			direct: true,
-			description: def.description,
-			parameters: def.parameters as Record<string, unknown>,
-			execute: async (args, api, context) => {
-				const cwd = await sessionCwd(harness, api.conversationId, context as never);
-				const result = await def.execute("", args, context.abortSignal, undefined, { hasUI: true, ui: {}, cwd });
-				return {
-					output: result.content,
-					...(result.details === undefined ? {} : { details: result.details as never }),
-				};
-			},
-		}),
-	);
+	return roamTools(TOOLS, {
+		prepare: async (def, _args, api, context) => {
+			const folder = await sessionFolder(harness, api.conversationId, context);
+			// A path tool on a session working on another machine cannot resolve its local paths here; refuse instead of
+			// using the server folder. API-only tools still work.
+			if (!folder.ok && folder.remote && LOCAL_PATH_TOOLS.has(def.name)) {
+				return { error: `asana-me: ${folder.reason}; the Asana tools run on the machine Pi Roam's server runs on.` };
+			}
+			return { ctx: { cwd: folder.ok ? folder.cwd : process.cwd(), hasUI: true, ui: {} } };
+		},
+	});
 }

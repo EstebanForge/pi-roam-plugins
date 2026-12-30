@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { fileURLToPath } from "node:url";
+import { BACKGROUND_CONTEXT } from "@earendil-works/pi-roam/v1";
+import { pluginFacet } from "@earendil-works/pi-roam/v1/testing";
 import type { AcpConfigOption } from "@estebanforge/pi-roam-acp-core/client";
 import { claudeAdapter, permissionOutcome, resolveAdapter } from "../acp/adapter.ts";
 import { contextWindowOf, modelIdOf, parseClaudeCatalog, toClaudeEffort } from "../acp/models.ts";
@@ -102,5 +105,13 @@ describe("Claude provider adapter", () => {
 		assert.equal(spec.command, "/opt/claude-agent-acp");
 		assert.deepEqual(spec.args, []);
 		assert.equal(spec.env.PATH, "/bin");
+	});
+});
+
+describe("plugin facets", () => {
+	it("builds its server and worker facets as production does", async () => {
+		const dir = fileURLToPath(new URL("../", import.meta.url));
+		await pluginFacet(dir, "server", BACKGROUND_CONTEXT);
+		await pluginFacet(dir, "worker", BACKGROUND_CONTEXT);
 	});
 });

@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { writeFile, mkdir } from "node:fs/promises";
 import { randomBytes } from "node:crypto";
-import type { AgentToolResult, ToolDefinition } from "../tool-types.ts";
+import type { AgentToolResult, ToolDefinition } from "@estebanforge/pi-roam-session-core";
 import { slackGet, slackDownload } from "../api.ts";
 import { toToolResult, errorText, type SlackDetails } from "../result.ts";
 import { formatDownloadedFile } from "../format.ts";

@@ -1,5 +1,5 @@
 import { Type, type Static } from "../type.ts";
-import type { AgentToolResult, ToolDefinition } from "../tool-types.ts";
+import type { AgentToolResult, ToolDefinition } from "@estebanforge/pi-roam-session-core";
 import { slackPost, SlackApiError } from "../api.ts";
 import { toToolResult, errorText, type SlackDetails } from "../result.ts";
 import {

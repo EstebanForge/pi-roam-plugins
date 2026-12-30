@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- the model-provider facet and worker wiring now come from the shared ACP provider facet (`@estebanforge/pi-roam-acp-core/provider`); the plugin keeps its adapter, discovery, model mapping and wording. Requires `@estebanforge/pi-roam-acp-core` ^0.2.0.
+
 ## [0.1.8] - 2026-12-29
 
 ### Fixed

@@ -1,0 +1,6 @@
+{
+	"root": true,
+	"extends": [
+		"@earendil-works/pi-roam/biome.plugin.json"
+	]
+}

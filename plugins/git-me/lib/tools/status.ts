@@ -1,5 +1,5 @@
 import { Type, type Static } from "../type.ts";
-import type { AgentToolResult, ToolDefinition } from "../tool-types.ts";
+import type { AgentToolResult, ToolDefinition } from "@estebanforge/pi-roam-session-core";
 import { gitStatus, resolveCwd } from "../git.ts";
 import { toToolResult, type GitDetails } from "../result.ts";
 import {

@@ -5,9 +5,8 @@
 import { randomUUID } from "node:crypto";
 import { resolve as resolvePath } from "node:path";
 import { described, arr, bool, num, obj, oneOf, opt, str } from "@earendil-works/pi-roam/v1";
-import { conversationKey } from "@earendil-works/pi-roam/v1/harness";
-import { NodeExecutionEnv } from "@earendil-works/pi-roam/v1/worker";
 import { defineTool, type OpenHarness } from "@earendil-works/pi-roam/v1/worker/harness";
+import { sessionFolder } from "@estebanforge/pi-roam-session-core";
 import { BgDoc, type BgJob, type BgState } from "./contract.ts";
 import {
 	addJob,
@@ -77,24 +76,20 @@ function sleep(ms: number, signal?: AbortSignal): Promise<void> {
 	});
 }
 
-async function sessionFolder(
+async function folderFor(
 	harness: { readonly value: OpenHarness | undefined },
 	api: { readonly conversationId: never },
 	context: never,
 ): Promise<{ cwd: string } | { error: string }> {
-	try {
-		const open = harness.value;
-		if (open === undefined) return { error: "no session machine is open yet" };
-		const location = await open.location(conversationKey(api.conversationId), context);
-		if (location === undefined) return { error: "this session works on no machine" };
-		const env = await open.env(location, context);
-		if (env === undefined) return { error: "this session's machine is not available" };
-		const local = new NodeExecutionEnv({ cwd: "/" });
-		if (env.id !== local.id) return { error: `this session works on another machine (${location.folder}); background bash runs on the machine Pi Roam's server runs on` };
-		return { cwd: env.cwd };
-	} catch (error) {
-		return { error: error instanceof Error ? error.message : String(error) };
+	const folder = await sessionFolder(harness, api.conversationId, context);
+	if (!folder.ok) {
+		return {
+			error: folder.remote
+				? `${folder.reason}; background bash runs on the machine Pi Roam's server runs on`
+				: folder.reason,
+		};
 	}
+	return { cwd: folder.cwd };
 }
 
 function jobLine(job: BgJob): string {
@@ -147,7 +142,7 @@ export function backgroundBashTools(harness: { readonly value: OpenHarness | und
 			waitForTimeout: opt(described(num(), `Longest wait for waitFor in seconds (default ${WAIT_FOR_DEFAULT_SECONDS}, max ${MAX_WAIT_SECONDS}).`)),
 		}),
 		execute: async (args, api, context) => {
-			const folder = await sessionFolder(harness, api as never, context as never);
+			const folder = await folderFor(harness, api as never, context as never);
 			if ("error" in folder) return textOut(`bash_background: ${folder.error}.`, { ok: false });
 			const command = typeof args.command === "string" ? args.command : "";
 			if (command.trim() === "") return textOut("bash_background: command is required.", { ok: false });

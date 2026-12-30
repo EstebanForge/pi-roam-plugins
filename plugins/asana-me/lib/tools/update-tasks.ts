@@ -2,7 +2,7 @@ import { Type, type Static } from "../type.ts";
 import type {
   AgentToolResult,
   ToolDefinition,
-} from "../tool-types.ts";
+} from "@estebanforge/pi-roam-session-core";
 import { callAsana } from "../api.ts";
 import { toToolResult, type AsanaDetails } from "../result.ts";
 import type { AsanaTaskCompact } from "../types.ts";

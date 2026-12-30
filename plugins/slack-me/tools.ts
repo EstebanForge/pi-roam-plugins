@@ -1,9 +1,9 @@
 // The Slack tools, ported from @estebanforge/pi-slack-me: the tool definitions in lib/tools are the extension's own,
-// adapted to Pi Roam's tool shape (direct tools the model calls by name, like the pi extension's).
+// adapted to Pi Roam's tool shape through the shared session core (direct tools the model calls by name, like the pi
+// extension's).
 
-import { conversationKey } from "@earendil-works/pi-roam/v1/harness";
-import { defineTool } from "@earendil-works/pi-roam/v1/worker/harness";
 import type { OpenHarness } from "@earendil-works/pi-roam/v1/worker/harness";
+import { roamTools, sessionFolder, type ToolDefinition } from "@estebanforge/pi-roam-session-core";
 import { deleteMessageTool } from "./lib/tools/delete-message.ts";
 import { downloadFileTool } from "./lib/tools/download-file.ts";
 import { listChannelsTool } from "./lib/tools/list-channels.ts";
@@ -12,7 +12,6 @@ import { readMessagesTool } from "./lib/tools/read-messages.ts";
 import { readThreadTool } from "./lib/tools/read-thread.ts";
 import { searchTool } from "./lib/tools/search.ts";
 import { updateMessageTool } from "./lib/tools/update-message.ts";
-import type { ToolDefinition } from "./lib/tool-types.ts";
 
 const TOOLS: readonly ToolDefinition[] = [
 	listChannelsTool,
@@ -33,35 +32,20 @@ export const GUIDANCE = [
 	"When a message references a file, use slack_download_file with the file ID, then read the returned path.",
 ].join(" ");
 
-/** The Slack tools as Pi Roam tools: the model calls them directly, as it does in the pi extension. */
-/** The session's working folder, so relative image paths resolve against it, not the server's folder. */
-async function sessionCwd(harness: { readonly value: OpenHarness | undefined } | undefined, conversationId: unknown, context: never): Promise<string> {
-	try {
-		const open = harness?.value;
-		if (open === undefined) return process.cwd();
-		const location = await open.location(conversationKey(conversationId as never), context);
-		const env = location === undefined ? undefined : await open.env(location, context);
-		return env?.cwd ?? process.cwd();
-	} catch {
-		return process.cwd();
-	}
-}
+/** The tool that reads local image paths; API-only tools need no session folder. */
+const LOCAL_PATH_TOOLS = new Set(["slack_post_message"]);
 
+/** The Slack tools as Pi Roam tools: the model calls them directly, as it does in the pi extension. */
 export function slackTools(harness?: { readonly value: OpenHarness | undefined }) {
-	return TOOLS.map((def) =>
-		defineTool({
-			name: def.name,
-			direct: true,
-			description: def.description,
-			parameters: def.parameters as Record<string, unknown>,
-			execute: async (args, api, context) => {
-				const cwd = await sessionCwd(harness, api.conversationId, context as never);
-				const result = await def.execute("", args, context.abortSignal, undefined, { cwd });
-				return {
-					output: result.content,
-					...(result.details === undefined ? {} : { details: result.details as never }),
-				};
-			},
-		}),
-	);
+	return roamTools(TOOLS, {
+		prepare: async (def, _args, api, context) => {
+			const folder = await sessionFolder(harness, api.conversationId, context);
+			// A path tool on a session working on another machine cannot resolve its local paths here; refuse instead of
+			// using the server folder. API-only tools still work.
+			if (!folder.ok && folder.remote && LOCAL_PATH_TOOLS.has(def.name)) {
+				return { error: `slack-me: ${folder.reason}; the Slack tools run on the machine Pi Roam's server runs on.` };
+			}
+			return { ctx: { cwd: folder.ok ? folder.cwd : process.cwd() } };
+		},
+	});
 }

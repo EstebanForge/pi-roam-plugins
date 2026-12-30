@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- the session-folder lookup comes from the shared session core (`@estebanforge/pi-roam-session-core`) in both the tools and the startup hook; a remote session is refused with the same wording.
+
 ## [0.1.1] - 2026-12-27
 
 ### Fixed

@@ -1,5 +1,5 @@
 import { Type, type Static } from "../type.ts";
-import type { AgentToolResult, ToolDefinition } from "../tool-types.ts";
+import type { AgentToolResult, ToolDefinition } from "@estebanforge/pi-roam-session-core";
 import { spawn } from "node:child_process";
 import { runGit, requireGitRepo, GitMeEnvError } from "../auth.ts";
 import { gitCommitWebUrl, stagedDiffDigest, resolveCwd } from "../git.ts";

@@ -5,7 +5,7 @@ import { Type, type Static } from "../type.ts";
 import type {
   AgentToolResult,
   ToolDefinition,
-} from "../tool-types.ts";
+} from "@estebanforge/pi-roam-session-core";
 import { zdDownload, zdGet } from "../api.ts";
 import { toToolResult, errorText, type ZendeskDetails } from "../result.ts";
 import type { ZdAttachment, ZdCommentsResponse } from "../types.ts";

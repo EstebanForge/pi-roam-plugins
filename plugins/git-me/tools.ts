@@ -1,11 +1,10 @@
 // The git-me tools, ported from @estebanforge/pi-git-me: the tool definitions in lib/tools are the extension's own,
-// adapted to Pi Roam's tool shape. git and gh run in the session's working folder on the machine Pi Roam's server runs
-// on; a session working on another machine is refused, since the tools shell out to local git and gh.
+// adapted to Pi Roam's tool shape through the shared session core. git and gh run in the session's working folder on
+// the machine Pi Roam's server runs on; a session working on another machine is refused, since the tools shell out to
+// local git and gh.
 
-import { conversationKey } from "@earendil-works/pi-roam/v1/harness";
-import { NodeExecutionEnv } from "@earendil-works/pi-roam/v1/worker";
-import { defineTool } from "@earendil-works/pi-roam/v1/worker/harness";
 import type { OpenHarness } from "@earendil-works/pi-roam/v1/worker/harness";
+import { roamTools, sessionFolder, type ToolDefinition } from "@estebanforge/pi-roam-session-core";
 import { issueCommentEditTool, prCommentEditTool } from "./lib/tools/comment-edit.ts";
 import { commitTool } from "./lib/tools/commit.ts";
 import { currentBranchTool } from "./lib/tools/current-branch.ts";
@@ -20,7 +19,6 @@ import { prInfoTool } from "./lib/tools/pr-info.ts";
 import { prReviewTool } from "./lib/tools/pr-review.ts";
 import { prUpsertTool } from "./lib/tools/pr-upsert.ts";
 import { statusTool } from "./lib/tools/status.ts";
-import type { ToolDefinition } from "./lib/tool-types.ts";
 
 const TOOLS: readonly ToolDefinition[] = [
 	statusTool,
@@ -48,40 +46,19 @@ export const GUIDANCE = [
 	"Do not run git commit, gh pr create/edit/comment/review, gh issue create/comment or gh api writes through bash; use the git-me tools.",
 ].join(" ");
 
-function text(content: string) {
-	return { output: [{ type: "text" as const, text: content }] };
-}
-
 /** The git-me tools as Pi Roam tools: the model calls them directly. */
 export function gitMeTools(harness: { readonly value: OpenHarness | undefined }) {
-	const local = new NodeExecutionEnv({ cwd: "/" });
-	return TOOLS.map((def) =>
-		defineTool({
-			name: def.name,
-			direct: true,
-			description: def.description,
-			parameters: def.parameters as Record<string, unknown>,
-			execute: async (args, api, context) => {
-				const open = harness.value;
-				if (open === undefined) return text("git-me: no session machine is open yet.");
-				const location = await open.location(conversationKey(api.conversationId), context);
-				if (location === undefined) return text("git-me: this session works on no machine.");
-				const env = await open.env(location, context);
-				if (env === undefined) return text("git-me: this session's machine is not available.");
-				if (env.id !== local.id)
-					return text(
-						`git-me: this session works on another machine (${location.folder}); git-me runs on the machine Pi Roam's server runs on.`,
-					);
-				const result = await def.execute("", args, context.abortSignal, undefined, {
-					cwd: env.cwd,
-					hasUI: true,
-					ui: {},
-				});
+	return roamTools(TOOLS, {
+		prepare: async (_def, _args, api, context) => {
+			const folder = await sessionFolder(harness, api.conversationId, context);
+			if (!folder.ok) {
 				return {
-					output: result.content,
-					...(result.details === undefined ? {} : { details: result.details as never }),
+					error: folder.remote
+						? `git-me: ${folder.reason}; git-me runs on the machine Pi Roam's server runs on.`
+						: `git-me: ${folder.reason}.`,
 				};
-			},
-		}),
-	);
+			}
+			return { ctx: { cwd: folder.cwd, hasUI: true, ui: {} } };
+		},
+	});
 }

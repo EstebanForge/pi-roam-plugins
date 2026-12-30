@@ -1,7 +1,7 @@
 import { Type, type Static } from "../type.ts";
 import { promises as fs } from "node:fs";
 import path from "node:path";
-import type { AgentToolResult, ToolDefinition } from "../tool-types.ts";
+import type { AgentToolResult, ToolDefinition } from "@estebanforge/pi-roam-session-core";
 import { callAsana, downloadExternalUrl, AsanaError } from "../api.ts";
 import { toToolResult, errorText, type AsanaDetails } from "../result.ts";
 import type { AsanaAttachment } from "../types.ts";

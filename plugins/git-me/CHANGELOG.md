@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- the tools go through the shared session core tool bridge (`@estebanforge/pi-roam-session-core`): the duplicated `ToolDefinition` types and tool adapter are gone, and the session-folder lookup comes from `sessionFolder`.
+
 ## [0.2.0] - 2026-12-28
 
 ### Added

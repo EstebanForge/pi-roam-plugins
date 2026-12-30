@@ -35,6 +35,7 @@
 		"test": "node --disable-warning=ExperimentalWarning --import @earendil-works/pi-roam/v1/testing/register --test --test-timeout=120000 \"test/*.test.ts\""
 	},
 	"dependencies": {
-		"@estebanforge/pi-roam-approval-core": "^0.2.0"
+		"@estebanforge/pi-roam-approval-core": "^0.2.0",
+		"@estebanforge/pi-roam-session-core": "^0.1.0"
 	}
 }

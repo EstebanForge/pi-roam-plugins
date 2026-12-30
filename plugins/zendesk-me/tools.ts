@@ -1,7 +1,7 @@
 // The Zendesk tools, ported from @estebanforge/pi-zendesk-me: the tool definitions in lib/tools are the extension's
-// own, adapted to Pi Roam's tool shape (direct tools the model calls by name).
+// own, adapted to Pi Roam's tool shape through the shared session core (direct tools the model calls by name).
 
-import { defineTool } from "@earendil-works/pi-roam/v1/worker/harness";
+import { roamTools, type ToolDefinition } from "@estebanforge/pi-roam-session-core";
 import { downloadAttachmentTool } from "./lib/tools/download-attachment.ts";
 import { getCommentsTool } from "./lib/tools/get-comments.ts";
 import { getOrganizationTool } from "./lib/tools/get-organization.ts";
@@ -9,7 +9,6 @@ import { getTicketTool } from "./lib/tools/get-ticket.ts";
 import { getUserTool } from "./lib/tools/get-user.ts";
 import { getViewTool } from "./lib/tools/get-view.ts";
 import { searchTool } from "./lib/tools/search.ts";
-import type { ToolDefinition } from "./lib/tool-types.ts";
 
 const TOOLS: readonly ToolDefinition[] = [
 	getTicketTool,
@@ -33,19 +32,5 @@ export const GUIDANCE = [
 
 /** The Zendesk tools as Pi Roam tools: the model calls them directly. */
 export function zendeskTools() {
-	return TOOLS.map((def) =>
-		defineTool({
-			name: def.name,
-			direct: true,
-			description: def.description,
-			parameters: def.parameters as Record<string, unknown>,
-			execute: async (args, _api, context) => {
-				const result = await def.execute("", args, context.abortSignal);
-				return {
-					output: result.content,
-					...(result.details === undefined ? {} : { details: result.details as never }),
-				};
-			},
-		}),
-	);
+	return roamTools(TOOLS);
 }

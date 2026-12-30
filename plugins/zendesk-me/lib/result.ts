@@ -1,4 +1,4 @@
-import type { AgentToolResult } from "./tool-types.ts";
+import type { AgentToolResult } from "@estebanforge/pi-roam-session-core";
 
 // Read tools attach no details today; the union stays open so future tools
 // can add shapes without touching every caller. Mirrors pi-slack-me.

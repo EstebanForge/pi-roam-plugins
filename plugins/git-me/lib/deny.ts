@@ -22,7 +22,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { isToolCallEventType } from "./tool-types.ts";
+import { isToolCallEventType } from "@estebanforge/pi-roam-session-core";
 
 /** Name of the persisted boolean flag that blocks shell `git commit` (default on). */
 export const DENY_SHELL_COMMIT_FLAG = "git-deny-shell-commit";
