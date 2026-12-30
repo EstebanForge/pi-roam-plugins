@@ -51,6 +51,8 @@ class FakeOwn implements OwnProcess {
 
 class FakeModel implements ModelDownloader {
 	readonly removed = { value: false };
+	removeCalls = 0;
+	running = false;
 	started = 0;
 	#state: ModelState = { status: "missing", done: 0, total: 100, problem: "" };
 	readonly #onChange: (() => void) | undefined;
@@ -62,10 +64,17 @@ class FakeModel implements ModelDownloader {
 	}
 	start(): void {
 		this.started += 1;
+		this.running = true;
 		this.#state = { status: "downloading", done: 0, total: 100, problem: "" };
 		this.#onChange?.();
 	}
+	finish(): void {
+		this.running = false;
+		this.#state = { status: "ready", done: 100, total: 100, problem: "" };
+		this.#onChange?.();
+	}
 	async remove(): Promise<void> {
+		this.removeCalls += 1;
 		this.removed.value = true;
 		this.#state = { status: "missing", done: 0, total: 100, problem: "" };
 		this.#onChange?.();
@@ -194,6 +203,7 @@ describe("voice runtime", () => {
 		const afterUnsubscribe = changes;
 		model!.progress(75);
 		assert.equal(changes, afterUnsubscribe);
+		model!.finish();
 		runtime.openOwn();
 		await runtime.removeModel();
 		assert.equal(own.stopped.value, true);
@@ -202,7 +212,7 @@ describe("voice runtime", () => {
 		assert.equal(runtime.modelState().status, "missing");
 	});
 
-	it("keeps a newer own process when an older one closes", async () => {
+	it("keeps a newer own process when a stale handle closes", async () => {
 		const cacheDir = tempDir();
 		readyModel(cacheDir);
 		const first = new FakeOwn({ phase: "ready", url: "127.0.0.1:1", problem: "" });
@@ -218,16 +228,213 @@ describe("voice runtime", () => {
 		runtime.openOwn();
 		runtime.openOwn();
 		await runtime.closeOwn(first);
-		const state = await runtime.speechState(settingsOf());
-		assert.equal(state.address, "127.0.0.1:2");
-		assert.equal(second.ensured.length, 1);
-		assert.equal(first.ensured.length, 0);
+		assert.equal(first.stopped.value, true);
+		assert.equal(second.stopped.value, false);
+		assert.equal((await runtime.speechState(settingsOf())).address, "127.0.0.1:2");
 		await runtime.closeOwn(second);
+		assert.equal(second.stopped.value, true);
+	});
+
+	it("keeps own mode usable after removeModel", async () => {
+		const cacheDir = tempDir();
+		const owns: FakeOwn[] = [];
+		const models: FakeModel[] = [];
+		const runtime = new VoiceRuntime({
+			cacheDir,
+			home: cacheDir,
+			pluginDir: undefined,
+			log: { speech: () => {}, model: () => {} },
+			createOwn: () => {
+				const own = new FakeOwn({ phase: "ready", url: `127.0.0.1:${owns.length + 1}`, problem: "" });
+				owns.push(own);
+				return own;
+			},
+			createModel: (options) => {
+				const model = new FakeModel(options.onChange);
+				const originalRemove = model.remove.bind(model);
+				model.remove = async () => {
+					rmSync(options.dir, { recursive: true, force: true });
+					await originalRemove();
+				};
+				models.push(model);
+				return model;
+			},
+		});
+		const original = runtime.openOwn();
+		readyModel(cacheDir);
+		await runtime.removeModel();
+		assert.equal(owns[0]!.stopped.value, true);
+		assert.equal(models[0]!.removed.value, true);
+		// The model is gone, not the process manager: own mode reports nomodel, not misconfigured.
 		assert.deepEqual(await runtime.speechState(settingsOf()), {
 			mode: "own",
-			setup: { state: "misconfigured", problem: "no process manager" },
+			setup: { state: "nomodel", problem: "" },
 			address: "",
 		});
+		readyModel(cacheDir);
+		const ready = await runtime.speechState(settingsOf());
+		assert.equal(ready.setup.state, "ready");
+		assert.equal(owns.length, 2);
+		assert.equal(owns[1]!.ensured.length, 1);
+		// Closing the service's original handle still stops the replacement process.
+		await runtime.closeOwn(original);
+		assert.equal(owns[1]!.stopped.value, true);
+	});
+
+	it("does nothing while the model download is running", async () => {
+		const cacheDir = tempDir();
+		const own = new FakeOwn();
+		const model = new FakeModel();
+		model.running = true;
+		const runtime = new VoiceRuntime({
+			cacheDir,
+			home: cacheDir,
+			pluginDir: undefined,
+			log: { speech: () => {}, model: () => {} },
+			createOwn: () => own,
+			createModel: () => model,
+		});
+		runtime.openOwn();
+		let changes = 0;
+		runtime.subscribeModel(() => {
+			changes += 1;
+		});
+		await runtime.removeModel();
+		assert.equal(own.stopped.value, false);
+		assert.equal(model.removed.value, false);
+		assert.equal(changes, 0);
+	});
+
+	it("does not recreate the process when the service closes during a removal", async () => {
+		const cacheDir = tempDir();
+		let releaseRemove: (() => void) | undefined;
+		let removeStarted: (() => void) | undefined;
+		const started = new Promise<void>((resolve) => {
+			removeStarted = resolve;
+		});
+		const owns: FakeOwn[] = [];
+		let model: FakeModel | undefined;
+		const runtime = new VoiceRuntime({
+			cacheDir,
+			home: cacheDir,
+			pluginDir: undefined,
+			log: { speech: () => {}, model: () => {} },
+			createOwn: () => {
+				const own = new FakeOwn();
+				owns.push(own);
+				return own;
+			},
+			createModel: (options) => {
+				model = new FakeModel(options.onChange);
+				model.remove = async () => {
+					removeStarted?.();
+					await new Promise<void>((resolve) => {
+						releaseRemove = resolve;
+					});
+				};
+				return model;
+			},
+		});
+		const handle = runtime.openOwn();
+		const removing = runtime.removeModel();
+		await started;
+		await runtime.closeOwn(handle);
+		releaseRemove?.();
+		await removing;
+		assert.equal(owns.length, 1);
+		assert.equal(owns[0]!.stopped.value, true);
+		assert.equal(model!.removeCalls, 0);
+	});
+
+	it("serializes concurrent removals", async () => {
+		const cacheDir = tempDir();
+		let releaseRemove: (() => void) | undefined;
+		let removeStarted: (() => void) | undefined;
+		const started = new Promise<void>((resolve) => {
+			removeStarted = resolve;
+		});
+		const owns: FakeOwn[] = [];
+		let model: FakeModel | undefined;
+		const runtime = new VoiceRuntime({
+			cacheDir,
+			home: cacheDir,
+			pluginDir: undefined,
+			log: { speech: () => {}, model: () => {} },
+			createOwn: () => {
+				const own = new FakeOwn();
+				owns.push(own);
+				return own;
+			},
+			createModel: (options) => {
+				model = new FakeModel(options.onChange);
+				const originalRemove = model.remove.bind(model);
+				model.remove = async () => {
+					removeStarted?.();
+					await new Promise<void>((resolve) => {
+						releaseRemove = resolve;
+					});
+					await originalRemove();
+				};
+				return model;
+			},
+		});
+		runtime.openOwn();
+		const first = runtime.removeModel();
+		await started;
+		const second = runtime.removeModel();
+		releaseRemove?.();
+		await Promise.all([first, second]);
+		assert.equal(owns.length, 2);
+		assert.equal(owns[0]!.stopped.value, true);
+		assert.equal(model!.removeCalls, 1);
+	});
+
+	it("does not create a process when remove runs with no open slot", async () => {
+		const cacheDir = tempDir();
+		const owns: FakeOwn[] = [];
+		const model = new FakeModel();
+		const runtime = new VoiceRuntime({
+			cacheDir,
+			home: cacheDir,
+			pluginDir: undefined,
+			log: { speech: () => {}, model: () => {} },
+			createOwn: () => {
+				const own = new FakeOwn();
+				owns.push(own);
+				return own;
+			},
+			createModel: () => model,
+		});
+		await runtime.removeModel();
+		assert.equal(owns.length, 0);
+		assert.equal(model.removed.value, true);
+	});
+
+	it("restores the process slot when model removal fails", async () => {
+		const cacheDir = tempDir();
+		const owns: FakeOwn[] = [];
+		const model = new FakeModel();
+		model.remove = async () => {
+			throw new Error("rm failed");
+		};
+		const runtime = new VoiceRuntime({
+			cacheDir,
+			home: cacheDir,
+			pluginDir: undefined,
+			log: { speech: () => {}, model: () => {} },
+			createOwn: () => {
+				const own = new FakeOwn();
+				owns.push(own);
+				return own;
+			},
+			createModel: () => model,
+		});
+		const handle = runtime.openOwn();
+		await assert.rejects(runtime.removeModel(), /rm failed/);
+		assert.equal(owns.length, 2);
+		assert.equal(owns[0]!.stopped.value, true);
+		await runtime.closeOwn(handle);
+		assert.equal(owns[1]!.stopped.value, true);
 	});
 
 	it("reports service and browser speech modes when own is off", async () => {

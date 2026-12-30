@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- removing the downloaded model no longer leaves own mode stuck at "no process manager": the runtime keeps the own process slot open and replaces the stopped process with a fresh one (its child starts on the next probe), and closing the speech service stops that replacement too. A remove requested while a download is running does nothing instead of stopping the speech process.
+
 ### Changed
 
 - the server's speech process, model download, model listeners and runtime paths moved into `lib/runtime.ts` (`VoiceRuntime`), one instance per server generation owned by the facet. The route handlers moved to `routes.ts` (`createVoiceRoutes(runtime)`), and the Gemini keys' document and local contract moved to `keys.ts`. No module-level mutable state remains in `server.ts`, which is now facet wiring only.

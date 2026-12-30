@@ -18,6 +18,7 @@ export interface OwnProcess {
 
 /** The model download as the runtime needs it. */
 export interface ModelDownloader {
+	readonly running: boolean;
 	state(): ModelState;
 	start(): void;
 	remove(): Promise<void>;
@@ -72,6 +73,9 @@ export class VoiceRuntime {
 		readonly onChange: () => void;
 	}) => ModelDownloader;
 	#own: OwnProcess | undefined;
+	/** The process handle the speech service opened; undefined once the service closed. */
+	#ownHandle: OwnProcess | undefined;
+	#removing: Promise<void> | undefined;
 	#models: ModelDownloader | undefined;
 	#modelsDir = "";
 	readonly #modelListeners = new Set<() => void>();
@@ -89,14 +93,26 @@ export class VoiceRuntime {
 	/** Opens the own speech process (one per server generation) and makes it the current one. */
 	openOwn(): OwnProcess {
 		const process = this.#createOwn(this.#speechLog);
+		this.#ownHandle = process;
 		this.#own = process;
 		return process;
 	}
 
-	/** Ends `process`: it stops and, when it is the current one, is forgotten. */
+	/** Ends `process`. A stale handle only stops itself; the service's own handle closes the slot and any replacement. */
 	async closeOwn(process: OwnProcess): Promise<void> {
-		if (this.#own === process) this.#own = undefined;
-		await process.stop();
+		if (this.#ownHandle !== process) {
+			if (this.#own === process) this.#own = undefined;
+			await process.stop();
+			return;
+		}
+		this.#ownHandle = undefined;
+		const current = this.#own;
+		this.#own = undefined;
+		try {
+			if (current !== undefined && current !== process) await current.stop();
+		} finally {
+			await process.stop();
+		}
 	}
 
 	/** Where speech runs for `settings` now: the own process (asked to run), an address, or the browser's recognizer. */
@@ -161,13 +177,36 @@ export class VoiceRuntime {
 		this.#notifyModel();
 	}
 
-	/** Stops the own speech process first (its files go away under it: EBUSY on Windows), then deletes the model. */
+	/** Stops the own speech process first (its files go away under it: EBUSY on Windows), then deletes the model. The
+	 * process slot stays open: a fresh process replaces the stopped one so own mode works again after a new download.
+	 * Concurrent calls share one removal. */
 	async removeModel(): Promise<void> {
+		if (this.#removing !== undefined) return this.#removing;
+		const run = this.#doRemoveModel();
+		this.#removing = run;
+		try {
+			await run;
+		} finally {
+			if (this.#removing === run) this.#removing = undefined;
+		}
+	}
+
+	async #doRemoveModel(): Promise<void> {
+		const model = this.#model();
+		if (model.running) return;
 		const own = this.#own;
 		this.#own = undefined;
-		await own?.stop();
-		await this.#model().remove();
-		this.#notifyModel();
+		try {
+			await own?.stop();
+			// A download may have started while the process stopped: deleting then is a no-op in the model downloader.
+			if (!model.running) await model.remove();
+		} finally {
+			// Close or restart during the awaits: only restore when the same service slot is still open and empty.
+			if (this.#ownHandle !== undefined && this.#own === undefined) {
+				this.#own = this.#createOwn(this.#speechLog);
+			}
+			this.#notifyModel();
+		}
 	}
 
 	#notifyModel(): void {
