@@ -14,7 +14,8 @@ import { ids, type KindServer, kindServer, within } from "@earendil-works/pi-roa
 import { DEFAULTS } from "../config.ts";
 import { VoiceInputSettingsKind } from "../contract.ts";
 import { voiceInputPlugin } from "../plugin.ts";
-import voiceInputServer, { settingsAt } from "../server.ts";
+import { settingsAt } from "../routes.ts";
+import voiceInputServer from "../server.ts";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 

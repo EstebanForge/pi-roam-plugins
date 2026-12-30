@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- the server's speech process, model download, model listeners and runtime paths moved into `lib/runtime.ts` (`VoiceRuntime`), one instance per server generation owned by the facet. The route handlers moved to `routes.ts` (`createVoiceRoutes(runtime)`), and the Gemini keys' document and local contract moved to `keys.ts`. No module-level mutable state remains in `server.ts`, which is now facet wiring only.
+
 ## [0.1.0] - 2026-12-27
 
 ### Added

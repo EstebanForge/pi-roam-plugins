@@ -5,7 +5,8 @@ import { afterEach, describe, it } from "node:test";
 import type { Ctx } from "@earendil-works/pi-roam/v1";
 import type { HttpRequest } from "@earendil-works/pi-roam/v1/server";
 import { DEFAULTS, type VoiceInputSettings } from "../config.ts";
-import { log, polish, probe, transcribe } from "../server.ts";
+import { VoiceRuntime } from "../lib/runtime.ts";
+import { createVoiceRoutes } from "../routes.ts";
 
 type Fake = { readonly addr: string; readonly close: () => Promise<void> };
 
@@ -37,6 +38,9 @@ afterEach(async () => {
 	for (const each of open.splice(0)) await each.close();
 });
 
+const runtime = new VoiceRuntime({ cacheDir: "", home: "/nonexistent", pluginDir: undefined });
+const { log, polish, probe, transcribe } = createVoiceRoutes(runtime);
+
 const person = { principal: { kind: "person", person: "p1", name: "Esteban" } } as unknown as Ctx;
 const worker = { principal: { kind: "worker", session: "s1" } } as unknown as Ctx;
 
@@ -55,7 +59,7 @@ function settingsOf(over: Partial<VoiceInputSettings> = {}): VoiceInputSettings 
 	return { ...DEFAULTS, own: false, keyEnv: "VOICE_TEST_MISSING_KEY", ...over };
 }
 
-describe("server routes", () => {
+describe("voice routes", () => {
 	it("refuses anyone but a person", async () => {
 		const settings = settingsOf();
 		assert.deepEqual(await probe(request(new Uint8Array()), worker, settings), { kind: "error", status: 403 });
@@ -100,7 +104,7 @@ describe("server routes", () => {
 		});
 		// Own mode without a running process manager in a unit test: misconfigured, not a crash.
 		const own = await probe(request(new Uint8Array()), person, { ...DEFAULTS, own: true });
-		assert.equal((own as { value: { setup: { state: string } } }).value.setup.state, "misconfigured");
+		assert.equal((own as unknown as { value: { setup: { state: string } } }).value.setup.state, "misconfigured");
 	});
 
 	it("relays a clip to the speech server and answers its text", async () => {
@@ -119,6 +123,9 @@ describe("server routes", () => {
 			kind: "error",
 			status: 404,
 		});
+		const noProcess = await transcribe(request(new Uint8Array([7])), person, settingsOf({ own: true }));
+		assert.equal(noProcess.kind, "error");
+		assert.equal((noProcess as { status: number }).status, 503);
 		const closed = await fake((_req, _body, res) => res.end());
 		await closed.close();
 		assert.deepEqual(await transcribe(request(new Uint8Array([1])), person, settingsOf({ sidecar: closed.addr })), {
