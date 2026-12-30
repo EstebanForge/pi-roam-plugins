@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- `AGY_TIER_SUFFIX_RE` matches the tier suffix case-insensitively, so a live slug listed in uppercase (`GEMINI-4-NEON-HIGH`) splits into base + effort instead of keeping its suffix and also sending `--effort`.
+
 ## [0.1.1] - 2026-12-27
 
 ### Added

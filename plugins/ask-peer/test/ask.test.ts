@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { describe, it } from "node:test";
 import { DEFAULTS, loadConfig } from "../config.ts";
 import {
+	AGY_MODEL_PARAM_DESCRIPTION,
 	buildAgyArgs,
 	buildClaudeArgs,
 	buildCodexArgs,
@@ -12,6 +13,10 @@ import {
 	consumeCodexEvent,
 	emptyClaudeEventState,
 	emptyCodexEventState,
+	mergeCatalog,
+	parseModelLine,
+	resolveAgyModel,
+	type ModelEntry,
 } from "../lib/index.ts";
 import { runProcess } from "../lib/run.ts";
 import { splitArgs } from "../tools.ts";
@@ -67,6 +72,39 @@ describe("ask", () => {
 		assert.equal(config.claude.timeoutMinutes, 10);
 		assert.equal(config.antigravity.defaultThinking, "high");
 		assert.equal(config.codex.defaultSandbox, "danger-full-access");
+	});
+});
+
+describe("agy model resolution", () => {
+	const entries = (lines: string[]): ModelEntry[] =>
+		mergeCatalog(lines.map(parseModelLine).filter((e): e is ModelEntry => e !== null));
+	const catalog = entries([
+		"gemini-helium-low       Gemini Helium (Low)",
+		"gemini-helium-medium    Gemini Helium (Medium)",
+		"gemini-helium-high      Gemini Helium (High)",
+		"gemini-helium-xhigh     Gemini Helium (XHigh)",
+		"gemini-pro-orchestrator-neon  Orchestrator (Neon)",
+	]);
+
+	it("resolves exact slugs, bare base slugs, and the sonnet/opus aliases", () => {
+		assert.deepEqual(resolveAgyModel("gemini-helium", catalog, "medium"), { model: "gemini-helium", effort: "medium" });
+		assert.deepEqual(resolveAgyModel("gemini-helium-high", catalog, "medium"), { model: "gemini-helium", effort: "high" });
+		assert.deepEqual(resolveAgyModel("gemini-pro-orchestrator-neon", catalog, "medium"), { model: "gemini-pro-orchestrator-neon" });
+		assert.deepEqual(resolveAgyModel("sonnet", catalog, "medium"), { model: "claude-sonnet-5-5", effort: "medium" });
+		assert.deepEqual(resolveAgyModel("opus", catalog, "high"), { model: "claude-opus-5-5", effort: "high" });
+	});
+
+	it("leaves retired family aliases unresolved instead of guessing", () => {
+		assert.equal(resolveAgyModel("flash", catalog, "medium"), null);
+		assert.equal(resolveAgyModel("pro", catalog, "medium"), null);
+		assert.equal(resolveAgyModel("gemini", catalog, "medium"), null);
+		assert.equal(resolveAgyModel("", catalog, "medium"), null);
+		assert.equal(resolveAgyModel("gemini-pro-orchestrator", [entries(["gemini-pro-orchestrator-neon"]).find((e) => e.full === "gemini-pro-orchestrator-neon")!], "medium"), null);
+	});
+
+	it("the model parameter description points at agy models", () => {
+		assert.ok(AGY_MODEL_PARAM_DESCRIPTION.includes("agy models"));
+		assert.ok(!AGY_MODEL_PARAM_DESCRIPTION.includes("'flash'"));
 	});
 });
 

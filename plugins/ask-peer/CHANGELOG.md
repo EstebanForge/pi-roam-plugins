@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- `ask_antigravity`'s description and `model` parameter text no longer name model lines; they point at `agy models` and the default (`gemini-helium`, medium). The retired family aliases (`flash`, `pro`, `gemini`) no longer resolve: `pro` matched `gemini-pro-orchestrator*` by substring and `flash`/`gemini` failed upstream; exact slugs, base slugs and the `sonnet`/`opus` aliases still resolve. [tools.ts](tools.ts), [lib/peers/antigravity.ts](lib/peers/antigravity.ts), [README.md](README.md).
+
 ## [0.1.4] - 2026-12-30
 
 ### Changed

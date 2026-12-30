@@ -11,7 +11,7 @@ export const AGY_TIER_ORDER: readonly AgyTier[] = ["low", "medium", "high", "xhi
 export const AGY_TIER_RANK: Record<AgyTier, number> = { low: 0, medium: 1, high: 2, xhigh: 3 };
 
 /** The tier suffix of an agy model slug (`...-low`, `...-medium`, `...-high`, `...-xhigh`). */
-export const AGY_TIER_SUFFIX_RE = /-(xhigh|high|medium|low)$/;
+export const AGY_TIER_SUFFIX_RE = /-(xhigh|high|medium|low)$/i;
 
 /** Families dropped outright even while `agy models` lists them (the fixed-thinking single slug). */
 export const AGY_HIDDEN_FAMILY_RE = /^gpt-oss-/;

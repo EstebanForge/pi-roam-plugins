@@ -8,6 +8,7 @@ import { resolve as resolvePath } from "node:path";
 import { described, num, obj, opt, str } from "@earendil-works/pi-roam/v1";
 import { loadConfig } from "./config.ts";
 import {
+	AGY_MODEL_PARAM_DESCRIPTION,
 	buildAgyArgs,
 	buildFinalPrompt,
 	CONV_ID_RE,
@@ -311,11 +312,11 @@ export function askTools(harness: { readonly value: OpenHarness | undefined }) {
 		name: "ask_antigravity",
 		direct: true,
 		description:
-			"Ask Antigravity (agy CLI) to do a self-contained task in this workspace. agy runs its own tool loop (read, write, edit, exec) and returns its final answer. Pass conversationId from a previous result to continue that conversation. model accepts aliases (flash, pro, gemini, sonnet, opus) or an exact agy model name. thinking: low, medium, high or xhigh.",
+			"Ask Antigravity (agy CLI) to do a self-contained task in this workspace. agy runs its own tool loop (read, write, edit, exec) and returns its final answer. Pass conversationId from a previous result to continue that conversation. model: omit for the default (gemini-helium, medium); for another model run `agy models` and pass an exact slug or a base slug (short aliases: sonnet, opus). thinking: low, medium, high or xhigh.",
 		parameters: obj({
 			prompt: described(str(), "Self-contained task for Antigravity; include all context it needs."),
 			cwd: opt(described(str(), "Working folder; defaults to the session's working folder.")),
-			model: opt(described(str(), "Alias (flash, pro, gemini, sonnet, opus) or exact agy model name.")),
+			model: opt(described(str(), AGY_MODEL_PARAM_DESCRIPTION)),
 			thinking: opt(described(str(), "low, medium, high or xhigh.")),
 			conversationId: opt(described(str(), "Continue an agy conversation with this id (from a previous result).")),
 			timeoutMinutes: opt(described(num(), `Run cap in minutes (default ${DEFAULT_TIMEOUT_MIN}).`)),

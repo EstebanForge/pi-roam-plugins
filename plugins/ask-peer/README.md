@@ -18,7 +18,7 @@ pi-roam plugin install ./plugins/ask-peer
 
 - `ask_claude`: runs `claude -p --output-format stream-json` (Claude Code). Parameters: `prompt`, `cwd`, `model` (alias `sonnet`, `opus`, `haiku`, `fable` or full id), `mode` (`full` default, `read`, `none`), `thinking` (`default`, `low`, `medium`, `high`, `xhigh`), `sessionId` (continue a Claude session), `timeoutMinutes`, `systemPrompt`, `appendSystemPrompt`.
 - `ask_codex`: runs `codex exec --json`. Parameters: `prompt`, `cwd`, `model`, `reasoningEffort` (`low`..`ultra`), `sandbox` (`danger-full-access` default, `workspace-write`, `read-only`), `sessionId` (continue a Codex session), `timeoutMinutes`.
-- `ask_antigravity`: runs `agy ... -p` (Antigravity). Parameters: `prompt`, `cwd`, `model` (alias `flash`, `pro`, `gemini`, `sonnet`, `opus` or exact agy model name), `thinking` (`low`..`xhigh`), `conversationId` (continue a conversation), `timeoutMinutes`.
+- `ask_antigravity`: runs `agy ... -p` (Antigravity). Parameters: `prompt`, `cwd`, `model` (exact agy slug or base slug from `agy models`, or short alias `sonnet`, `opus`; default `gemini-helium` at `medium`), `thinking` (`low`..`xhigh`), `conversationId` (continue a conversation), `timeoutMinutes`.
 
 Each runs the peer in the session's working folder on the machine Pi Roam's server runs on (a session on another machine is refused), with the peer's own tool loop. The result is the final answer plus a footer with the session or conversation id (for follow-ups), model, thinking, duration, cost and tokens. The peer gets a `[TIME BUDGET]` notice matching the timeout.
 
