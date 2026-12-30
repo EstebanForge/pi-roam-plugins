@@ -1,6 +1,6 @@
 {
 	"name": "@estebanforge/pi-roam-ask-peer",
-	"version": "0.1.3",
+	"version": "0.1.4",
 	"description": "Ask Claude Code, Codex and Antigravity CLIs from Pi Roam, ported from the @estebanforge/pi-ask-* extensions.",
 	"license": "MIT",
 	"repository": {

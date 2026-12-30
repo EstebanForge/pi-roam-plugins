@@ -1,6 +1,6 @@
 {
 	"name": "@estebanforge/pi-roam-voice-input",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"description": "Dictate into the Pi Roam composer: a mic button beside Send records a clip, transcribes it through the local Parakeet sidecar, and inserts the text at the caret.",
 	"license": "MIT",
 	"repository": {
