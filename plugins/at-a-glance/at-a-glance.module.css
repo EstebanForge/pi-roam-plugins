@@ -1,6 +1,7 @@
 .page {
+	flex: 1;
 	inline-size: 100%;
-	min-block-size: 100%;
+	min-block-size: 0;
 	overflow-y: auto;
 	background: var(--semantic-color-background-canvas);
 }
@@ -9,8 +10,7 @@
 	inline-size: 100%;
 	max-inline-size: 46rem;
 	margin-inline: auto;
-	padding: var(--semantic-dimension-space-padding-large) var(--semantic-dimension-space-padding-medium)
-		var(--semantic-dimension-space-padding-xx-large);
+	padding: 0 var(--semantic-dimension-space-padding-medium) var(--semantic-dimension-space-padding-large);
 	display: flex;
 	flex-direction: column;
 	gap: var(--semantic-dimension-space-gap-large);
@@ -28,19 +28,6 @@
 	align-items: center;
 	justify-content: space-between;
 	gap: var(--semantic-dimension-space-gap-medium);
-}
-
-.titleLeading {
-	min-inline-size: 0;
-	display: flex;
-	align-items: center;
-	gap: var(--semantic-dimension-space-gap-small);
-}
-
-.menuBtn {
-	flex: none;
-	inline-size: var(--semantic-dimension-size-x-large);
-	block-size: var(--semantic-dimension-size-x-large);
 }
 
 .titleGroup {

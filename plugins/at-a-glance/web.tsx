@@ -1,7 +1,7 @@
 import { defineFacet, Translations } from "@earendil-works/pi-roam/v1";
-import { appView, InboxIcon } from "@earendil-works/pi-roam/v1/web";
-import { AtAGlanceView } from "./at-a-glance-app.tsx";
-import { AtAGlanceApp } from "./contract.ts";
+import { appView, InboxIcon, thingPage } from "@earendil-works/pi-roam/v1/web";
+import { AtAGlanceAppView, AtAGlanceBoardView } from "./at-a-glance-app.tsx";
+import { AtAGlanceApp, AtAGlanceBoard, BoardView } from "./contract.ts";
 import { messages } from "./messages.ts";
 
 export default defineFacet((_host, self) => {
@@ -9,7 +9,19 @@ export default defineFacet((_host, self) => {
 		id: AtAGlanceApp,
 		title: messages.message("app"),
 		icon: InboxIcon,
-		component: AtAGlanceView,
+		component: AtAGlanceAppView,
+	});
+	thingPage(self, AtAGlanceBoard, {
+		title: messages.message("app"),
+		icon: InboxIcon,
+		views: [
+			{
+				id: BoardView,
+				title: messages.message("app"),
+				area: "main",
+				component: AtAGlanceBoardView,
+			},
+		],
 	});
 	self.contribute(Translations, messages.translations);
 });

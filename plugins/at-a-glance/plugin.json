@@ -1,9 +1,9 @@
 {
 	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
 	"name": "estebanforge.ataglance",
-	"version": "0.1.3",
+	"version": "0.2.0",
 	"title": "At a glance",
-	"description": "At a glance app showing pending Inbox requests, active, unread, and recent sessions across projects, plus the quick-chat composer.",
+	"description": "At a glance app showing pending Inbox requests, active, unread, and recent sessions across projects, plus the quick-chat composer, hosted in Coding's frame with its real sidebar.",
 	"icon": "inbox",
 	"requires": ["pi.sessions", "pi.coding"]
 }

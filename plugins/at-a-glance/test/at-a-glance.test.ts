@@ -3,19 +3,16 @@ import test, { describe } from "node:test";
 import type { EpochMs, KindName, RequestId, WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { CodingApp } from "@earendil-works/pi-roam/v1/coding";
 import { ReadAt, SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
-import type { ChildRow } from "@earendil-works/pi-roam/v1";
-import { ActiveSessions, AtAGlanceApp, RecentSessions, UnreadSessions } from "../contract.ts";
+import { ActiveSessions, AtAGlanceApp, AtAGlanceBoard, BoardView, RecentSessions, UnreadSessions } from "../contract.ts";
 import {
 	dedupeSections,
 	inboxHref,
 	inboxRequestHref,
 	matchesQuery,
 	pageState,
-	railStatusOf,
 	type SessionListRow,
 	sessionCodingDestination,
 	sessionTarget,
-	sortRailChildren,
 } from "../view-model.ts";
 
 function makeRow(
@@ -43,6 +40,12 @@ function makeRow(
 		...overrides,
 	};
 }
+
+test("the board thing and view are the host the app redirects into", () => {
+	assert.equal(AtAGlanceBoard.name, "estebanforge.ataglance.board");
+	assert.equal(AtAGlanceBoard.kind, "thing");
+	assert.equal(BoardView, "estebanforge.ataglance.board");
+});
 
 test("selection contracts target sessions below root sorted newest first", () => {
 	assert.equal(AtAGlanceApp, "estebanforge.ataglance.app");
@@ -130,32 +133,6 @@ test("routing helpers target Coding workspaces and Inbox routes", () => {
 });
 
 describe("view-model derivations", () => {
-	function child(id: string, name: string, presence: Record<string, unknown>, kind: KindName = SessionWorkspace.name as KindName): ChildRow {
-		return { row: id, kind, name, parent: "pi-root", presence } as unknown as ChildRow;
-	}
-	function present(overrides: Record<string, unknown> = {}) {
-		return { kind: "present", touchedAt: 1000, attention: "none", summary: { run: "idle", busy: 0, answeredAt: 500, main: "1" }, marks: {}, ...overrides };
-	}
-
-	test("derives the rail status from the host markOf rule", () => {
-		assert.equal(railStatusOf(child("s1", "a", { kind: "inert" })).status, "idle");
-		assert.equal(railStatusOf(child("s1", "a", present({ attention: "failed", summary: { reason: "boom" } }))).status, "failed");
-		assert.equal(railStatusOf(child("s1", "a", present({ attention: "failed", summary: { reason: "boom" } }))).reason, "boom");
-		assert.equal(railStatusOf(child("s1", "a", present({ attention: "working" }))).status, "working");
-		assert.equal(railStatusOf(child("s1", "a", present({ marks: { [ReadAt.name]: 400 }, summary: { answeredAt: 500 } }))).status, "unread");
-		assert.equal(railStatusOf(child("s1", "a", present({ summary: { answeredAt: 500 } }))).status, "idle");
-	});
-
-	test("orders rail children: sessions newest first, then places by name", () => {
-		const rows = [
-			child("p-b", "beta", { kind: "inert" }, "project" as KindName),
-			child("s-old", "old", present({ touchedAt: 100 })),
-			child("p-a", "alpha", { kind: "inert" }, "project" as KindName),
-			child("s-new", "new", present({ touchedAt: 300 })),
-		];
-		assert.deepEqual(sortRailChildren(rows).map((row) => row.name), ["new", "old", "alpha", "beta"]);
-	});
-
 	test("derives the page sections, counts and flags", () => {
 		const active = makeRow("a1", "Active", { attention: "working" });
 		const unread = makeRow("u1", "Unread", { summary: { run: "idle", busy: 0, answeredAt: 900, main: "1" }, marks: { [ReadAt.name]: 500 } });

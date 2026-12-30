@@ -1,4 +1,4 @@
-import type { ChildRow, EpochMs, RequestId, SelectionRow, WorkspaceId } from "@earendil-works/pi-roam/v1";
+import type { RequestId, SelectionRow, WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { CodingApp } from "@earendil-works/pi-roam/v1/coding";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import { homePath } from "@earendil-works/pi-roam/v1/web";
@@ -61,32 +61,6 @@ export function inboxHref(): string {
 
 export function inboxRequestHref(request: RequestId): string {
 	return homePath(["~inbox", request], CodingApp);
-}
-
-/** A session row's status, for the Coding rail drawer's rows and the lists alike (the host's `markOf` rule). */
-export type RailStatus = "failed" | "working" | "unread" | "idle";
-
-/** A rail child's status and failure reason; an inert or absent row is idle. */
-export function railStatusOf(child: ChildRow): { readonly status: RailStatus; readonly reason: string | undefined } {
-	if (child.presence.kind !== "present") return { status: "idle", reason: undefined };
-	return { status: markOf(child.presence), reason: reasonOf(child.presence) };
-}
-
-function childTouchedAt(child: ChildRow): EpochMs {
-	return child.presence.kind === "present" ? child.presence.touchedAt : (0 as EpochMs);
-}
-
-/** The rail's children in their order: sessions newest first, then places by name. */
-export function sortRailChildren(rows: readonly ChildRow[]): readonly ChildRow[] {
-	const sessions: ChildRow[] = [];
-	const places: ChildRow[] = [];
-	for (const row of rows) {
-		if (row.kind === SessionWorkspace.name) sessions.push(row);
-		else places.push(row);
-	}
-	sessions.sort((a, b) => childTouchedAt(b) - childTouchedAt(a));
-	places.sort((a, b) => a.name.localeCompare(b.name));
-	return [...sessions, ...places];
 }
 
 /** What a session list's hold says: the kind and, when ready, its rows. */

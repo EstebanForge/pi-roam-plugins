@@ -1,36 +1,33 @@
-import { Button, IconButton, Text } from "@earendil-works/elanor-react";
+import { Button, Text } from "@earendil-works/elanor-react";
 import { PI_WORKSPACE, type RequestView, type WorkspaceId } from "@earendil-works/pi-roam/v1";
+import { CodingApp } from "@earendil-works/pi-roam/v1/coding";
 import {
 	AddIcon,
 	type AppProps,
 	ChevronRightIcon,
 	CloseIcon,
-	DockToRightIcon,
 	ErrorLine,
 	InboxIcon,
-	MenuIcon,
 	navigate,
 	NotAvailable,
 	SearchField,
 	TaskAltIcon,
+	type ThingViewProps,
 	useAction,
 	useComponent,
 	useLinks,
 	useMe,
 	useMessages,
-	useNarrowViewport,
 	useSelection,
-	useSheet,
+	useThings,
 	useWorkspace,
 } from "@earendil-works/pi-roam/v1/web";
-import { TitleBarItem, usePhoneNavigation, useSharedPhoneBar } from "@earendil-works/pi-roam/v1/web/chrome";
-import { StartComposer, useDrawerSwipe } from "@earendil-works/pi-roam/v1/web/coding";
+import { StartComposer } from "@earendil-works/pi-roam/v1/web/coding";
 import { markOf, reasonOf, SessionMark, TimeAgo } from "@earendil-works/pi-roam/v1/web/sessions";
-import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
 import styles from "./at-a-glance.module.css";
 import { LoadingStatus } from "./loading-status.tsx";
-import { CodingRailDrawer } from "./coding-rail-drawer.tsx";
-import { ActiveSessions, RecentSessions, UnreadSessions } from "./contract.ts";
+import { ActiveSessions, AtAGlanceBoard, RecentSessions, UnreadSessions } from "./contract.ts";
 import { type InboxState, useAtAGlanceInbox } from "./inbox-state.ts";
 import { messages } from "./messages.ts";
 import {
@@ -44,12 +41,34 @@ import {
 
 const INFO = ["info"] as const;
 
-export function AtAGlanceView(_props: AppProps) {
+/**
+ * The app is a shim: it sends the reader to the board thing inside Coding, whose frame owns the real rail (pinned,
+ * rail sections, things switch, foot, shared phone bar), so at-a-glance never clones the sidebar.
+ */
+export function AtAGlanceAppView(_props: AppProps) {
+	const { t } = useMessages(messages);
+	const links = useLinks();
+	// PI_WORKSPACE is the "" sentinel: the address needs Pi's real id, which its info carries.
 	const pi = useWorkspace(PI_WORKSPACE, INFO);
+	const piId = pi.kind === "ready" ? pi.held.data.info.workspace : undefined;
+	const boards = useThings(PI_WORKSPACE, { kind: AtAGlanceBoard });
+	const board = boards.kind === "ready" ? boards.rows[0] : undefined;
+	useEffect(() => {
+		if (board === undefined || piId === undefined) return;
+		links.replace({ kind: "thing", workspace: piId, thing: board.thing }, { kind: "app", app: CodingApp });
+	}, [board, links, piId]);
 	if (pi.kind === "unavailable") return <NotAvailable />;
 	if (pi.kind === "failed") return <ErrorLine text={pi.error} />;
-	if (pi.kind !== "ready") return null;
-	return <AtAGlanceContent pi={pi.held.data.info.workspace} />;
+	if (boards.kind === "unavailable") return <NotAvailable />;
+	if (boards.kind === "failed") return <ErrorLine text={boards.error} />;
+	if (boards.kind === "ready" && board === undefined) return <ErrorLine text={t("boardMissing")} />;
+	if (board === undefined || piId === undefined) return <LoadingStatus label={t("loading")} />;
+	return null;
+}
+
+/** The board thing's view, drawn by Coding's main area beside its rail. */
+export function AtAGlanceBoardView({ workspace }: ThingViewProps<typeof AtAGlanceBoard>) {
+	return <AtAGlanceContent pi={workspace} />;
 }
 
 function AtAGlanceContent({ pi }: { readonly pi: WorkspaceId }) {
@@ -66,45 +85,6 @@ function AtAGlanceContent({ pi }: { readonly pi: WorkspaceId }) {
 	const [query, setQuery] = useState("");
 	const [composerOpen, setComposerOpen] = useState(false);
 
-	const narrow = useNarrowViewport();
-	const shared = useSharedPhoneBar();
-	const sheet = useSheet();
-	const drawerOpen = sheet.isOpen("sessions");
-	const { open: openSheet, close: closeSheet } = sheet;
-	const openDrawer = useCallback(() => openSheet("sessions"), [openSheet]);
-	const pageRef = useRef<HTMLElement>(null);
-	const swipe = useDrawerSwipe({
-		side: "start",
-		within: pageRef,
-		enabled: narrow,
-		open: drawerOpen,
-		onOpen: openDrawer,
-	});
-	const drawerShown = drawerOpen || swipe.swiping;
-
-	useEffect(() => {
-		const focused = document.activeElement;
-		if (drawerShown && focused instanceof HTMLElement && pageRef.current?.contains(focused)) {
-			focused.blur();
-		}
-	}, [drawerShown]);
-
-	const drawerButton = useMemo(
-		() => (
-			<IconButton
-				aria-label={t("openSessions")}
-				className={shared ? undefined : styles.menuBtn}
-				data-at-a-glance-menu=""
-				density={shared ? "default" : "compact"}
-				hierarchy="tertiary"
-				onClick={openDrawer}
-			>
-				{shared ? <DockToRightIcon /> : <MenuIcon />}
-			</IconButton>
-		),
-		[openDrawer, shared, t],
-	);
-
 	const { grouped, filtered, hasQuery, totalMatches, needsYouCount, hasFailed, allCaughtUp, inboxHasIssue, activeHasIssue, unreadHasIssue } =
 		useMemo(
 			() =>
@@ -119,22 +99,13 @@ function AtAGlanceContent({ pi }: { readonly pi: WorkspaceId }) {
 		);
 
 	return (
-		<section className={styles.page} data-at-a-glance="" aria-label={t("app")} ref={pageRef}>
-			{shared ? (
-				<SharedSessionsNav button={drawerButton} />
-			) : narrow ? (
-				<TitleBarItem id="estebanforge.ataglance.rail-open">{drawerButton}</TitleBarItem>
-			) : null}
-
+		<section className={styles.page} data-at-a-glance="" aria-label={t("app")}>
 			<div className={styles.content}>
 				<header className={styles.header}>
 					<div className={styles.headerTop}>
-						<div className={styles.titleLeading}>
-							{!narrow && drawerButton}
-							<div className={styles.titleGroup}>
-								<h1 className={styles.title}>{t("app")}</h1>
-								<p className={styles.subtitle}>{t("subtitle")}</p>
-							</div>
+						<div className={styles.titleGroup}>
+							<h1 className={styles.title}>{t("app")}</h1>
+							<p className={styles.subtitle}>{t("subtitle")}</p>
 						</div>
 						{Composer !== undefined && (
 							<Button
@@ -292,22 +263,8 @@ function AtAGlanceContent({ pi }: { readonly pi: WorkspaceId }) {
 				)}
 			</div>
 
-			<CodingRailDrawer
-				needsYouCount={needsYouCount}
-				onClose={closeSheet}
-				onNewSession={Composer !== undefined ? () => setComposerOpen(true) : undefined}
-				open={drawerShown}
-				pi={pi}
-				shared={shared}
-				swipe={swipe}
-			/>
 		</section>
 	);
-}
-
-function SharedSessionsNav({ button }: { readonly button: ReactNode }) {
-	usePhoneNavigation({ rail: button, row: undefined, notice: undefined });
-	return null;
 }
 
 function NeedsYouSection({
