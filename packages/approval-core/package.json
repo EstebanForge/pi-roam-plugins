@@ -1,6 +1,6 @@
 {
 	"name": "@estebanforge/pi-roam-approval-core",
-	"version": "0.2.0",
+	"version": "0.3.0",
 	"description": "Shared approval gate for Pi Roam plugins: one deep module over the native approval request (memo, argument-change and state-fingerprint refusal, edited-draft mapping, raise and park, refusal wording) with a small policy seam per plugin.",
 	"license": "MIT",
 	"repository": {
@@ -16,6 +16,10 @@
 		"./form.module.css": "./dist/form.module.css",
 		"./result": "./dist/result.js",
 		"./result.module.css": "./dist/result.module.css",
+		"./plugin": "./dist/plugin.js",
+		"./plugin-server": "./dist/plugin-server.js",
+		"./plugin-web": "./dist/plugin-web.js",
+		"./plugin-worker": "./dist/plugin-worker.js",
 		"./package.json": "./package.json"
 	},
 	"files": [
@@ -27,7 +31,11 @@
 		"index.ts",
 		"schema.ts",
 		"form.tsx",
-		"result.tsx"
+		"result.tsx",
+		"plugin.ts",
+		"plugin-server.ts",
+		"plugin-web.ts",
+		"plugin-worker.ts"
 	],
 	"engines": {
 		"node": ">=26.15.1"
@@ -42,7 +50,7 @@
 		"format": "biome check --write .",
 		"build": "node ../../scripts/build-package.mjs",
 		"prepack": "node ../../scripts/build-package.mjs",
-		"check": "npm run typecheck && node --disable-warning=ExperimentalWarning -e \"import('./index.ts').then((m) => { if (Object.keys(m).length === 0) process.exit(1) })\"",
+		"check": "npm run typecheck && node --disable-warning=ExperimentalWarning -e \"Promise.all([import('./index.ts'), import('./plugin.ts'), import('./plugin-server.ts'), import('./plugin-worker.ts')]).then((mods) => { if (mods.some((m) => Object.keys(m).length === 0)) process.exit(1) })\"",
 		"test": "node --disable-warning=ExperimentalWarning --import @earendil-works/pi-roam/v1/testing/register --test --test-timeout=120000 \"test/*.test.ts\"",
 		"typecheck": "node ../../node_modules/typescript/bin/tsc -p tsconfig.json"
 	}

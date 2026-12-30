@@ -1,5 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { plugin } from "@earendil-works/pi-roam/v1";
+import { hook, ToolTask } from "@earendil-works/pi-roam/v1/worker";
+import { defineApprovalRequest } from "../plugin.ts";
+import { defineApprovalServerFacet } from "../plugin-server.ts";
+import { defineApprovalWorkerFacet } from "../plugin-worker.ts";
 import {
 	type ApprovalGatePolicy,
 	ApprovalAnswerSchema,
@@ -252,5 +257,25 @@ describe("approval result links", () => {
 			message: "Slack: message deleted (permanent).",
 		});
 		assert.deepEqual(parseApprovalResult("Done.", { url: "javascript:alert(1)" }), { message: "Done." });
+	});
+});
+
+describe("approval plugin kit", () => {
+	it("defines the plugin's approval request and its server and worker facets", () => {
+		const testPlugin = plugin("test.approval");
+		const request = defineApprovalRequest(testPlugin, {
+			title: "Approve a test write",
+			waiting: "Waiting for a person to approve the test write",
+		});
+		assert.equal(request.name, "test.approval.approval");
+		assert.equal(typeof defineApprovalServerFacet(request), "object");
+		const worker = defineApprovalWorkerFacet({
+			plugin: testPlugin,
+			section: "test",
+			guidance: "guidance",
+			tools: () => [],
+			gate: () => hook(ToolTask, {}),
+		});
+		assert.equal(typeof worker, "object");
 	});
 });

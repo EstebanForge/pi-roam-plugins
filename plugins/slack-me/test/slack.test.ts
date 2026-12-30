@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
+import { fileURLToPath } from "node:url";
+import { BACKGROUND_CONTEXT } from "@earendil-works/pi-roam/v1";
+import { pluginFacet } from "@earendil-works/pi-roam/v1/testing";
 import { _resetAuthCache } from "../lib/auth.ts";
 import { applyEdit, approved, decisionOf, questionFor } from "../gate.ts";
 import { slackTools } from "../tools.ts";
@@ -138,5 +141,13 @@ describe("slack gate drafts with blocks", () => {
 		assert.equal(withoutBlocks?.draft, "hello");
 		const updateWithBlocks = questionFor("slack_update_message", { channel: "C1", ts: "1.2", text: "fallback", blocks: [{ type: "section" }] });
 		assert.equal(updateWithBlocks?.draft, undefined);
+	});
+});
+
+describe("plugin facets", () => {
+	it("builds its server and worker facets as production does", async () => {
+		const dir = fileURLToPath(new URL("../", import.meta.url));
+		await pluginFacet(dir, "server", BACKGROUND_CONTEXT);
+		await pluginFacet(dir, "worker", BACKGROUND_CONTEXT);
 	});
 });

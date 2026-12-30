@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { fileURLToPath } from "node:url";
+import { BACKGROUND_CONTEXT } from "@earendil-works/pi-roam/v1";
+import { pluginFacet } from "@earendil-works/pi-roam/v1/testing";
 import { applyEdit, approved, decisionOf, questionFor, WRITE_TOOLS } from "../gate.ts";
 import { parseGitLog } from "../lib/git.ts";
 import { gitMeTools } from "../tools.ts";
@@ -57,5 +60,13 @@ describe("approval drafts", () => {
 		assert.equal(question?.field, "body");
 		assert.deepEqual(applyEdit(question!, { pr: 12, body: "LGTM" }, "LGTM, one nit"), { pr: 12, body: "LGTM, one nit" });
 		assert.equal(decisionOf({ status: "resolved", result: { allow: true, text: "edited" } }).text, "edited");
+	});
+});
+
+describe("plugin facets", () => {
+	it("builds its server and worker facets as production does", async () => {
+		const dir = fileURLToPath(new URL("../", import.meta.url));
+		await pluginFacet(dir, "server", BACKGROUND_CONTEXT);
+		await pluginFacet(dir, "worker", BACKGROUND_CONTEXT);
 	});
 });

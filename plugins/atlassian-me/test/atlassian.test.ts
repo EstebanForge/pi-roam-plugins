@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { fileURLToPath } from "node:url";
+import { BACKGROUND_CONTEXT } from "@earendil-works/pi-roam/v1";
+import { pluginFacet } from "@earendil-works/pi-roam/v1/testing";
 import { approved, questionFor, WRITE_TOOLS } from "../gate.ts";
 import { atlassianTools, enabledTools, groupOf } from "../tools.ts";
 
@@ -114,5 +117,13 @@ describe("atlassian result links", () => {
 			if (saved === undefined) delete process.env.ATLASSIAN_BASE_URL;
 			else process.env.ATLASSIAN_BASE_URL = saved;
 		}
+	});
+});
+
+describe("plugin facets", () => {
+	it("builds its server and worker facets as production does", async () => {
+		const dir = fileURLToPath(new URL("../", import.meta.url));
+		await pluginFacet(dir, "server", BACKGROUND_CONTEXT);
+		await pluginFacet(dir, "worker", BACKGROUND_CONTEXT);
 	});
 });

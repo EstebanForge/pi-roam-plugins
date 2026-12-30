@@ -4,6 +4,7 @@
 
 ### Changed
 
+- the approval request definition, server facet, web facet and worker extension now come from the shared approval plugin kit (`@estebanforge/pi-roam-approval-core/plugin`, `/plugin-server`, `/plugin-web`, `/plugin-worker`); the plugin keeps its policy, tool definitions and wording. Requires `@estebanforge/pi-roam-approval-core` ^0.3.0.
 - the tools go through the shared session core tool bridge (`@estebanforge/pi-roam-session-core`): the duplicated `ToolDefinition` types and tool adapter are gone, and the session-folder lookup comes from `sessionFolder`.
 
 ## [0.2.0] - 2026-12-28

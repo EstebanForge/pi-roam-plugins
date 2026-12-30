@@ -4,6 +4,7 @@
 
 ### Changed
 
+- the approval request definition, server facet and web facet now come from the shared approval plugin kit (`@estebanforge/pi-roam-approval-core/plugin`, `/plugin-server`, `/plugin-web`); the worker keeps its tools-switch `thingHarness`, and the plugin keeps its policy, tool definitions and wording. Requires `@estebanforge/pi-roam-approval-core` ^0.3.0.
 - the tools go through the shared session core tool bridge (`@estebanforge/pi-roam-session-core`): the duplicated `ToolDefinition` types and tool adapter are gone; the download path check and write result mapping stay as the bridge's policy.
 
 ## [0.2.0] - 2026-12-28

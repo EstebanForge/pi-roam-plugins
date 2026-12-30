@@ -1,7 +1,4 @@
-import { defineFacet } from "@earendil-works/pi-roam/v1";
-import { serveRequestTypes } from "@earendil-works/pi-roam/v1/server";
+import { defineApprovalServerFacet } from "@estebanforge/pi-roam-approval-core/plugin-server";
 import { GitMeApproval } from "./contract.ts";
 
-export default defineFacet((_host, self) => {
-	serveRequestTypes(self, [GitMeApproval]);
-});
+export default defineApprovalServerFacet(GitMeApproval);

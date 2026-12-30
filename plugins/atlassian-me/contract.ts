@@ -1,26 +1,13 @@
 // The Atlassian approval request: a person in the session answers a write tool's call on its card (or in the Inbox)
 // before the call runs. Raised by the gate from the call it parks (`notice: false`: its settlement wakes the call).
 
-import { admin, bool, editor, method, obj, opt, participant, str, viewer, type Static } from "@earendil-works/pi-roam/v1";
-import { ApprovalAnswerSchema, ApprovalInputSchema } from "@estebanforge/pi-roam-approval-core/schema";
+import { admin, bool, editor, method, obj, opt, str, viewer, type Static } from "@earendil-works/pi-roam/v1";
+import { defineApprovalRequest } from "@estebanforge/pi-roam-approval-core/plugin";
 import { messages } from "./messages.ts";
 import { atlassianPlugin } from "./plugin.ts";
 
-export const AtlassianApproval = atlassianPlugin.request("approval", {
-	version: 2,
-	input: ApprovalInputSchema,
-	answer: ApprovalAnswerSchema,
-	// Version 1 was { tool, title, summary } answered with { allow }: both carry over as they are.
-	migrate: {
-	input: (old) => old as Static<typeof ApprovalInputSchema>,
-	answer: (old) => old as Static<typeof ApprovalAnswerSchema>,
-	},
-	answeredBy: { atLeast: participant },
-	raisedBy: "agents",
-	workerRaise: true,
-	notice: false,
+export const AtlassianApproval = defineApprovalRequest(atlassianPlugin, {
 	title: "Approve an Atlassian write",
-	describe: ({ tool, title }) => `${tool}: ${title}`,
 	waiting: "Waiting for a person to approve the Atlassian write",
 });
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- the approval plugin kit: `./plugin` (`defineApprovalRequest`), `./plugin-server` (`defineApprovalServerFacet` / `serveApprovalRequests`), `./plugin-web` (`defineApprovalWebFacet` / `serveApprovalWeb`) and `./plugin-worker` (`defineApprovalWorkerFacet`). The git-me, Asana, Slack and Atlassian plugins now supply only their policy, tool definitions and wording; their duplicated request definitions, server facets and web facets are gone, and the git-me, Asana and Slack worker wiring is gone (Atlassian keeps its tools-switch worker).
+
 ## [0.2.0] - 2026-12-28
 
 ### Added

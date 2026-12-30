@@ -1,5 +1,6 @@
 import { defineFacet } from "@earendil-works/pi-roam/v1";
-import { serveRequestTypes, thingServer } from "@earendil-works/pi-roam/v1/server";
+import { thingServer } from "@earendil-works/pi-roam/v1/server";
+import { serveApprovalRequests } from "@estebanforge/pi-roam-approval-core/plugin-server";
 import { AtlassianApproval, AtlassianSwitches, AtlassianToolsKind } from "./contract.ts";
 import { atlassianPlugin } from "./plugin.ts";
 
@@ -15,7 +16,7 @@ const ToolsSwitches = atlassianPlugin.thingValue(AtlassianToolsKind, "switches",
 });
 
 export default defineFacet((host, self) => {
-	serveRequestTypes(self, [AtlassianApproval]);
+	serveApprovalRequests(self, AtlassianApproval);
 	thingServer(host, AtlassianToolsKind, {
 		values: [ToolsSwitches],
 		implement: ({ thing, self }) => {
