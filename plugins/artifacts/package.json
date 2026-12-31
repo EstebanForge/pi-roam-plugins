@@ -1,6 +1,6 @@
 {
 	"name": "@estebanforge/pi-roam-artifacts",
-	"version": "0.2.1",
+	"version": "0.3.0",
 	"description": "Agent-declared visual deliverables for Pi Roam sessions: an artifact tool and an Artifacts side panel (markdown, HTML, images, links), and drawings and pictures in answers.",
 	"license": "MIT",
 	"repository": {

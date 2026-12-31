@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.1.10] - 2026-12-31
 
 ### Added
 
@@ -8,6 +8,10 @@
 - Models carry Anthropic's list prices from pi.dev's model list (not billed on a plan, but they count toward its limits), refreshed every four hours and cached.
 - A reached Claude plan limit says which window it is (5-hour, weekly, weekly Opus or weekly Sonnet) and when it ends.
 - The Claude Code session is resumed after a Stop or a restart of Pi instead of sending the whole transcript again, keeping its prompt cache warm; falls back to a new session when it can't be resumed.
+
+### Changed
+
+- Requires `@estebanforge/pi-roam-acp-core` ^0.3.0.
 
 ## [0.1.9] - 2026-12-30
 

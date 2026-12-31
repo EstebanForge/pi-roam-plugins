@@ -1,7 +1,7 @@
 {
 	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
 	"name": "estebanforge.artifacts",
-	"version": "0.2.1",
+	"version": "0.3.0",
 	"title": "Artifacts",
 	"description": "Agent-declared visual deliverables for a session's right panel (markdown pages, self-contained HTML, image slideshows and links), and drawings and pictures in answers when turned on.",
 	"icon": "auto_awesome",

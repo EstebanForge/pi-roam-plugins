@@ -1,6 +1,6 @@
 {
 	"name": "@estebanforge/pi-roam-antigravity-provider",
-	"version": "0.1.10",
+	"version": "0.1.11",
 	"description": "Antigravity as a model provider of Pi Roam: requests go through the agy command (agy acp) and its own login.",
 	"license": "MIT",
 	"repository": {
@@ -36,7 +36,7 @@
 		"test": "node --disable-warning=ExperimentalWarning --test --test-timeout=120000 \"test/*.test.ts\""
 	},
 	"dependencies": {
-		"@estebanforge/pi-roam-acp-core": "^0.2.0",
+		"@estebanforge/pi-roam-acp-core": "^0.3.0",
 		"@estebanforge/pi-roam-agy-models": "^0.1.0"
 	}
 }

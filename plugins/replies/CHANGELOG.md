@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.1.0] - 2026-12-30
+## [0.1.0] - 2026-12-31
 
 ### Added
 
@@ -9,3 +9,7 @@
 - A highlight marks the words that matter most in the latest answer.
 - Next steps an answer brings itself (drawn answers from Visuals) show above the message box, and no model is asked.
 - Suggested replies can be turned off per conversation in Coding's sidebar menu or by telling the agent, kept per person on the server.
+
+### Fixed
+
+- the Paste pill keeps a digest of what was copied in browser storage instead of the copied text, and a failed clipboard read no longer uses the pill up.
