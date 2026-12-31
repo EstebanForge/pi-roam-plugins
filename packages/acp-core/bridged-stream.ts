@@ -120,7 +120,8 @@ async function openSession<D>(
 	tools: readonly Tool[],
 	resume?: SavedSession,
 ): Promise<AgentSession> {
-	const env = options.env ?? {};
+	// The worker's environment is the fallback: adapters resolve their CLI from PATH and their *_BIN overrides there.
+	const env: Record<string, string> = options.env ?? (process.env as Record<string, string>);
 	const spec = adapter.spawn(env);
 	const port = await ensureMcpServer();
 	const stateDir = options.stateDir;
@@ -354,6 +355,8 @@ export function streamAcpBridged<D>(
 		let pendingPrompt: string | undefined;
 		let emptyRetries = 0;
 		let transientRetries = 0;
+		/** Tokens the agent reported as its current context (`usage_update.used`); what compaction measures. */
+		let contextUsed: number | undefined;
 
 		const ensureStart = () => {
 			if (started) return;
@@ -448,6 +451,8 @@ export function streamAcpBridged<D>(
 			output.usage.output += est.outputTokens;
 			output.usage.reasoning = (output.usage.reasoning ?? 0) + est.reasoningTokens;
 			output.usage.totalTokens += est.totalTokens;
+			// A parked turn books output only; the agent's own context size keeps compaction's measure honest.
+			if (contextUsed !== undefined) output.usage.totalTokens = contextUsed;
 			calculateCost(model, output.usage);
 			output.stopReason = "toolUse";
 			stream.push({ type: "done", reason: "toolUse", message: output });
@@ -610,6 +615,7 @@ export function streamAcpBridged<D>(
 					// A new prompt: its own usage estimate and its own native-tool refusal record (a parked turn keeps both).
 					textBuf = "";
 					thoughtBuf = "";
+					contextUsed = undefined;
 					active.refusedNative = false;
 					active.started = true;
 					const last = context.messages[context.messages.length - 1] as
@@ -654,6 +660,7 @@ export function streamAcpBridged<D>(
 							if (!transient && pendingText.length >= 120) flushText();
 						}
 					} else if (update.kind === "thought") appendDelta("thinking", update.delta);
+					else if (update.kind === "usage") contextUsed = update.used;
 				};
 				active.onToolCall = () => {
 					// Collect parallel tools/call requests that arrive together, then park.
@@ -711,6 +718,7 @@ export function streamAcpBridged<D>(
 					thoughtBuf = "";
 					pendingText = "";
 					transient = false;
+					contextUsed = undefined;
 
 					// Continue with a fresh session for the same prompt.
 					const freshTools = getCurrentTools(context.messages);
@@ -741,6 +749,8 @@ export function streamAcpBridged<D>(
 					output.usage.reasoning = (output.usage.reasoning ?? 0) + est.reasoningTokens;
 					output.usage.totalTokens += est.totalTokens;
 				}
+				// The agent's own context size is what compaction measures; the adapter's usage is what was billed.
+				if (contextUsed !== undefined) output.usage.totalTokens = contextUsed;
 				calculateCost(model, output.usage);
 				const mapped = mapStopReason(result.stopReason, adapter.name);
 				const answered = output.content.some(

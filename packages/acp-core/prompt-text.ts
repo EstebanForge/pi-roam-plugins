@@ -53,12 +53,12 @@ const TOOL_RESULTS_OMITTED_MARKER = "[Earlier tool results omitted to fit the pr
 /** Share of the budget the system prompt may take before it is clipped. */
 const SYSTEM_BUDGET_SHARE = 0.6;
 
-function byteLength(text: string): number {
+export function byteLength(text: string): number {
 	return Buffer.byteLength(text, "utf8");
 }
 
 /** Longest prefix of `text` within `maxBytes` UTF-8 bytes, never splitting a surrogate pair. */
-function prefixByBytes(text: string, maxBytes: number): string {
+export function prefixByBytes(text: string, maxBytes: number): string {
 	if (maxBytes <= 0) return "";
 	if (byteLength(text) <= maxBytes) return text;
 	let low = 0;
@@ -145,7 +145,30 @@ function currentInputIndex(messages: TranscriptContext["messages"]): number {
 	return -1;
 }
 
+/** The system prompt text of `context` (every system message replayed into one). */
+export function currentSystemPromptText(context: TranscriptContext): string {
+	return getCurrentSystemPrompt(context.messages);
+}
+
+/** The raw text of the user message `buildPromptText` protects as the current input (undefined when none). */
+export function currentInputText(context: TranscriptContext): string | undefined {
+	const index = currentInputIndex(context.messages);
+	if (index < 0) return undefined;
+	const text = formatMessageContent(context.messages[index]!.content);
+	return text === "" ? undefined : text;
+}
+
+/** A built prompt and whether anything had to be clipped or dropped to fit the budget. */
+export interface BuiltPrompt {
+	readonly text: string;
+	readonly clipped: boolean;
+}
+
 export function buildPromptText(context: TranscriptContext, options: PromptBudgetOptions = {}): string {
+	return buildPromptTextDetailed(context, options).text;
+}
+
+export function buildPromptTextDetailed(context: TranscriptContext, options: PromptBudgetOptions = {}): BuiltPrompt {
 	const messages = context.messages;
 	const budget = Math.max(0, (options.budgetBytes ?? PROMPT_BUDGET_BYTES) - Math.max(0, options.reserveBytes ?? 0));
 	const systemPrompt = getCurrentSystemPrompt(messages);
@@ -190,11 +213,15 @@ export function buildPromptText(context: TranscriptContext, options: PromptBudge
 		}
 	}
 
+	let clipped = false;
 	// System prompt: kept whole when it fits, clipped to its share when it alone would crowd out the current input.
 	let systemSection = systemRaw;
 	if (systemSection) {
 		const systemCap = Math.max(0, Math.floor(budget * SYSTEM_BUDGET_SHARE));
-		if (byteLength(systemSection) > systemCap) systemSection = clipToBytes(systemSection, systemCap);
+		if (byteLength(systemSection) > systemCap) {
+			systemSection = clipToBytes(systemSection, systemCap);
+			clipped = true;
+		}
 	}
 
 	// Reserve both omission markers upfront so a dropped section can never push the prompt over budget.
@@ -215,6 +242,7 @@ export function buildPromptText(context: TranscriptContext, options: PromptBudge
 				remaining > SECTION_SEPARATOR_BYTES
 					? clipToBytes(systemSection, remaining - SECTION_SEPARATOR_BYTES)
 					: undefined;
+			clipped = true;
 		}
 		if (systemSection) remaining -= byteLength(systemSection) + SECTION_SEPARATOR_BYTES;
 	}
@@ -228,7 +256,10 @@ export function buildPromptText(context: TranscriptContext, options: PromptBudge
 		: 0;
 	if (protectedSection) {
 		const cap = Math.max(0, remaining - newestReserve - SECTION_SEPARATOR_BYTES);
-		if (byteLength(protectedSection) > cap) protectedSection = clipToBytes(protectedSection, cap);
+		if (byteLength(protectedSection) > cap) {
+			protectedSection = clipToBytes(protectedSection, cap);
+			clipped = true;
+		}
 		remaining -= byteLength(protectedSection) + SECTION_SEPARATOR_BYTES;
 	}
 
@@ -257,7 +288,10 @@ export function buildPromptText(context: TranscriptContext, options: PromptBudge
 	for (let i = tailBefore.length - 1; i >= 0; i--) {
 		const section = tailBefore[i]!;
 		if (take(section)) keptBefore.unshift(section);
-		else break;
+		else {
+			clipped = true;
+			break;
+		}
 	}
 	const keptHistory: string[] = [];
 	let historyOmitted = false;
@@ -281,7 +315,7 @@ export function buildPromptText(context: TranscriptContext, options: PromptBudge
 	if (protectedSection) sections.push(protectedSection);
 	if (tailOmitted) sections.push(TOOL_RESULTS_OMITTED_MARKER);
 	sections.push(...keptAfter);
-	return sections.join(SECTION_SEPARATOR);
+	return { text: sections.join(SECTION_SEPARATOR), clipped: clipped || historyOmitted || tailOmitted };
 }
 
 /**

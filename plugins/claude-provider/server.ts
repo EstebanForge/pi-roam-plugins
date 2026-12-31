@@ -4,7 +4,7 @@
 
 import { arr, obj, type Static, str } from "@earendil-works/pi-roam/v1";
 import { defineAcpProviderFacet } from "@estebanforge/pi-roam-acp-core/provider-server";
-import { discoverClaude } from "./acp/adapter.ts";
+import { claudeAdapter, discoverClaude } from "./acp/adapter.ts";
 import { type DiscoveredClaudeModel, modelFromDiscovery } from "./acp/models.ts";
 import { About, ClaudeModels, CliStatus } from "./contract.ts";
 import { messages } from "./messages.ts";
@@ -26,6 +26,7 @@ export default defineAcpProviderFacet({
 	schemas: { cliStatus: CliStatus, about: About, discovered: Discovered },
 	providerType: "claude",
 	providerName: "Claude",
+	promptBudgetBytes: claudeAdapter.promptBudgetBytes,
 	source: "Claude Code",
 	missingText: "the Claude Code ACP adapter was not found.",
 	loginText: "run `claude auth login` in a terminal to sign in.",

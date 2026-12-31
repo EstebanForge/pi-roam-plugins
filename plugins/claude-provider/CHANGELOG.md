@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- Models expose the adapter's flattened-prompt byte budget (`compat.promptBudgetBytes`) so observational memory sizes its observer prompts to fit.
+- Compaction prompts are sized from the model's context window (`compactionPromptBudget`, 2 bytes/token, capped at 550 KB): probed on haiku, a 550 KB prompt was answered intact (198.6k tokens of a 200k window), so a large compaction prompt is folded at the window budget instead of the 300 KB default.
+
 ## [0.1.10] - 2026-12-31
 
 ### Added

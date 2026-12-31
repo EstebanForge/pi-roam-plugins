@@ -17,6 +17,8 @@ const adapter: AcpAdapter<MyDiscoveredModel> = {
   effortOption: (options) => …,                    // { id: "effort", value } | undefined
   emptyAnswer: { maxRetries: 2, nudge, errorText },// continuation of a thoughts-only prompt
   transient: { detect, maxRetries, pauseMs, errorText }, // optional startup retry
+  promptBudgetBytes: 300_000,                     // flattened prompt cap for live turns
+  compactionPromptBudget: (model) => windowPromptBudgetBytes(model.contextWindow, 2.5), // optional: compaction prompts
 };
 
 const provider = createAcpProvider(adapter);
@@ -24,6 +26,15 @@ provider.stream(model, context, { ...options, discovered });
 ```
 
 The package also exports `AcpClient` and `parseConfigOptions` (for a plugin's discovery), and the protocol helpers (`mapUpdate`, `redactText`, `synthesizeUsage`, `applyModelOptions`, `JsonRpcSession`, …) for tests.
+
+## Compaction prompts
+
+A compaction request (`<conversation>…</conversation>` with pi-durable's summarization instructions) that exceeds the
+prompt budget is folded rather than clipped: `compaction-fold.ts` splits the serialized conversation into ordered parts
+and each step re-sends the earlier summary, the next part and the same instructions (the summarization prompt asks the
+model to fold an earlier summary in); only the last step streams. `windowPromptBudgetBytes` sizes that budget from the
+model's context window for adapters whose CLI was probed to accept window-sized prompts (Claude, Codex); agy keeps its
+160,000-byte cap.
 
 ## Development
 

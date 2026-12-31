@@ -180,6 +180,8 @@ export interface AcpProviderFacetOptions<
 	/** The pi-ai provider type id and display name. */
 	readonly providerType: string;
 	readonly providerName: string;
+	/** UTF-8 byte cap for the flattened text-only prompt (the adapter's `promptBudgetBytes`), exposed on each model. */
+	readonly promptBudgetBytes?: number;
 	/** The authorize answer's source label ("Claude Code", "Codex", "Antigravity"). */
 	readonly source: string;
 	/** The authorize refusal's provider-specific sentences. */
@@ -451,7 +453,9 @@ export function defineAcpProviderFacet<
 						const match = (found.value.models as Stored[]).find((m) => m.id === model);
 						if (!match) return null;
 						const discovered = options.fromStored(match);
-						return modelDefinition(withDiscoveredRow(priced(discovered), discovered)) as unknown as JsonValue;
+						return modelDefinition(
+							withDiscoveredRow(priced(discovered), discovered, options.promptBudgetBytes),
+						) as unknown as JsonValue;
 					},
 					check: async (_args: unknown, ctx: Ctx<PiRoamPrincipal>) => {
 						await runCheck(ctx);

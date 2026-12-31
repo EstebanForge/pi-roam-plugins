@@ -10,6 +10,7 @@ import type { Context } from "@earendil-works/pi-roam/v1";
 import { INPUT_ENTRY, type InputAuthor, inputAuthor } from "@earendil-works/pi-roam/v1/harness";
 import type {
 	Agent,
+	Api,
 	ConversationId,
 	Cursor,
 	EntryId,
@@ -17,6 +18,7 @@ import type {
 	EntryRecord,
 	Harness,
 	Message,
+	Model,
 	Models,
 	Page,
 	TaskId,
@@ -275,22 +277,47 @@ export type SerializedSourceEntry = {
 	truncated: boolean;
 };
 
+/** UTF-8 bytes of `text` (providers with a flattened-prompt cap count bytes, not tokens). */
+function byteLength(text: string): number {
+	return Buffer.byteLength(text, "utf8");
+}
+
+/** Longest prefix of `text` within `maxBytes` UTF-8 bytes, never splitting a surrogate pair. */
+function prefixByBytes(text: string, maxBytes: number): string {
+	if (maxBytes <= 0) return "";
+	if (byteLength(text) <= maxBytes) return text;
+	let low = 0;
+	let high = text.length;
+	while (low < high) {
+		const mid = Math.ceil((low + high) / 2);
+		if (byteLength(text.slice(0, mid)) <= maxBytes) low = mid;
+		else high = mid - 1;
+	}
+	if (low > 0 && /[\uD800-\uDBFF]/.test(text[low - 1] ?? "")) low--;
+	return text.slice(0, low);
+}
+
+/** Appended to a single source entry cut to fit the observer's chunk budget. */
+const OBSERVER_TRUNCATION_MARKER = "\n… [truncated to fit the observer budget]";
+
 /**
  * Reads renderable source entries from immutable conversation history after `afterCoverage` (and at most `maxEntryId`
- * when given), capped to `maxTokens`. Splits chunks cleanly at `pi.reset` boundaries so pre-handoff and post-handoff
- * entries never mix in the same observation, and always progresses past a single oversized entry by truncating its head.
+ * when given), capped to `maxTokens` and, when the provider declared one, to `maxBytes` of serialized text. Splits
+ * chunks cleanly at `pi.reset` boundaries so pre-handoff and post-handoff entries never mix in the same observation, and
+ * always progresses past a single oversized entry by truncating its head.
  */
 export async function sourceEntriesInRange(
 	reader: EntriesReader,
-	options: { afterCoverage: number; maxEntryId?: number; maxTokens: number },
+	options: { afterCoverage: number; maxEntryId?: number; maxTokens: number; maxBytes?: number },
 	context: Context,
 ): Promise<{ entries: SerializedSourceEntry[]; totalTokens: number; hasMore: boolean; latestResetId: number }> {
-	const { afterCoverage: coverage, maxEntryId, maxTokens } = options;
+	const { afterCoverage: coverage, maxEntryId, maxTokens, maxBytes } = options;
 	if (maxEntryId !== undefined && maxEntryId <= coverage) {
 		return { entries: [], totalTokens: 0, hasMore: false, latestResetId: 0 };
 	}
 	const entries: SerializedSourceEntry[] = [];
 	let totalTokens = 0;
+	let totalBytes = 0;
 	let hasMore = false;
 	let latestResetId = 0;
 	let cursor: Cursor | undefined;
@@ -323,18 +350,29 @@ export async function sourceEntriesInRange(
 			if (text === "") continue;
 			let tokens = estimateStringTokens(text);
 			let truncated = false;
-			if (totalTokens + tokens > maxTokens) {
+			// Each entry after the first costs two more bytes of the "\n\n" join in the prompt.
+			const separatorBytes = entries.length > 0 ? 2 : 0;
+			if (totalTokens + tokens > maxTokens || (maxBytes !== undefined && totalBytes + separatorBytes + byteLength(text) > maxBytes)) {
 				if (entries.length > 0) {
 					hasMore = true;
 					break outer;
 				}
 				// First entry alone exceeds the chunk budget: keep its head so one huge entry cannot stall coverage.
-				text = `${text.slice(0, maxTokens * 4)}\n… [truncated to fit the observer budget]`;
+				// The token cap counts characters (4 chars per token); the byte cap counts UTF-8 bytes. Apply the
+				// character cap first, then the byte cap, reserving room for the marker itself.
+				let capped = text.length > maxTokens * 4 ? text.slice(0, maxTokens * 4) : text;
+				if (maxBytes !== undefined) {
+					const markerBytes = byteLength(OBSERVER_TRUNCATION_MARKER);
+					const keepBytes = Math.max(0, maxBytes - markerBytes);
+					if (byteLength(capped) > keepBytes) capped = prefixByBytes(capped, keepBytes);
+				}
+				text = `${capped}${OBSERVER_TRUNCATION_MARKER}`;
 				tokens = estimateStringTokens(text);
 				truncated = true;
 			}
 			entries.push({ id: entry.id, text, tokens, truncated });
 			totalTokens += tokens;
+			totalBytes += separatorBytes + byteLength(text);
 			if (truncated) {
 				hasMore = i + 1 < page.items.length || page.next !== undefined;
 				break outer;
@@ -419,6 +457,51 @@ function sleepAbortable(ms: number, signal?: AbortSignal): Promise<void> {
 	});
 }
 
+/**
+ * The flattened-prompt byte cap a provider declared on its model (`compat.promptBudgetBytes`, set by ACP providers):
+ * a longer prompt is clipped silently on the text-only path, so the memory agents size their chunks to fit it.
+ */
+export function modelPromptBudgetBytes(model: Model<Api> | undefined): number | undefined {
+	const compat = (model as { readonly compat?: { readonly promptBudgetBytes?: unknown } } | undefined)?.compat;
+	const value = compat?.promptBudgetBytes;
+	return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : undefined;
+}
+
+/**
+ * The model the memory agents call: the configured one, else the session's; a configured model that is gone falls back
+ * to the session's model.
+ */
+function resolveMemoryModel(
+	models: Models,
+	agent: Agent,
+	input: MemoryInput,
+	report?: (error: unknown) => void,
+): { model?: Model<Api>; error?: string; fellBackFrom?: { provider: string; id: string } } {
+	let model = input.model ? models.getModel(input.model.provider, input.model.id) : undefined;
+	let fellBackFrom: { provider: string; id: string } | undefined;
+	if (input.model && model === undefined && agent.model !== undefined) {
+		const fallback = models.getModel(agent.model.provider, agent.model.modelId);
+		if (fallback !== undefined) {
+			fellBackFrom = { provider: input.model.provider, id: input.model.id };
+			model = fallback;
+			report?.(
+				new Error(
+					`observational-memory: configured model ${input.model.provider}/${input.model.id} not found; falling back to ${fallback.provider}/${fallback.id}`,
+				),
+			);
+		}
+	}
+	if (!input.model && agent.model !== undefined) {
+		model = models.getModel(agent.model.provider, agent.model.modelId);
+	}
+	if (model === undefined) {
+		const ref = input.model ? { provider: input.model.provider, modelId: input.model.id } : agent.model;
+		if (ref === undefined) return { error: "no model configured for conversation" };
+		return { error: `model not found: ${ref.provider}/${ref.modelId}` };
+	}
+	return { model, ...(fellBackFrom === undefined ? {} : { fellBackFrom }) };
+}
+
 async function askModel(params: {
 	models: Models;
 	agent: Agent;
@@ -429,29 +512,17 @@ async function askModel(params: {
 	signal?: AbortSignal;
 	report?: (error: unknown) => void;
 	retryDelaysMs?: readonly number[];
+	/** The model already resolved for this call (the observer needs it to size its chunk). */
+	model?: Model<Api>;
 }): Promise<AskResult> {
 	const { models, agent, input, system, user, now, signal, report, retryDelaysMs = DEFAULT_RETRY_DELAYS_MS } = params;
 	if (signal?.aborted) throw createAbortError(signal);
 
-	let model = input.model ? models.getModel(input.model.provider, input.model.id) : undefined;
-	if (input.model && model === undefined && agent.model !== undefined) {
-		const fallback = models.getModel(agent.model.provider, agent.model.modelId);
-		if (fallback !== undefined) {
-			report?.(
-				new Error(
-					`observational-memory: configured model ${input.model.provider}/${input.model.id} not found; falling back to ${fallback.provider}/${fallback.id}`,
-				),
-			);
-			model = fallback;
-		}
-	}
-	if (!input.model && agent.model !== undefined) {
-		model = models.getModel(agent.model.provider, agent.model.modelId);
-	}
+	let model = params.model;
 	if (model === undefined) {
-		const ref = input.model ? { provider: input.model.provider, modelId: input.model.id } : agent.model;
-		if (ref === undefined) return { ok: false, error: "no model configured for conversation" };
-		return { ok: false, error: `model not found: ${ref.provider}/${ref.modelId}` };
+		const resolved = resolveMemoryModel(models, agent, input, report);
+		if (resolved.model === undefined) return { ok: false, error: resolved.error ?? "no model configured for conversation" };
+		model = resolved.model;
 	}
 
 	const modelKey = `${model.provider}/${model.id}`;
@@ -532,6 +603,192 @@ function observerPrompt(
 	].join("\n\n");
 }
 
+/** Bytes the flattened text-only prompt wraps around the observer prompt: `System:\n<system>\n\nUser:\n` plus margin. */
+function observerWrapperBytes(system: string): number {
+	return byteLength(`System:\n${system}\n\nUser:\n`) + 256;
+}
+
+const RELEVANCE_RANK: Readonly<Record<string, number>> = { critical: 4, high: 3, medium: 2, low: 1 };
+
+/**
+ * The reflector/dropper prompt, trimmed to the model's declared prompt byte budget when it has one (ACP providers
+ * clip a longer prompt silently). The reflector keeps the most relevant observations (the ones the dropper would
+ * drop last); the dropper keeps the oldest (the ones it is meant to drop). Omitted counts are noted, and reflections
+ * are trimmed only after the observations.
+ */
+function memoryPrompt(params: {
+	system: string;
+	header: string[];
+	reflections: string[];
+	observations: readonly { readonly line: string; readonly relevance: string }[];
+	observationsTitle?: string;
+	keep?: "relevance" | "oldest";
+	budgetBytes: number | undefined;
+}): string {
+	const {
+		system,
+		header,
+		reflections,
+		observations,
+		observationsTitle = "Current observations",
+		keep = "relevance",
+		budgetBytes,
+	} = params;
+	const order = observations.map((_, index) => index);
+	const keepOrder =
+		keep === "oldest"
+			? order
+			: [...order].sort(
+					(a, b) =>
+						(RELEVANCE_RANK[observations[b]!.relevance] ?? 0) - (RELEVANCE_RANK[observations[a]!.relevance] ?? 0) || b - a,
+				);
+	const build = (keptObservations: number, keptReflections: number): string => {
+		const chosen = new Set(keepOrder.slice(0, keptObservations));
+		const shownObservations = observations
+			.filter((_, index) => chosen.has(index))
+			.map((observation) => observation.line);
+		const omittedObservations = observations.length - shownObservations.length;
+		const observationsNote =
+			omittedObservations > 0
+				? `\n… [${omittedObservations} observations omitted to fit the model's prompt budget]`
+				: "";
+		const shownReflections = reflections.slice(0, keptReflections);
+		const omittedReflections = reflections.length - shownReflections.length;
+		const reflectionsNote =
+			omittedReflections > 0
+				? `\n… [${omittedReflections} older reflections omitted to fit the model's prompt budget]`
+				: "";
+		const reflectionText =
+			reflections.length === 0 ? "(none yet)" : `${shownReflections.join("\n")}${reflectionsNote}`;
+		return [
+			...header,
+			`## Current reflections\n${reflectionText}`,
+			`## ${observationsTitle}\n${shownObservations.join("\n")}${observationsNote}`,
+		].join("\n\n");
+	};
+	if (budgetBytes === undefined) return build(observations.length, reflections.length);
+	const wrapper = observerWrapperBytes(system);
+	let keptObservations = observations.length;
+	let keptReflections = reflections.length;
+	let prompt = build(keptObservations, keptReflections);
+	while (wrapper + byteLength(prompt) > budgetBytes) {
+		if (keptObservations > 1) keptObservations = Math.max(1, Math.floor(keptObservations * 0.75));
+		else if (keptReflections > 1) keptReflections = Math.max(1, Math.floor(keptReflections * 0.75));
+		else break;
+		prompt = build(keptObservations, keptReflections);
+	}
+	return prompt;
+}
+
+/**
+ * Reads one observer chunk and its prompt, sized so the flattened text-only prompt fits the provider's declared byte
+ * budget (ACP providers clip a longer prompt silently). Returns the entries actually sent so coverage matches what the
+ * observer read.
+ */
+async function readObserverChunk(params: {
+	reader: EntriesReader;
+	ledger: Readonly<Ledger>;
+	model: Model<Api> | undefined;
+	maxEntryId?: number;
+	maxTokens: number;
+	now: number;
+	context: Context;
+}): Promise<{
+	entries: SerializedSourceEntry[];
+	totalTokens: number;
+	hasMore: boolean;
+	latestResetId: number;
+	prompt: string;
+}> {
+	const { reader, ledger, model, maxEntryId, maxTokens, now, context } = params;
+	const budget = modelPromptBudgetBytes(model);
+	const wrapperBytes = budget === undefined ? 0 : observerWrapperBytes(OBSERVER_SYSTEM);
+	const baseResetId = ledger.resetEntryId ?? 0;
+	// Keep at least half of the model's budget for the conversation chunk: a full observations pool must never starve
+	// the prompt down to a truncation marker (the model would then record nothing and coverage would still advance).
+	let promptLedger: Readonly<Ledger> = ledger;
+	let maxBytes: number | undefined;
+	let overhead = 0;
+	if (budget !== undefined) {
+		const available = Math.max(0, budget - wrapperBytes);
+		promptLedger = observerLedgerForPrompt(ledger, baseResetId, now, Math.floor(available / 2));
+		overhead = wrapperBytes + byteLength(observerPrompt(promptLedger, [], now, baseResetId));
+		maxBytes = Math.max(0, budget - overhead);
+		if (maxBytes < OBSERVER_MIN_CHUNK_BYTES) {
+			// Even an empty chunk cannot fit beside the ledger: send nothing, so no entry is marked observed unread.
+			return { entries: [], totalTokens: 0, hasMore: true, latestResetId: 0, prompt: "" };
+		}
+	}
+	const read = await sourceEntriesInRange(
+		reader,
+		{
+			afterCoverage: ledger.observationCoverage,
+			...(maxEntryId === undefined ? {} : { maxEntryId }),
+			maxTokens,
+			...(maxBytes === undefined ? {} : { maxBytes }),
+		},
+		context,
+	);
+	let entries = read.entries;
+	const effectiveResetId = Math.max(baseResetId, read.latestResetId);
+	if (budget !== undefined) {
+		const promptBytes = (list: SerializedSourceEntry[]) =>
+			wrapperBytes + byteLength(observerPrompt(promptLedger, list, now, effectiveResetId));
+		// The reset boundary can change which reflections the prompt carries: drop trailing entries until it fits.
+		while (entries.length > 1 && promptBytes(entries) > budget) entries = entries.slice(0, -1);
+		// A single entry can still exceed the budget (a long non-ASCII message, or a big pool): keep its byte-safe head.
+		while (entries.length === 1 && promptBytes(entries) > budget) {
+			const entry = entries[0]!;
+			const overflow = promptBytes(entries) - budget;
+			const markerBytes = byteLength(OBSERVER_TRUNCATION_MARKER);
+			const keepBytes = byteLength(entry.text) - overflow - markerBytes;
+			if (keepBytes <= 0) break;
+			const text = `${prefixByBytes(entry.text, keepBytes)}${OBSERVER_TRUNCATION_MARKER}`;
+			if (text === entry.text) break;
+			entries = [{ ...entry, text, tokens: estimateStringTokens(text), truncated: true }];
+		}
+	}
+	return {
+		entries,
+		totalTokens: entries.length === read.entries.length ? read.totalTokens : entries.reduce((sum, entry) => sum + entry.tokens, 0),
+		hasMore: read.hasMore || entries.length < read.entries.length,
+		latestResetId: read.latestResetId,
+		prompt: observerPrompt(promptLedger, entries, now, effectiveResetId),
+	};
+}
+
+/** Smallest chunk worth sending beside the ledger (below it, the observer sends nothing and coverage stays put). */
+const OBSERVER_MIN_CHUNK_BYTES = 1024;
+
+/**
+ * A prompt-only copy of `ledger` whose oldest observations (then reflections) are dropped until the empty-chunk
+ * observer prompt fits `maxLedgerBytes`. The stored ledger is untouched.
+ */
+function observerLedgerForPrompt(
+	ledger: Readonly<Ledger>,
+	resetId: number,
+	now: number,
+	maxLedgerBytes: number,
+): Ledger {
+	let current: Ledger = { ...ledger };
+	while (byteLength(observerPrompt(current, [], now, resetId)) > maxLedgerBytes) {
+		const active = epochActiveObservations(current, resetId);
+		if (active.length > 1) {
+			const oldest = active[0]!;
+			current = { ...current, observations: current.observations.filter((item) => item.id !== oldest.id) };
+			continue;
+		}
+		const reflections = epochReflections(current, resetId);
+		if (reflections.length > 1) {
+			const oldest = reflections[0]!;
+			current = { ...current, reflections: current.reflections.filter((item) => item.id !== oldest.id) };
+			continue;
+		}
+		break;
+	}
+	return current;
+}
+
 async function prepareLedgerDraft(
 	tx: Tx,
 	conversationId: ConversationId,
@@ -554,7 +811,7 @@ function recordObserverFailureState(
 	const sameCoverage = prev !== undefined && prev !== null && prev.coverage === coverage;
 	const attempts = sameCoverage ? prev.attempts + 1 : 1;
 	let nextChunkMaxTokens = sameCoverage ? prev.nextChunkMaxTokens : undefined;
-	if (stopReason === "length") {
+	if (stopReason === "length" || stopReason === "timeout") {
 		const currentBudget = nextChunkMaxTokens ?? OBSERVER_CHUNK_MAX_TOKENS;
 		nextChunkMaxTokens = Math.max(OBSERVER_MIN_CHUNK_MAX_TOKENS, Math.floor(currentBudget / 2));
 	}
@@ -642,11 +899,17 @@ export async function catchUpObserver(params: {
 		if (signal?.aborted) return { ok: false, chunksRecorded };
 		if (timeoutSignal?.aborted) {
 			if (await alreadyCovered()) return { ok: true, chunksRecorded };
+			// The deadline ran out between chunks: nothing failed for the chunk that was never tried.
+			if (chunksRecorded > 0) return { ok: false, chunksRecorded };
 			const now = params.now ?? Date.now();
+			const latest = (await readLedger(durable, conversationId, context)) ?? emptyLedger();
 			const legacy = await durable.snapshot(LegacyLedgerDoc, conversationId, context);
 			report?.(new Error("observational-memory catch-up: timed out"));
 			await durable.commit(async (tx) => {
-				await recordFailureOnLedger(tx, conversationId, legacy, "catch_up", "catch-up timed out", now);
+				await recordFailureOnLedger(tx, conversationId, legacy, "catch_up", "catch-up timed out", now, undefined, undefined, {
+					coverage: latest.observationCoverage,
+					stopReason: "timeout",
+				});
 			}, context);
 			return { ok: false, chunksRecorded };
 		}
@@ -654,13 +917,18 @@ export async function catchUpObserver(params: {
 		const ledger = (await readLedger(durable, conversationId, context)) ?? emptyLedger();
 		if (ledger.observationCoverage >= upToEntryId) return { ok: true, chunksRecorded };
 
+		const now = params.now ?? Date.now();
+		const model = resolveMemoryModel(models, agent, input, report).model;
 		const chunkMaxTokens = effectiveObserverChunkMaxTokens(ledger);
-		const { entries, latestResetId } = await sourceEntriesInRange(
+		const { entries, latestResetId, prompt } = await readObserverChunk({
 			reader,
-			{ afterCoverage: ledger.observationCoverage, maxEntryId: upToEntryId, maxTokens: chunkMaxTokens },
+			ledger,
+			model,
+			maxEntryId: upToEntryId,
+			maxTokens: chunkMaxTokens,
+			now,
 			context,
-		);
-		const effectiveResetId = Math.max(ledger.resetEntryId ?? 0, latestResetId);
+		});
 		if (entries.length === 0) {
 			if (latestResetId > (ledger.resetEntryId ?? 0)) {
 				await durable.commit(async (tx) => {
@@ -671,7 +939,6 @@ export async function catchUpObserver(params: {
 			return { ok: true, chunksRecorded };
 		}
 
-		const now = params.now ?? Date.now();
 		let reply: AskResult;
 		try {
 			reply = await askModel({
@@ -679,18 +946,22 @@ export async function catchUpObserver(params: {
 				agent,
 				input,
 				system: OBSERVER_SYSTEM,
-				user: observerPrompt(ledger, entries, now, effectiveResetId),
+				user: prompt,
 				now,
 				signal: combinedSignal,
 				report,
 				retryDelaysMs,
+				...(model === undefined ? {} : { model }),
 			});
 		} catch {
 			if (await alreadyCovered()) return { ok: true, chunksRecorded };
 			if (timeoutSignal?.aborted && !signal?.aborted) {
 				report?.(new Error("observational-memory catch-up: timed out"));
 				await durable.commit(async (tx) => {
-					await recordFailureOnLedger(tx, conversationId, legacy, "catch_up", "catch-up timed out", now);
+					await recordFailureOnLedger(tx, conversationId, legacy, "catch_up", "catch-up timed out", now, undefined, undefined, {
+						coverage: ledger.observationCoverage,
+						stopReason: "timeout",
+					});
 				}, context);
 			}
 			return { ok: false, chunksRecorded };
@@ -903,12 +1174,17 @@ export const ConsolidateTask = defineTask<MemoryInput, ConsolidateState, null, o
 				await advance(runtime, context, { phase: "reflector", chunksObserved, reflected: false });
 				return;
 			}
+			const agent = await runtime.agent(context);
+			const model = resolveMemoryModel(runtime.models, agent, input, (error) => runtime.report(error)).model;
 			const chunkMaxTokens = effectiveObserverChunkMaxTokens(ledger);
-			const { entries, totalTokens, hasMore, latestResetId } = await sourceEntriesInRange(
-				runtime,
-				{ afterCoverage: ledger.observationCoverage, maxTokens: chunkMaxTokens },
+			const { entries, totalTokens, hasMore, latestResetId, prompt } = await readObserverChunk({
+				reader: runtime,
+				ledger,
+				model,
+				maxTokens: chunkMaxTokens,
+				now,
 				context,
-			);
+			});
 			if (entries.length === 0) {
 				if (latestResetId > (ledger.resetEntryId ?? 0)) {
 					await runtime.commit(async (tx) => {
@@ -938,16 +1214,16 @@ export const ConsolidateTask = defineTask<MemoryInput, ConsolidateState, null, o
 				}
 			}
 			const effectiveResetId = Math.max(ledger.resetEntryId ?? 0, latestResetId);
-			const agent = await runtime.agent(context);
 			const reply = await askModel({
 				models: runtime.models,
 				agent,
 				input,
 				system: OBSERVER_SYSTEM,
-				user: observerPrompt(ledger, entries, now, effectiveResetId),
+				user: prompt,
 				now,
 				signal: runtime.signal,
 				report: (error) => runtime.report(error),
+				...(model === undefined ? {} : { model }),
 			});
 			const parsed = reply.ok ? parseJsonObject(reply.text) : undefined;
 			const rawObservations =
@@ -1047,11 +1323,18 @@ export const ConsolidateTask = defineTask<MemoryInput, ConsolidateState, null, o
 			const agent = await runtime.agent(context);
 			const currentReflections = epochReflections(ledger, resetId);
 			const support = supportCounts(ledger, resetId);
-			const prompt = [
-				`Current local time: ${localTimestamp(now)}`,
-				`## Current reflections\n${currentReflections.length === 0 ? "(none yet)" : currentReflections.map(reflectionLine).join("\n")}`,
-				`## Current observations\n${active.map((observation) => `${observationLine(observation)} [coverage: ${coverageTier(support, observation.id)}]`).join("\n")}`,
-			].join("\n\n");
+			const model = resolveMemoryModel(runtime.models, agent, input, (error) => runtime.report(error)).model;
+			const prompt = memoryPrompt({
+				system: REFLECTOR_SYSTEM,
+				header: [`Current local time: ${localTimestamp(now)}`],
+				reflections: currentReflections.map(reflectionLine),
+				observations: active.map((observation) => ({
+					line: `${observationLine(observation)} [coverage: ${coverageTier(support, observation.id)}]`,
+					relevance: observation.relevance,
+				})),
+				keep: "relevance",
+				budgetBytes: modelPromptBudgetBytes(model),
+			});
 			const reply = await askModel({
 				models: runtime.models,
 				agent,
@@ -1147,12 +1430,22 @@ export const ConsolidateTask = defineTask<MemoryInput, ConsolidateState, null, o
 			const agent = await runtime.agent(context);
 			const currentReflections = epochReflections(ledger, resetId);
 			const support = supportCounts(ledger, resetId);
-			const prompt = [
-				`Active observation pool: ${pool} tokens; target ${input.observationsPoolTargetTokens} tokens.`,
-				`Maximum drops allowed this run: ${drops}.`,
-				`## Current reflections\n${currentReflections.length === 0 ? "(none yet)" : currentReflections.map(reflectionLine).join("\n")}`,
-				`## Active observations\n${active.map((observation) => `${observationLine(observation)} [coverage: ${coverageTier(support, observation.id)}]`).join("\n")}`,
-			].join("\n\n");
+			const model = resolveMemoryModel(runtime.models, agent, input, (error) => runtime.report(error)).model;
+			const prompt = memoryPrompt({
+				system: DROPPER_SYSTEM,
+				header: [
+					`Active observation pool: ${pool} tokens; target ${input.observationsPoolTargetTokens} tokens.`,
+					`Maximum drops allowed this run: ${drops}.`,
+				],
+				reflections: currentReflections.map(reflectionLine),
+				observations: active.map((observation) => ({
+					line: `${observationLine(observation)} [coverage: ${coverageTier(support, observation.id)}]`,
+					relevance: observation.relevance,
+				})),
+				observationsTitle: "Active observations",
+				keep: "oldest",
+				budgetBytes: modelPromptBudgetBytes(model),
+			});
 			const reply = await askModel({
 				models: runtime.models,
 				agent,

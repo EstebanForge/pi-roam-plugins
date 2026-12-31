@@ -88,13 +88,16 @@ type CompleteHandler = (
 	options?: { signal?: AbortSignal },
 ) => AssistantMessage | Promise<AssistantMessage>;
 
-function fakeModels(handler: CompleteHandler): { models: Models; calls: { system: string; user: string }[] } {
+function fakeModels(
+	handler: CompleteHandler,
+	model: Model<never> = TEST_MODEL as unknown as Model<never>,
+): { models: Models; calls: { system: string; user: string }[] } {
 	const calls: { system: string; user: string }[] = [];
 	const models = {
-		getProviders: () => [TEST_MODEL.provider],
-		getModels: (provider: string) => (provider === TEST_MODEL.provider ? [TEST_MODEL] : []),
+		getProviders: () => [model.provider],
+		getModels: (provider: string) => (provider === model.provider ? [model] : []),
 		getModel: (provider: string, id: string) =>
-			provider === TEST_MODEL.provider && id === TEST_MODEL.id ? TEST_MODEL : undefined,
+			provider === model.provider && id === model.id ? model : undefined,
 		getAuth: async () => undefined,
 		completeSimple: async (
 			_model: Model<never>,
@@ -137,8 +140,9 @@ async function openTestHarness(options: {
 	withCompactionHook?: boolean;
 	now?: () => number;
 	storage?: Storage;
+	model?: Model<never>;
 }) {
-	const { models, calls } = fakeModels(options.handler);
+	const { models, calls } = fakeModels(options.handler, options.model);
 	const settings = options.settings ?? { ...DEFAULTS, observeAfterTokens: 50, reflectAfterTokens: 50 };
 	const registry = createRegistry();
 	let harnessRef: Harness | undefined;
@@ -1057,6 +1061,178 @@ describe("observational memory durable integration", () => {
 		}
 	});
 
+	it("sizes the observer chunk to the provider's declared prompt byte budget", async () => {
+		const budgetBytes = 12_000;
+		const budgeted = {
+			...TEST_MODEL,
+			compat: { promptBudgetBytes: budgetBytes },
+		} as unknown as Model<never>;
+		const prompts: string[] = [];
+		const { harness, root } = await openTestHarness({
+			model: budgeted,
+			handler: (system, user) => {
+				if (system.includes("observation agent")) {
+					prompts.push(`System:\n${system}\n\nUser:\n${user}`);
+					const ids = [...user.matchAll(/\[Source entry id: (\d+)\]/g)].map((m) => m[1]!);
+					return assistantReply(
+						JSON.stringify({
+							observations: ids.map((id) => ({
+								timestamp: "2026-12-30 14:30",
+								content: "Observed under the byte budget.",
+								relevance: "medium",
+								sourceEntryIds: [id],
+							})),
+						}),
+					);
+				}
+				return assistantReply(JSON.stringify({ reflections: [], dropIds: [] }));
+			},
+		});
+		try {
+			await appendUserText(root, "Chunk content ".repeat(45));
+			await appendUserText(root, "Chunk content ".repeat(45));
+			const lastEntry = await appendUserText(root, "Chunk content ".repeat(45));
+			const task = await root.commit(
+				(tx) =>
+					tx.createTask(ConsolidateTask, defaultInput({ observeAfterTokens: 20, reflectAfterTokens: 500_000 }), {
+						ownership: { kind: "conversation" },
+						conversationId: root.id,
+						background: true,
+					}),
+				BACKGROUND_CONTEXT,
+			);
+			await harness.waitForTask(task, BACKGROUND_CONTEXT);
+			assert.ok(prompts.length >= 2, `expected the budget to split the backlog into chunks, got ${prompts.length}`);
+			for (const prompt of prompts) {
+				assert.ok(Buffer.byteLength(prompt, "utf8") <= budgetBytes, `prompt of ${Buffer.byteLength(prompt, "utf8")} bytes exceeds ${budgetBytes}`);
+			}
+			const ledger = await readLedger(harness, root.id, BACKGROUND_CONTEXT);
+			assert.equal(ledger?.observationCoverage, lastEntry, "every entry must be observed across the chunks");
+		} finally {
+			await harness.close(BACKGROUND_CONTEXT);
+		}
+	});
+
+	it("trims reflector observations by relevance and dropper observations from the oldest to fit the prompt budget", async () => {
+		const budgetBytes = 12_000;
+		const budgeted = { ...TEST_MODEL, compat: { promptBudgetBytes: budgetBytes } } as unknown as Model<never>;
+		let reflectorPrompt = "";
+		let dropperPrompt = "";
+		const { harness, root } = await openTestHarness({
+			model: budgeted,
+			settings: {
+				...DEFAULTS,
+				observeAfterTokens: 20,
+				reflectAfterTokens: 20,
+				observationsPoolMaxTokens: 100,
+				observationsPoolTargetTokens: 50,
+			},
+			handler: (system, user) => {
+				if (system.includes("observation agent")) {
+					const ids = [...user.matchAll(/\[Source entry id: (\d+)\]/g)].map((m) => m[1]!);
+					const observations = Array.from({ length: 16 }, (_, i) => ({
+						timestamp: "2026-12-30 14:30",
+						content: `${i < 8 ? "LOWOBS" : "CRITOBS"}${i} ${"detail ".repeat(60)}`,
+						relevance: i < 8 ? "low" : "critical",
+						sourceEntryIds: [ids[0]!],
+					}));
+					return assistantReply(JSON.stringify({ observations }));
+				}
+				if (system.includes("reflection agent")) {
+					reflectorPrompt = user;
+					const ids = [...user.matchAll(/\[([a-f0-9]{12})\]/g)].map((m) => m[1]!);
+					return assistantReply(
+						JSON.stringify({
+							reflections: [{ content: "Durable fact.", supportingObservationIds: ids.slice(0, 2) }],
+						}),
+					);
+				}
+				if (system.includes("dropper agent")) {
+					dropperPrompt = user;
+					return assistantReply(JSON.stringify({ dropIds: [] }));
+				}
+				return assistantReply("{}");
+			},
+		});
+		try {
+			await appendUserText(root, "Chunk content ".repeat(60));
+			const task = await root.commit(
+				(tx) =>
+					tx.createTask(ConsolidateTask, defaultInput({ observeAfterTokens: 20, reflectAfterTokens: 20, observationsPoolMaxTokens: 100, observationsPoolTargetTokens: 50 }), {
+						ownership: { kind: "conversation" },
+						conversationId: root.id,
+						background: true,
+					}),
+				BACKGROUND_CONTEXT,
+			);
+			await harness.waitForTask(task, BACKGROUND_CONTEXT);
+			assert.ok(reflectorPrompt !== "" && dropperPrompt !== "", "both prompts must have been sent");
+			// REFLECTOR_SYSTEM is ~8.8 KB, DROPPER_SYSTEM ~5 KB; the wrapper adds a few bytes and the margin 256.
+			assert.ok(Buffer.byteLength(reflectorPrompt, "utf8") + 9_200 <= budgetBytes);
+			assert.ok(Buffer.byteLength(dropperPrompt, "utf8") + 5_400 <= budgetBytes);
+			assert.match(reflectorPrompt, /observations omitted to fit the model's prompt budget/);
+			assert.match(reflectorPrompt, /CRITOBS15/);
+			assert.doesNotMatch(reflectorPrompt, /LOWOBS0/, "the reflector keeps the most relevant observations");
+			assert.match(dropperPrompt, /observations omitted to fit the model's prompt budget/);
+			assert.match(dropperPrompt, /LOWOBS0/, "the dropper keeps the oldest observations");
+			assert.doesNotMatch(dropperPrompt, /CRITOBS15/, "the dropper must not keep only the newest");
+		} finally {
+			await harness.close(BACKGROUND_CONTEXT);
+		}
+	});
+
+	it("truncates a single non-ASCII entry to the byte budget instead of overflowing it", async () => {
+		const budgetBytes = 12_000;
+		const budgeted = {
+			...TEST_MODEL,
+			compat: { promptBudgetBytes: budgetBytes },
+		} as unknown as Model<never>;
+		const prompts: string[] = [];
+		const { harness, root } = await openTestHarness({
+			model: budgeted,
+			handler: (system, user) => {
+				if (system.includes("observation agent")) {
+					prompts.push(`System:\n${system}\n\nUser:\n${user}`);
+					const ids = [...user.matchAll(/\[Source entry id: (\d+)\]/g)].map((m) => m[1]!);
+					return assistantReply(
+						JSON.stringify({
+							observations: ids.map((id) => ({
+								timestamp: "2026-12-30 14:30",
+								content: "Observed truncated entry.",
+								relevance: "medium",
+								sourceEntryIds: [id],
+							})),
+						}),
+					);
+				}
+				return assistantReply(JSON.stringify({ reflections: [], dropIds: [] }));
+			},
+		});
+		try {
+			const lastEntry = await appendUserText(root, "\u00e9".repeat(8_000));
+			const task = await root.commit(
+				(tx) =>
+					tx.createTask(ConsolidateTask, defaultInput({ observeAfterTokens: 20, reflectAfterTokens: 500_000 }), {
+						ownership: { kind: "conversation" },
+						conversationId: root.id,
+						background: true,
+					}),
+				BACKGROUND_CONTEXT,
+			);
+			await harness.waitForTask(task, BACKGROUND_CONTEXT);
+			assert.equal(prompts.length, 1);
+			assert.ok(
+				Buffer.byteLength(prompts[0]!, "utf8") <= budgetBytes,
+				`prompt of ${Buffer.byteLength(prompts[0]!, "utf8")} bytes exceeds ${budgetBytes}`,
+			);
+			assert.match(prompts[0]!, /truncated to fit the observer budget/);
+			const ledger = await readLedger(harness, root.id, BACKGROUND_CONTEXT);
+			assert.equal(ledger?.observationCoverage, lastEntry);
+		} finally {
+			await harness.close(BACKGROUND_CONTEXT);
+		}
+	});
+
 	it("honors /compact instructions, skips subagents, falls back to session model, and retries transient errors", async () => {
 		const reports: unknown[] = [];
 		let defaultSummarizerCalls = 0;
@@ -1241,6 +1417,13 @@ describe("observational memory durable integration", () => {
 			});
 			assert.equal(timedOut.ok, false);
 			assert.match((await readLedger(harness, root.id, BACKGROUND_CONTEXT))?.lastError?.message ?? "", /timed out/);
+			const timedOutLedger = await readLedger(harness, root.id, BACKGROUND_CONTEXT);
+			assert.equal(timedOutLedger?.observerFailure?.lastStopReason, "timeout");
+			assert.ok(
+				(timedOutLedger?.observerFailure?.nextChunkMaxTokens ?? OBSERVER_CHUNK_MAX_TOKENS) <=
+					Math.floor(OBSERVER_CHUNK_MAX_TOKENS / 2),
+				"a catch-up timeout must shrink the next observer chunk",
+			);
 		} finally {
 			await harness.close(BACKGROUND_CONTEXT);
 		}

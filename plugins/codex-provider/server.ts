@@ -4,7 +4,7 @@
 
 import { arr, obj, type Static, str } from "@earendil-works/pi-roam/v1";
 import { defineAcpProviderFacet } from "@estebanforge/pi-roam-acp-core/provider-server";
-import { discoverCodex } from "./acp/adapter.ts";
+import { codexAdapter, discoverCodex } from "./acp/adapter.ts";
 import { type DiscoveredCodexModel, modelFromDiscovery } from "./acp/models.ts";
 import { About, CliStatus, CodexModels } from "./contract.ts";
 import { messages } from "./messages.ts";
@@ -26,6 +26,7 @@ export default defineAcpProviderFacet({
 	schemas: { cliStatus: CliStatus, about: About, discovered: Discovered },
 	providerType: "codex",
 	providerName: "Codex",
+	promptBudgetBytes: codexAdapter.promptBudgetBytes,
 	source: "Codex",
 	missingText: "the Codex ACP adapter was not found.",
 	loginText: "run `codex login` in a terminal to sign in.",

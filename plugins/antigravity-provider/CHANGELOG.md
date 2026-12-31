@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- Models expose the adapter's flattened-prompt byte budget (`compat.promptBudgetBytes`) so observational memory sizes its observer prompts to fit.
+
 ## [0.1.11] - 2026-12-31
 
 ### Added

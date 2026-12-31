@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- Models expose the adapter's flattened-prompt byte budget (`compat.promptBudgetBytes`) so observational memory sizes its observer prompts to fit.
+- Compaction prompts are sized from the model's context window (`compactionPromptBudget`, 3 bytes/token, capped at 900 KB): probed on gpt-6-luna, a 900 KB prompt was answered intact (175k tokens of a 272k window), so a large compaction prompt is folded at the window budget instead of the 300 KB default.
+
 ## [0.1.5] - 2026-12-31
 
 ### Added

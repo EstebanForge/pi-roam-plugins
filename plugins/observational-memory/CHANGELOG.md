@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- Observer chunks are sized to the model's declared flattened-prompt byte budget (`compat.promptBudgetBytes`), so an ACP provider no longer clips the middle of a large observer prompt silently. A single oversized entry (including non-ASCII text) is cut to the byte budget with a byte-safe prefix; the observer keeps at least half the budget for the chunk (trimming the oldest observations/reflections from the prompt, and sending nothing rather than marking entries observed unread when even that does not fit). Reflector prompts keep the most relevant observations when trimming, dropper prompts the oldest, and reflections are trimmed last.
+- A catch-up timeout now records the observer failure against its coverage and halves the next observer chunk, like a `length` stop.
+
 ## [0.2.0] - 2026-12-31
 
 ### Added

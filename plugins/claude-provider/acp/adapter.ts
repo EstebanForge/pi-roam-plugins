@@ -10,6 +10,7 @@ import {
 	type AcpPermissionOutcome,
 	bridgePermissionOutcome,
 } from "@estebanforge/pi-roam-acp-core/adapter";
+import { windowPromptBudgetBytes } from "@estebanforge/pi-roam-acp-core/prompt-budget";
 import {
 	AcpClient,
 	type AcpConfigOption,
@@ -105,6 +106,10 @@ export const claudeAdapter: AcpAdapter<DiscoveredClaudeModel> = {
 	toolsNote: TOOLS_NOTE,
 	// Claude's smallest window here is 200k tokens; 300k bytes stays well inside it.
 	promptBudgetBytes: 300_000,
+	// Probed on haiku (2026-12-31): a 550 KB prompt was answered intact (198.6k tokens of a 200k window), so a
+	// compaction prompt can be sized from the window instead of the 300 KB default. 2 bytes/token is conservative for
+	// code-heavy text (the probe text ran 2.75); the cap is the largest prompt actually proven.
+	compactionPromptBudget: (model) => windowPromptBudgetBytes(model.contextWindow, 2, 550_000),
 	isBridgeTool,
 	permissionOutcome,
 	modelOption: (model, options) => ({ id: "model", value: options.discovered?.configValue ?? model.id }),

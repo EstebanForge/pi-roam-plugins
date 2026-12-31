@@ -1,6 +1,6 @@
 {
 	"name": "@estebanforge/pi-roam-acp-core",
-	"version": "0.3.0",
+	"version": "0.4.0",
 	"description": "Shared ACP core for Pi Roam model providers: one deep module over the ACP client, loopback MCP tool bridge, text-only and bridged streams, with a small provider-adapter seam.",
 	"license": "MIT",
 	"repository": {
@@ -13,6 +13,7 @@
 		".": "./dist/index.js",
 		"./adapter": "./dist/adapter.js",
 		"./client": "./dist/client.js",
+		"./prompt-budget": "./dist/prompt-budget.js",
 		"./process-tree": "./dist/process-tree.js",
 		"./redact": "./dist/redact.js",
 		"./provider-server": "./dist/provider-server.js",
@@ -46,6 +47,7 @@
 		"index.ts",
 		"client.ts",
 		"adapter.ts",
+		"prompt-budget.ts",
 		"process-tree.ts",
 		"redact.ts",
 		"provider-server.ts",

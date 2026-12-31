@@ -5,6 +5,7 @@
 import { arr, constant, obj, type Static, str } from "@earendil-works/pi-roam/v1";
 import { ShellVariableFollowers } from "@earendil-works/pi-roam/v1/server/shell-env";
 import { defineAcpProviderFacet } from "@estebanforge/pi-roam-acp-core/provider-server";
+import { agyAdapter } from "./acp/adapter.ts";
 import { discoverAgyModels, getAgyStatus } from "./acp/cli.ts";
 import { type DiscoveredAgyModel, modelFromDiscovery } from "./acp/models.ts";
 import { About, AntigravityModels, CliStatus } from "./contract.ts";
@@ -27,6 +28,7 @@ export default defineAcpProviderFacet({
 	schemas: { cliStatus: CliStatus, about: About, discovered: Discovered },
 	providerType: "antigravity",
 	providerName: "Antigravity",
+	promptBudgetBytes: agyAdapter.promptBudgetBytes,
 	source: "Antigravity",
 	missingText: "agy was not found on PATH.",
 	loginText: "run `agy` in a terminal to sign in.",

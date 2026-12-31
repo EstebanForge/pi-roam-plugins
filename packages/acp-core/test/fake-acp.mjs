@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // A fake ACP peer for the core tests: initialize, session/new, session/set_config_option, session/prompt and the
 // permission request, with modes selected by environment variables.
+import crypto from "node:crypto";
 import fs from "node:fs";
 import readline from "node:readline";
 
@@ -43,7 +44,7 @@ const finish = (id, usage) =>
 	});
 const usage = { inputTokens: 10, outputTokens: 5, totalTokens: 15 };
 
-rl.on("line", (line) => {
+rl.on("line", async (line) => {
 	const trimmed = line.trim();
 	if (!trimmed) return;
 	const msg = JSON.parse(trimmed);
@@ -118,6 +119,9 @@ rl.on("line", (line) => {
 		const text = msg.params?.prompt?.[0]?.text ?? "";
 		const log = process.env.FAKE_ACP_PROMPT_LOG;
 		if (log) fs.appendFileSync(log, `${JSON.stringify(text)}\n`);
+		if (process.env.FAKE_ACP_DELAY_MS) {
+			await new Promise((resolve) => setTimeout(resolve, Number(process.env.FAKE_ACP_DELAY_MS)));
+		}
 		const countFile = process.env.FAKE_ACP_COUNT_FILE;
 		if (countFile) {
 			const previous = Number(fs.existsSync(countFile) ? fs.readFileSync(countFile, "utf8").trim() : "0") || 0;
@@ -125,6 +129,49 @@ rl.on("line", (line) => {
 			fs.writeFileSync(countFile, String(promptCount));
 		} else {
 			promptCount++;
+		}
+		if (process.env.FAKE_ACP_USAGE_USED) {
+			send({
+				jsonrpc: "2.0",
+				method: "session/update",
+				params: {
+					sessionId: sid,
+					update: {
+						sessionUpdate: "usage_update",
+						used: Number(process.env.FAKE_ACP_USAGE_USED),
+						size: 200000,
+					},
+				},
+			});
+		}
+		if (process.env.FAKE_ACP_QUOTA_PROMPT && promptCount === Number(process.env.FAKE_ACP_QUOTA_PROMPT)) {
+			send({
+				jsonrpc: "2.0",
+				id: msg.id,
+				error: {
+					code: -32003,
+					message: "Quota exceeded",
+					data: { errorKind: "rate_limit", rateLimit: { rateLimitType: "five_hour" } },
+				},
+			});
+			return;
+		}
+		if (process.env.FAKE_ACP_STOP_PROMPT && promptCount === Number(process.env.FAKE_ACP_STOP_PROMPT)) {
+			message(sid, "cut short");
+			send({
+				jsonrpc: "2.0",
+				id: msg.id,
+				result: { stopReason: process.env.FAKE_ACP_STOP_REASON ?? "max_tokens", usage },
+			});
+			return;
+		}
+		if (process.env.FAKE_ACP_THOUGHT_PROMPT && promptCount === Number(process.env.FAKE_ACP_THOUGHT_PROMPT)) {
+			thought(sid, "hidden thinking");
+		}
+		if (process.env.FAKE_ACP_BIG_SUMMARY_PROMPT && promptCount === Number(process.env.FAKE_ACP_BIG_SUMMARY_PROMPT)) {
+			message(sid, "S".repeat(Number(process.env.FAKE_ACP_BIG_SUMMARY_BYTES ?? "20000")));
+			finish(msg.id, process.env.FAKE_ACP_RESULT_USAGE === "1" ? usage : undefined);
+			return;
 		}
 		if (process.env.FAKE_ACP_TOOL_CALL === "1") {
 			// Call the bridged MCP tool and answer with what it returned; the stream parks until Pi Roam sends the result.
@@ -253,8 +300,15 @@ rl.on("line", (line) => {
 			};
 			return;
 		}
+		if (process.env.FAKE_ACP_ECHO_SUMMARY === "1") {
+			// A deterministic digest of the prompt, so a test can tell which step's answer reached it.
+			const digest = crypto.createHash("sha1").update(text).digest("hex").slice(0, 12);
+			message(sid, `SUMMARY ${digest}`);
+			finish(msg.id, process.env.FAKE_ACP_RESULT_USAGE === "1" ? usage : undefined);
+			return;
+		}
 		message(sid, `ok model=${model} mcp=${mcpCount} meta=${meta === undefined ? "none" : "yes"}`);
-		finish(msg.id);
+		finish(msg.id, process.env.FAKE_ACP_RESULT_USAGE === "1" ? usage : undefined);
 		return;
 	}
 	if (msg.id === 99 && pendingPermission) {

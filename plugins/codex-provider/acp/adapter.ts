@@ -6,6 +6,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { type AcpAdapter, type AcpPermissionOutcome, permissionOption } from "@estebanforge/pi-roam-acp-core/adapter";
+import { windowPromptBudgetBytes } from "@estebanforge/pi-roam-acp-core/prompt-budget";
 import { AcpClient, type AcpConfigOption, parseConfigOptions } from "@estebanforge/pi-roam-acp-core/client";
 import { type DiscoveredCodexModel, parseCodexCatalog, toCodexEffort } from "./models.ts";
 
@@ -175,6 +176,10 @@ export const codexAdapter: AcpAdapter<DiscoveredCodexModel> = {
 	toolsNote: TOOLS_NOTE,
 	// Codex's default window is 272k tokens; 300k bytes stays well inside it.
 	promptBudgetBytes: 300_000,
+	// Probed on gpt-6-luna (2026-12-31): a 900 KB prompt was answered intact (175k tokens of a 272k window), so a
+	// compaction prompt can be sized from the window. 3 bytes/token is conservative (the probe text ran 4.7-5.1); the
+	// cap is the largest prompt actually proven.
+	compactionPromptBudget: (model) => windowPromptBudgetBytes(model.contextWindow, 3, 900_000),
 	isBridgeTool,
 	permissionOutcome,
 	modelOption: (model, options) => ({ id: "model", value: options.discovered?.configValue ?? model.id }),

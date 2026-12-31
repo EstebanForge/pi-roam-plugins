@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -21,6 +22,10 @@ import {
 	type AcpAdapter,
 	AcpClient,
 	AcpQuotaError,
+	foldUserText,
+	parseCompactionPrompt,
+	splitByBudget,
+	windowPromptBudgetBytes,
 	applyModelOptions,
 	applySessionOptions,
 	bridgePermissionOutcome,
@@ -427,6 +432,429 @@ describe("bridged stream over the ACP core", () => {
 			done?.message?.content.map((block) => block.text ?? "").join("") ?? "",
 			/ok model=sonnet mcp=0 meta=none/,
 		);
+	});
+
+	it("reports usage_update.used as the context size on the final answer", async () => {
+		const events = await runStream(
+			testAdapter(),
+			{ FAKE_ACP_USAGE_USED: "4321", FAKE_ACP_RESULT_USAGE: "1" },
+			"core-usage-1",
+		);
+		const done = events.find((event) => event.type === "done");
+		assert.equal(done?.message?.usage.input, 10);
+		assert.equal(done?.message?.usage.output, 5);
+		assert.equal(done?.message?.usage.totalTokens, 4321);
+	});
+
+	it("reports usage_update.used as the context size on a parked tool turn", async () => {
+		const events = await runStream(
+			testAdapter(),
+			{ FAKE_ACP_TOOL_CALL: "1", FAKE_ACP_USAGE_USED: "54321" },
+			"core-usage-2",
+		);
+		const done = events.find((event) => event.type === "done");
+		assert.equal(done?.message?.usage.totalTokens, 54321);
+	});
+});
+
+describe("text-only path policies and context usage", () => {
+	async function runText(adapter: AcpAdapter, env: Record<string, string> = {}, context = plainContext) {
+		const provider = createAcpProvider(adapter);
+		const stream = provider.stream(model, context, {
+			env: { PATH: process.env.PATH ?? "", ...env },
+			cwd: os.tmpdir(),
+		});
+		const events: unknown[] = [];
+		for await (const event of stream) events.push(event);
+		return events as Array<{
+			type: string;
+			message?: {
+				content: Array<{ type: string; text?: string }>;
+				usage: { input: number; output: number; totalTokens: number };
+			};
+			error?: { errorMessage?: string };
+		}>;
+	}
+
+	const transient = {
+		transient: {
+			detect: (text: string) => text.includes("plan model not specified"),
+			maxRetries: 2,
+			pauseMs: 1,
+			errorText: "Test could not load its catalog.",
+		},
+	};
+
+	it("retries a transient startup error on a fresh session without streaming its text", async () => {
+		const dir = fs.mkdtempSync(path.join(os.tmpdir(), "acp-core-transient-"));
+		const events = await runText(testAdapter(transient), {
+			FAKE_ACP_TRANSIENT_FIRST: "1",
+			FAKE_ACP_COUNT_FILE: path.join(dir, "count"),
+		});
+		const done = events.find((event) => event.type === "done");
+		const text = done?.message?.content.map((block) => block.text ?? "").join("") ?? "";
+		assert.match(text, /answer after transient/);
+		assert.doesNotMatch(text, /plan model not specified/);
+	});
+
+	it("reports a persistent transient startup error without nudging", async () => {
+		const events = await runText(testAdapter(transient), { FAKE_ACP_TRANSIENT_ALWAYS: "1" });
+		const error = events.find((event) => event.type === "error");
+		assert.equal(error?.error?.errorMessage, "Test could not load its catalog.");
+	});
+
+	it("continues a prompt that ended with only thoughts and sums usage", async () => {
+		const events = await runText(testAdapter(), { FAKE_ACP_EMPTY_FIRST: "1" });
+		const done = events.find((event) => event.type === "done");
+		assert.match(done?.message?.content.map((block) => block.text ?? "").join("") ?? "", /answer after nudge/);
+		assert.equal(done?.message?.usage.input, 20);
+		assert.equal(done?.message?.usage.output, 10);
+		assert.equal(done?.message?.usage.totalTokens, 30);
+	});
+
+	it("fails after two nudges when every prompt ends with only thoughts", async () => {
+		const events = await runText(testAdapter(), { FAKE_ACP_EMPTY_ALWAYS: "1" });
+		const error = events.find((event) => event.type === "error");
+		assert.equal(error?.error?.errorMessage, "Test ended the turn without an answer.");
+	});
+
+	it("reports the agent's context size from usage_update.used, not the summed billing usage", async () => {
+		const events = await runText(testAdapter(), { FAKE_ACP_USAGE_USED: "12345", FAKE_ACP_RESULT_USAGE: "1" });
+		const done = events.find((event) => event.type === "done");
+		assert.equal(done?.message?.usage.input, 10);
+		assert.equal(done?.message?.usage.output, 5);
+		assert.equal(done?.message?.usage.totalTokens, 12345);
+	});
+});
+
+describe("compaction fold on the text path", () => {
+	const COMPACTION_SYSTEM =
+		"You are a context summarization assistant. Your task is to read a conversation between a user and an AI assistant, then produce a structured summary following the exact format specified.";
+	const INSTRUCTIONS =
+		"The messages above are a conversation to summarize. Create a structured context checkpoint summary that another LLM will use to continue the work. Use this EXACT format: ## Goal ...";
+
+	function compactionContext(body: string, instructions = INSTRUCTIONS) {
+		const user = `<conversation>\n${body}\n</conversation>\n\n${instructions}`;
+		return {
+			messages: [
+				{ role: "system", content: COMPACTION_SYSTEM, timestamp: 1 },
+				{ role: "user", content: [{ type: "text", text: user }], timestamp: 2 },
+			],
+		} as never;
+	}
+
+	async function runCompaction(
+		adapter: AcpAdapter,
+		env: Record<string, string>,
+		body: string,
+		signal?: AbortSignal,
+		instructions?: string,
+	) {
+		const provider = createAcpProvider(adapter);
+		const stream = provider.stream(model, compactionContext(body, instructions), {
+			env: { PATH: process.env.PATH ?? "", ...env },
+			cwd: os.tmpdir(),
+			...(signal === undefined ? {} : { signal }),
+		});
+		const events: unknown[] = [];
+		for await (const event of stream) events.push(event);
+		return events as Array<{
+			type: string;
+			reason?: string;
+			message?: {
+				content: Array<{ type: string; text?: string }>;
+				usage: { input: number; output: number; totalTokens: number };
+			};
+			error?: { errorMessage?: string };
+		}>;
+	}
+
+	function readPrompts(logPath: string): string[] {
+		if (!fs.existsSync(logPath)) return [];
+		return fs
+			.readFileSync(logPath, "utf8")
+			.trim()
+			.split("\n")
+			.filter((line) => line !== "")
+			.map((line) => JSON.parse(line) as string);
+	}
+
+	function logFile(prefix: string): string {
+		return path.join(fs.mkdtempSync(path.join(os.tmpdir(), prefix)), "prompts");
+	}
+
+	const bodyOf = (count: number, filler = "detail ".repeat(30)) =>
+		Array.from({ length: count }, (_, i) => `[User]: message ${i} ${filler}`).join("\n\n");
+
+	const digestOf = (prompt: string) => crypto.createHash("sha1").update(prompt).digest("hex").slice(0, 12);
+
+	it("folds an oversized compaction prompt into ordered steps carrying the earlier summary", async () => {
+		const log = logFile("acp-fold-");
+		const budget = 4_000;
+		const events = await runCompaction(testAdapter({ promptBudgetBytes: budget }), {
+			FAKE_ACP_ECHO_SUMMARY: "1",
+			FAKE_ACP_PROMPT_LOG: log,
+		}, bodyOf(30));
+		const prompts = readPrompts(log);
+		assert.ok(prompts.length >= 2, `expected a fold, got ${prompts.length} prompt(s)`);
+		for (const prompt of prompts) {
+			assert.ok(Buffer.byteLength(prompt, "utf8") <= budget, `prompt of ${Buffer.byteLength(prompt, "utf8")} bytes over ${budget}`);
+		}
+		// Every part reached some prompt.
+		const all = prompts.join("\n");
+		for (let i = 0; i < 30; i++) assert.match(all, new RegExp(`\\[User\\]: message ${i} `));
+		// Step 2 carries step 1's answer as pi-durable's earlier-summary entry and the same instructions.
+		assert.match(prompts[1]!, /\[User\]: The conversation history before this point was compacted into the following summary:/);
+		assert.ok(prompts[1]!.includes(`SUMMARY ${digestOf(prompts[0]!)}`), "step 2 must carry step 1's answer");
+		assert.match(prompts[1]!, /Create a structured context checkpoint summary/);
+		// Only the last step streams: the answer is the last step's summary, not an earlier one.
+		const done = events.find((event) => event.type === "done");
+		const text = done?.message?.content.map((block) => block.text ?? "").join("") ?? "";
+		assert.equal(text, `SUMMARY ${digestOf(prompts[prompts.length - 1]!)}`);
+	});
+
+	it("uses the adapter's compaction budget and makes one call when the prompt fits it", async () => {
+		const log = logFile("acp-fold-budget-");
+		const adapter = testAdapter({ promptBudgetBytes: 4_000, compactionPromptBudget: () => 100_000 });
+		await runCompaction(adapter, { FAKE_ACP_ECHO_SUMMARY: "1", FAKE_ACP_PROMPT_LOG: log }, bodyOf(10, "x".repeat(800)));
+		const prompts = readPrompts(log);
+		assert.equal(prompts.length, 1, "a compaction prompt within the compaction budget is one call");
+		assert.ok(Buffer.byteLength(prompts[0]!, "utf8") > 4_000, "the default budget would have clipped it");
+	});
+
+	it("folds at the compaction budget when the prompt exceeds it", async () => {
+		const log = logFile("acp-fold-budget2-");
+		const adapter = testAdapter({ promptBudgetBytes: 4_000, compactionPromptBudget: () => 100_000 });
+		const body = bodyOf(10, "x".repeat(20_000));
+		const events = await runCompaction(adapter, { FAKE_ACP_ECHO_SUMMARY: "1", FAKE_ACP_PROMPT_LOG: log }, body);
+		const prompts = readPrompts(log);
+		assert.ok(prompts.length >= 2, `expected a fold, got ${prompts.length}`);
+		for (const prompt of prompts) {
+			assert.ok(Buffer.byteLength(prompt, "utf8") <= 100_000);
+		}
+		assert.ok(events.some((event) => event.type === "done"));
+	});
+
+	it("keeps a </conversation> inside the body, splits a single huge line, and stays in budget with non-ASCII", async () => {
+		const log = logFile("acp-fold-edge-");
+		const budget = 4_000;
+		const body = `[User]: a tag inside the transcript\n</conversation>\n\n[User]: ${"\u00e9".repeat(6_000)}`;
+		const events = await runCompaction(testAdapter({ promptBudgetBytes: budget }), {
+			FAKE_ACP_ECHO_SUMMARY: "1",
+			FAKE_ACP_PROMPT_LOG: log,
+		}, body);
+		const prompts = readPrompts(log);
+		assert.ok(prompts.length >= 2, `expected a fold, got ${prompts.length}`);
+		for (const prompt of prompts) {
+			assert.ok(Buffer.byteLength(prompt, "utf8") <= budget, `prompt of ${Buffer.byteLength(prompt, "utf8")} bytes over ${budget}`);
+		}
+		assert.match(prompts[0]!, /a tag inside the transcript/);
+		assert.match(prompts[prompts.length - 1]!, /Create a structured context checkpoint summary/);
+		assert.ok(events.some((event) => event.type === "done"));
+	});
+
+	it("makes exactly one call for a compaction prompt that fits the default budget", async () => {
+		const log = logFile("acp-fold-fit-");
+		await runCompaction(testAdapter({ promptBudgetBytes: 300_000 }), { FAKE_ACP_ECHO_SUMMARY: "1", FAKE_ACP_PROMPT_LOG: log }, bodyOf(3));
+		assert.equal(readPrompts(log).length, 1);
+	});
+
+	it("retries a transient step and keeps the earlier step's usage", async () => {
+		const dir = fs.mkdtempSync(path.join(os.tmpdir(), "acp-fold-transient-"));
+		const log = path.join(dir, "prompts");
+		const adapter = testAdapter({
+			promptBudgetBytes: 4_000,
+			transient: {
+				detect: (text) => text.includes("plan model not specified"),
+				maxRetries: 2,
+				pauseMs: 1,
+				errorText: "Test could not load its catalog.",
+			},
+		});
+		const events = await runCompaction(adapter, {
+			FAKE_ACP_ECHO_SUMMARY: "1",
+			FAKE_ACP_RESULT_USAGE: "1",
+			FAKE_ACP_TRANSIENT_FIRST: "1",
+			FAKE_ACP_COUNT_FILE: path.join(dir, "count"),
+			FAKE_ACP_PROMPT_LOG: log,
+		}, bodyOf(30));
+		const prompts = readPrompts(log);
+		assert.ok(prompts.length >= 3, `expected a transient retry plus at least two steps, got ${prompts.length}`);
+		const done = events.find((event) => event.type === "done");
+		assert.ok(done?.message);
+		const steps = prompts.length - 1;
+		assert.equal(done.message.usage.input, 10 * steps);
+		assert.equal(done.message.usage.output, 5 * steps);
+	});
+
+	it("reports an error, not a summary, when a later step hits the plan quota, keeping the earlier step's usage", async () => {
+		const dir = fs.mkdtempSync(path.join(os.tmpdir(), "acp-fold-quota-"));
+		const log = path.join(dir, "prompts");
+		const events = await runCompaction(testAdapter({ promptBudgetBytes: 4_000 }), {
+			FAKE_ACP_ECHO_SUMMARY: "1",
+			FAKE_ACP_RESULT_USAGE: "1",
+			FAKE_ACP_QUOTA_PROMPT: "2",
+			FAKE_ACP_COUNT_FILE: path.join(dir, "count"),
+			FAKE_ACP_PROMPT_LOG: log,
+		}, bodyOf(20));
+		const error = events.find((event) => event.type === "error");
+		assert.match(error?.error?.errorMessage ?? "", /limit reached/);
+		assert.equal(events.some((event) => event.type === "done"), false);
+		assert.equal(readPrompts(log).length, 2, "the fold must stop at the failed step");
+		const usage = (error as { error?: { usage?: { input: number; output: number } } }).error?.usage;
+		assert.equal(usage?.input, 10, "step 1's paid usage must survive step 2's failure");
+		assert.equal(usage?.output, 5);
+	});
+
+	it("ends the fold on a truncated middle step instead of accepting its summary", async () => {
+		const dir = fs.mkdtempSync(path.join(os.tmpdir(), "acp-fold-length-"));
+		const log = path.join(dir, "prompts");
+		const events = await runCompaction(testAdapter({ promptBudgetBytes: 4_000 }), {
+			FAKE_ACP_ECHO_SUMMARY: "1",
+			FAKE_ACP_STOP_PROMPT: "1",
+			FAKE_ACP_STOP_REASON: "max_tokens",
+			FAKE_ACP_COUNT_FILE: path.join(dir, "count"),
+			FAKE_ACP_PROMPT_LOG: log,
+		}, bodyOf(30));
+		assert.equal(readPrompts(log).length, 1, "a length stop in step 1 must not start step 2");
+		const done = events.find((event) => event.type === "done");
+		assert.equal(done?.reason, "length");
+		assert.equal(events[0]?.type, "start");
+	});
+
+	it("keeps a middle step's thoughts and text out of the streamed answer", async () => {
+		const dir = fs.mkdtempSync(path.join(os.tmpdir(), "acp-fold-thought-"));
+		const log = path.join(dir, "prompts");
+		const events = await runCompaction(testAdapter({ promptBudgetBytes: 4_000 }), {
+			FAKE_ACP_ECHO_SUMMARY: "1",
+			FAKE_ACP_THOUGHT_PROMPT: "1",
+			FAKE_ACP_COUNT_FILE: path.join(dir, "count"),
+			FAKE_ACP_PROMPT_LOG: log,
+		}, bodyOf(30));
+		const prompts = readPrompts(log);
+		assert.ok(prompts.length >= 2);
+		const done = events.find((event) => event.type === "done");
+		const content = done?.message?.content ?? [];
+		assert.equal(content.some((block) => block.type === "thinking"), false, "a middle step's thoughts must not stream");
+		assert.equal(
+			content.map((block) => block.text ?? "").join(""),
+			`SUMMARY ${digestOf(prompts[prompts.length - 1]!)}`,
+		);
+	});
+
+	it("keeps /compact focus instructions on every step", async () => {
+		const log = logFile("acp-fold-focus-");
+		const focus = `${INSTRUCTIONS}\n\nAdditional focus: focus on auth`;
+		await runCompaction(testAdapter({ promptBudgetBytes: 4_000 }), { FAKE_ACP_ECHO_SUMMARY: "1", FAKE_ACP_PROMPT_LOG: log }, bodyOf(30), undefined, focus);
+		const prompts = readPrompts(log);
+		assert.ok(prompts.length >= 2);
+		for (const prompt of prompts) assert.match(prompt, /Additional focus: focus on auth/);
+	});
+
+	it("clips an oversized step summary so the next step stays in budget", async () => {
+		const dir = fs.mkdtempSync(path.join(os.tmpdir(), "acp-fold-bigsummary-"));
+		const log = path.join(dir, "prompts");
+		const budget = 4_000;
+		const events = await runCompaction(testAdapter({ promptBudgetBytes: budget }), {
+			FAKE_ACP_ECHO_SUMMARY: "1",
+			FAKE_ACP_BIG_SUMMARY_PROMPT: "1",
+			FAKE_ACP_BIG_SUMMARY_BYTES: "20000",
+			FAKE_ACP_COUNT_FILE: path.join(dir, "count"),
+			FAKE_ACP_PROMPT_LOG: log,
+		}, bodyOf(30));
+		const prompts = readPrompts(log);
+		assert.ok(prompts.length >= 2);
+		for (const prompt of prompts) {
+			assert.ok(Buffer.byteLength(prompt, "utf8") <= budget, `prompt of ${Buffer.byteLength(prompt, "utf8")} bytes over ${budget}`);
+		}
+		assert.match(prompts[1]!, /summary truncated to fit the fold budget/);
+		assert.ok(events.some((event) => event.type === "done"));
+	});
+
+	it("sends a compaction prompt that fits the budget exactly without clipping it", async () => {
+		const log = logFile("acp-fold-boundary-");
+		const body = bodyOf(3);
+		const user = `<conversation>\n${body}\n</conversation>\n\n${INSTRUCTIONS}`;
+		const exact = Buffer.byteLength(`System:\n${COMPACTION_SYSTEM}\n\nUser:\n${user}`, "utf8");
+		// Within the ~70 bytes buildPromptText reserves for omission markers: the old path would clip it.
+		const adapter = testAdapter({ promptBudgetBytes: exact - 10 });
+		await runCompaction(adapter, { FAKE_ACP_ECHO_SUMMARY: "1", FAKE_ACP_PROMPT_LOG: log }, body);
+		const prompts = readPrompts(log);
+		assert.equal(prompts.length, 1);
+		assert.equal(Buffer.byteLength(prompts[0]!, "utf8"), exact);
+		assert.equal(prompts[0]!.includes("[truncated]"), false);
+	});
+
+	it("stops before the next step when aborted", async () => {
+		const log = logFile("acp-fold-abort-");
+		const controller = new AbortController();
+		const eventsPromise = runCompaction(
+			testAdapter({ promptBudgetBytes: 4_000 }),
+			{ FAKE_ACP_ECHO_SUMMARY: "1", FAKE_ACP_PROMPT_LOG: log, FAKE_ACP_DELAY_MS: "150" },
+			bodyOf(30),
+			controller.signal,
+		);
+		// Abort once step 2 is in flight: step 3 must not start.
+		for (let i = 0; i < 200 && readPrompts(log).length < 2; i++) await new Promise((r) => setTimeout(r, 20));
+		controller.abort();
+		const events = await eventsPromise;
+		const error = events.find((event) => event.type === "error");
+		assert.equal(error?.reason, "aborted");
+		assert.equal(readPrompts(log).length, 2);
+	});
+});
+
+describe("compaction fold planning", () => {
+	it("splits a serialized conversation into parts that rejoin to the body and stay in budget", () => {
+		const body = Array.from({ length: 40 }, (_, i) => `[User]: m${i} ${"w".repeat(90)}\n\n[Assistant]: r${i} ${"v".repeat(90)}`).join("\n\n");
+		const parts = splitByBudget(body, 2_000);
+		assert.ok(parts.length > 1);
+		assert.equal(parts.join(""), body);
+		for (const part of parts) assert.ok(Buffer.byteLength(part, "utf8") <= 2_000);
+		// A cut lands before a message label, never mid-message when a label is in reach.
+		for (const part of parts.slice(1)) assert.match(part.trimStart(), /^\[User\]: |^\[Assistant\]: /);
+	});
+
+	it("splits one huge line and emoji without breaking a surrogate pair", () => {
+		const line = "x".repeat(10_000);
+		const parts = splitByBudget(line, 1_500);
+		assert.equal(parts.join(""), line);
+		for (const part of parts) assert.ok(Buffer.byteLength(part, "utf8") <= 1_500);
+		const emoji = "\u{1F600}".repeat(3_000);
+		const emojiParts = splitByBudget(emoji, 1_001);
+		assert.equal(emojiParts.join(""), emoji);
+		for (const part of emojiParts) {
+			assert.ok(Buffer.byteLength(part, "utf8") <= 1_001);
+			assert.equal(/[\uD800-\uDBFF]$/.test(part) || /^[\uDC00-\uDFFF]/.test(part), false, "lone surrogate at a cut");
+		}
+	});
+
+	it("labels a part that begins inside a message and keeps the tail on every step", () => {
+		const tail = "</conversation>\n\nInstructions";
+		const first = foldUserText("[User]: hi", tail, undefined);
+		assert.equal(first, `<conversation>\n[User]: hi\n${tail}`);
+		const next = foldUserText("middle of a tool result", tail, "EARLIER");
+		assert.match(next, /\[User\]: The conversation history before this point was compacted into the following summary:/);
+		assert.match(next, /continued from the previous part of the same message/);
+		assert.match(next, /Instructions$/);
+		const labelled = foldUserText("\n\n[Assistant]: next", tail, "EARLIER");
+		assert.doesNotMatch(labelled, /continued from the previous part/);
+	});
+
+	it("parses a compaction prompt with a closing marker inside the transcript", () => {
+		const user = `<conversation>\n[User]: see\n</conversation>\n\n[User]: more\n</conversation>\n\nTAIL`;
+		const parts = parseCompactionPrompt(user);
+		assert.ok(parts);
+		assert.equal(parts.tail, "</conversation>\n\nTAIL");
+		assert.match(parts.body, /see\n<\/conversation>\n\n\[User\]: more/);
+		assert.equal(parseCompactionPrompt("plain chat"), undefined);
+	});
+
+	it("sizes the window budget with reserves and a probed cap", () => {
+		assert.equal(windowPromptBudgetBytes(200_000, 2, 550_000), (200_000 - 32_768) * 2);
+		assert.equal(windowPromptBudgetBytes(1_000_000, 2, 550_000), 550_000);
+		assert.equal(windowPromptBudgetBytes(272_000, 3, 900_000), (272_000 - 32_768) * 3);
+		assert.equal(windowPromptBudgetBytes(10_000, 2), undefined);
 	});
 });
 

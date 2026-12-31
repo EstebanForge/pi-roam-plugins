@@ -77,6 +77,12 @@ export interface AcpAdapter<D = unknown> {
 	readonly toolsNote: string;
 	/** UTF-8 byte cap for a flattened fresh-session prompt (see `PROMPT_BUDGET_BYTES`). */
 	readonly promptBudgetBytes?: number;
+	/**
+	 * Byte budget for a compaction prompt (`<conversation>…</conversation>`), when the CLI accepts prompts up to the
+	 * model's context window (probed: Claude and Codex do). Absent: `promptBudgetBytes` applies, as for a CLI with a
+	 * hard prompt-size cut (agy's 192,000 bytes).
+	 */
+	compactionPromptBudget?(model: Model<Api>): number | undefined;
 	/** Whether an ACP permission request is for the MCP bridge tool (the only tool allowed through). */
 	isBridgeTool(name: string): boolean;
 	/** The permission outcome to answer a request with. */

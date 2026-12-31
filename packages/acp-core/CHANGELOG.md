@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.4.0] - 2026-12-31
+
+### Added
+
+- Compaction prompts larger than the budget are folded instead of clipped (`compaction-fold.ts`): a `<conversation>…</conversation>` request is split into ordered parts and each step re-sends the earlier summary (as pi-durable's compaction entry writes it), the next part and the same summarization instructions; only the last step streams, and usage is summed across steps. A prompt that fits, or any other oversized message, keeps the single call.
+- `compactionPromptBudget` on the adapter and `windowPromptBudgetBytes` (in `./prompt-budget`, no worker imports): a compaction budget sized from the model's context window and capped at the largest prompt the adapter probed its CLI to accept (Claude, Codex). `buildPromptTextDetailed` reports whether a prompt had to be clipped; `currentInputText`, `currentSystemPromptText`, `prefixByBytes` and `byteLength` are exported for the same planning.
+- Fold details: parts split at message labels (`[User]: `, `[Assistant]: `, `[Tool result]: `) and a part that begins inside a message is labelled as a continuation; a step that does not stop cleanly (`length`, `error`, `aborted`) ends the fold so a truncated middle summary can never become the final one; a transient failure retries that step once in place; usage already paid for survives a later step's failure; a compaction prompt that fits is sent as the exact flattened text the planner measured.
+
+### Fixed
+
+- Both streams read `usage_update.used` and report it as the assistant message's `totalTokens` (the context size compaction measures), on parked tool turns and final answers alike; the billing counters stay the adapter's own usage.
+- The text-only path (plain chat, compaction, observational memory) now applies the adapter's transient startup retry and empty-answer nudge, holding transient text out of the answer stream, and spawns the adapter with the process environment when no explicit env is given (so `CLAUDE_AGENT_ACP_BIN` / `CODEX_ACP_BIN` and PATH binaries resolve in both streams).
+- Each model carries the adapter's flattened-prompt byte cap in `compat.promptBudgetBytes` (`promptBudgetBytes` on the shared provider facet) so callers can size their own prompts.
+
 ## [0.3.0] - 2026-12-31
 
 ### Added

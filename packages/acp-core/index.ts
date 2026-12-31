@@ -34,19 +34,44 @@ export {
 } from "./client.ts";
 export { type AcpPromptUsage, extractPromptUsage, type MappedUpdate, mapUpdate } from "./events.ts";
 export { isKnownNoiseLine, stripGluedNoise } from "./frame-guard.ts";
+export {
+	clipToBytes,
+	type CompactionFoldPlan,
+	type CompactionParts,
+	FOLD_SUMMARY_PREFIX,
+	FOLD_SUMMARY_SUFFIX,
+	type FoldStep,
+	flattenedPrompt,
+	foldStep,
+	foldUserText,
+	parseCompactionPrompt,
+	planCompactionFold,
+	splitByBudget,
+} from "./compaction-fold.ts";
+export {
+	COMPACTION_OUTPUT_RESERVE_TOKENS,
+	COMPACTION_PROMPT_RESERVE_TOKENS,
+	windowPromptBudgetBytes,
+} from "./prompt-budget.ts";
 export { JsonRpcSession } from "./jsonrpc.ts";
 export { applyModelOptions, supportsChoice } from "./options.ts";
 export { killProcessTree, spawnDetached } from "./process-tree.ts";
 export {
 	applySessionOptions,
 	buildPromptText,
+	buildPromptTextDetailed,
+	type BuiltPrompt,
+	byteLength,
 	CURRENT_TOOL_RESULT_CAP_BYTES,
 	clipPromptText,
+	currentInputText,
+	currentSystemPromptText,
 	emptyUsage,
 	HISTORY_MESSAGE_CAP_BYTES,
 	lastUserText,
 	mapStopReason,
 	PROMPT_BUDGET_BYTES,
+	prefixByBytes,
 	type PromptBudgetOptions,
 	supportsConfigOption,
 	TOOL_RESULT_CAP_BYTES,
