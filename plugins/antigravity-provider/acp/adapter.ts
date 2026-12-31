@@ -1,7 +1,11 @@
 // The Antigravity provider's adapter over the shared ACP core: how to launch `agy acp`, its model and thought-level
 // options, its permission policy, its transient model-catalog retry and its empty-answer continuation.
 
-import { type AcpAdapter, type AcpPermissionOutcome, bridgePermissionOutcome } from "@estebanforge/pi-roam-acp-core/adapter";
+import {
+	type AcpAdapter,
+	type AcpPermissionOutcome,
+	bridgePermissionOutcome,
+} from "@estebanforge/pi-roam-acp-core/adapter";
 import { agyEnv, resolveAgyBinaryWithReason } from "./cli.ts";
 import { type DiscoveredAgyModel, toAgyEffort } from "./models.ts";
 
@@ -39,7 +43,11 @@ export const agyAdapter: AcpAdapter<DiscoveredAgyModel> = {
 	permissionOutcome,
 	modelOption: (model) => ({ id: "model", value: model.id }),
 	effortOption: (options) => {
-		const effort = toAgyEffort(options.reasoning, options.discovered?.efforts ?? [], options.discovered?.defaultEffort);
+		const effort = toAgyEffort(
+			options.reasoning,
+			options.discovered?.efforts ?? [],
+			options.discovered?.defaultEffort,
+		);
 		return effort === undefined ? undefined : { id: "thought_level", value: effort };
 	},
 	// agy can report its model catalog not loaded yet (a network hiccup at startup): retry on a fresh session.

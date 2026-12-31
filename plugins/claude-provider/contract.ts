@@ -1,4 +1,4 @@
-import { EpochMs, editor, obj, oneOf, str, type Static } from "@earendil-works/pi-roam/v1";
+import { EpochMs, editor, obj, oneOf, type Static, str } from "@earendil-works/pi-roam/v1";
 import { ModelProvider } from "@earendil-works/pi-roam/v1/providers";
 import { messages } from "./messages.ts";
 import { claudePlugin } from "./plugin.ts";

@@ -42,9 +42,12 @@ if (args[0] === "acp") {
 		const log = process.env.FAKE_AGY_PROMPT_LOG;
 		if (log) fs.appendFileSync(log, `${JSON.stringify(text)}\n`);
 	};
-	const sendUpdate = (sid, update) => send({ jsonrpc: "2.0", method: "session/update", params: { sessionId: sid, update } });
-	const thought = (sid, text) => sendUpdate(sid, { sessionUpdate: "agent_thought_chunk", content: { type: "text", text } });
-	const message = (sid, text) => sendUpdate(sid, { sessionUpdate: "agent_message_chunk", content: { type: "text", text } });
+	const sendUpdate = (sid, update) =>
+		send({ jsonrpc: "2.0", method: "session/update", params: { sessionId: sid, update } });
+	const thought = (sid, text) =>
+		sendUpdate(sid, { sessionUpdate: "agent_thought_chunk", content: { type: "text", text } });
+	const message = (sid, text) =>
+		sendUpdate(sid, { sessionUpdate: "agent_message_chunk", content: { type: "text", text } });
 	const finish = (id, stopReason, usage) =>
 		send({ jsonrpc: "2.0", id, result: usage === undefined ? { stopReason } : { stopReason, usage } });
 

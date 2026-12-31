@@ -95,29 +95,6 @@ rl.on("line", (line) => {
 	}
 	if (msg.method === "session/prompt") {
 		if (process.env.FAKE_ACP_CRASH_MID_TURN === "1") process.exit(2);
-		if (process.env.FAKE_ACP_QUOTA_UPDATE === "1") {
-			send({
-				jsonrpc: "2.0",
-				method: "quota/status_update",
-				params: {
-					pools: [
-						{
-							poolId: "plan",
-							label: "Plan usage",
-							meters: [
-								{
-									meterId: "five_hour",
-									label: "5-hour limit",
-									usedPercent: 42,
-									status: "ok",
-									resetsAt: "2026-12-25T17:30:00.000Z",
-								},
-							],
-						},
-					],
-				},
-			});
-		}
 		if (process.env.FAKE_ACP_QUOTA === "1") {
 			const seconds = Math.floor(Date.parse("2026-12-25T17:30:00Z") / 1000);
 			send({

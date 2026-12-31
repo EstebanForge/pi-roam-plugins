@@ -1,3 +1,4 @@
+import type { Api, Model } from "@earendil-works/pi-roam/v1";
 import {
 	AGY_TIER_ORDER,
 	AGY_TIER_RANK,
@@ -6,7 +7,6 @@ import {
 	isHiddenAgyModel,
 	splitAgyTier,
 } from "@estebanforge/pi-roam-agy-models";
-import type { Api, Model } from "@earendil-works/pi-roam/v1";
 
 /** Pi Roam's thinking levels (the reasoning option of a model call). */
 type ThinkingLevel = "off" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max";

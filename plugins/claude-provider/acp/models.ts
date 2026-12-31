@@ -5,6 +5,7 @@ import type { Api, Model } from "@earendil-works/pi-roam/v1";
 
 /** Pi Roam's thinking levels (the reasoning option of a model call). */
 type ThinkingLevel = "off" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max";
+
 import type { AcpConfigOption } from "@estebanforge/pi-roam-acp-core/client";
 
 export const PROVIDER_ID = "claude";
@@ -79,11 +80,12 @@ export function parseClaudeCatalog(configOptions: readonly AcpConfigOption[]): C
 		.map((choice) => choice.value)
 		.filter((value): value is ClaudeEffort => EFFORT_SET.has(value));
 	const currentEffort = effortOption?.currentValue;
-	const defaultEffort = currentEffort !== undefined && EFFORT_SET.has(currentEffort)
-		? (currentEffort as ClaudeEffort)
-		: efforts.includes("medium")
-			? "medium"
-			: efforts[0];
+	const defaultEffort =
+		currentEffort !== undefined && EFFORT_SET.has(currentEffort)
+			? (currentEffort as ClaudeEffort)
+			: efforts.includes("medium")
+				? "medium"
+				: efforts[0];
 	const models: DiscoveredClaudeModel[] = [];
 	for (const choice of choicesOf(modelOption)) {
 		// `default` is the adapter's "recommended" alias of a concrete model; the picker lists the concrete ones.

@@ -1,8 +1,8 @@
 // Model catalog for the Codex provider: read from the adapter's `session/new` config options (the `model` and
 // `reasoning_effort` selects) and mapped to Pi Roam's model list.
 
-import type { AcpConfigOption } from "@estebanforge/pi-roam-acp-core/client";
 import type { Api, Model } from "@earendil-works/pi-roam/v1";
+import type { AcpConfigOption } from "@estebanforge/pi-roam-acp-core/client";
 
 /** Pi Roam's thinking levels (the reasoning option of a model call). */
 type ThinkingLevel = "off" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max";
@@ -12,7 +12,15 @@ export const API_ID = "codex-acp" as Api;
 
 export type CodexEffort = "low" | "medium" | "high" | "xhigh" | "max" | "ultra" | "persistent";
 
-export const CODEX_EFFORT_ORDER: readonly CodexEffort[] = ["low", "medium", "high", "xhigh", "max", "ultra", "persistent"];
+export const CODEX_EFFORT_ORDER: readonly CodexEffort[] = [
+	"low",
+	"medium",
+	"high",
+	"xhigh",
+	"max",
+	"ultra",
+	"persistent",
+];
 const EFFORT_RANK: Record<CodexEffort, number> = {
 	low: 0,
 	medium: 1,

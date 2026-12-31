@@ -71,7 +71,8 @@ export function codexConfig(env: Record<string, string | undefined> = process.en
 	let existing: Record<string, unknown> = {};
 	try {
 		const parsed = JSON.parse(env.CODEX_CONFIG ?? "");
-		if (parsed !== null && typeof parsed === "object" && !Array.isArray(parsed)) existing = parsed as Record<string, unknown>;
+		if (parsed !== null && typeof parsed === "object" && !Array.isArray(parsed))
+			existing = parsed as Record<string, unknown>;
 	} catch {
 		// No valid CODEX_CONFIG: start from an empty object.
 	}
@@ -144,7 +145,8 @@ export function isBridgeTool(name: string): boolean {
  */
 export function permissionOutcome(params: unknown): AcpPermissionOutcome {
 	const p = params as { _meta?: unknown } | null;
-	const meta = typeof p?._meta === "object" && p._meta !== null ? (p._meta as { is_mcp_tool_approval?: unknown }) : undefined;
+	const meta =
+		typeof p?._meta === "object" && p._meta !== null ? (p._meta as { is_mcp_tool_approval?: unknown }) : undefined;
 	if (meta?.is_mcp_tool_approval === true) {
 		// Only allow once: allow_session/allow_always would persist an approval for the rest of the session.
 		const allow = permissionOption(params, (kind) => kind === "allow_once");
@@ -177,7 +179,11 @@ export const codexAdapter: AcpAdapter<DiscoveredCodexModel> = {
 	permissionOutcome,
 	modelOption: (model, options) => ({ id: "model", value: options.discovered?.configValue ?? model.id }),
 	effortOption: (options) => {
-		const effort = toCodexEffort(options.reasoning, options.discovered?.efforts ?? [], options.discovered?.defaultEffort);
+		const effort = toCodexEffort(
+			options.reasoning,
+			options.discovered?.efforts ?? [],
+			options.discovered?.defaultEffort,
+		);
 		return effort === undefined ? undefined : { id: "reasoning_effort", value: effort };
 	},
 	emptyAnswer: {
@@ -226,11 +232,14 @@ export async function discoverCodex(env: Record<string, string | undefined> = pr
 	} catch (error) {
 		const message = error instanceof Error ? error.message : String(error);
 		const lower = message.toLowerCase();
-		const state = /not logged in|logged out|please log ?in|sign ?in|login required|unauthor|authentication (failed|required)|\b401\b/i.test(lower)
-			? "loggedOut"
-			: /not found|enoent/i.test(lower)
-				? "missing"
-				: "unknown";
+		const state =
+			/not logged in|logged out|please log ?in|sign ?in|login required|unauthor|authentication (failed|required)|\b401\b/i.test(
+				lower,
+			)
+				? "loggedOut"
+				: /not found|enoent/i.test(lower)
+					? "missing"
+					: "unknown";
 		return { status: { state, detail: message.slice(0, 300) }, models: [], version: ADAPTER_VERSION, command };
 	} finally {
 		await client.close().catch(() => {});

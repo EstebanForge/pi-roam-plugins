@@ -23,7 +23,14 @@ const configOptions: AcpConfigOption[] = [
 	{
 		id: "effort",
 		currentValue: "medium",
-		options: [{ value: "default" }, { value: "low" }, { value: "medium" }, { value: "high" }, { value: "xhigh" }, { value: "max" }],
+		options: [
+			{ value: "default" },
+			{ value: "low" },
+			{ value: "medium" },
+			{ value: "high" },
+			{ value: "xhigh" },
+			{ value: "max" },
+		],
 	},
 ];
 
@@ -31,7 +38,11 @@ describe("Claude catalog", () => {
 	it("reads the adapter's model and effort options", () => {
 		const catalog = parseClaudeCatalog(configOptions);
 		assert.deepEqual(
-			catalog.models.map((model) => ({ id: model.id, configValue: model.configValue, contextWindow: model.contextWindow })),
+			catalog.models.map((model) => ({
+				id: model.id,
+				configValue: model.configValue,
+				contextWindow: model.contextWindow,
+			})),
 			[
 				{ id: "sonnet", configValue: "sonnet", contextWindow: 200_000 },
 				{ id: "claude-fable-5-1", configValue: "claude-fable-5-1[1m]", contextWindow: 1_000_000 },
@@ -82,9 +93,15 @@ describe("Claude provider adapter", () => {
 		assert.deepEqual(permissionOutcome({ toolCall: { name: "read_file" }, options }), {
 			outcome: { outcome: "selected", optionId: "reject-once" },
 		});
-		assert.deepEqual(permissionOutcome({ toolCall: { name: "read_file" }, options: [{ optionId: "allow-once", kind: "allow_once" }] }), {
-			outcome: { outcome: "cancelled" },
-		});
+		assert.deepEqual(
+			permissionOutcome({
+				toolCall: { name: "read_file" },
+				options: [{ optionId: "allow-once", kind: "allow_once" }],
+			}),
+			{
+				outcome: { outcome: "cancelled" },
+			},
+		);
 	});
 
 	it("disables built-in tools and settings in session/new", () => {
@@ -95,7 +112,10 @@ describe("Claude provider adapter", () => {
 
 	it("maps a model row and reasoning to its config options", () => {
 		const discovered = parseClaudeCatalog(configOptions).models[2];
-		assert.deepEqual(claudeAdapter.modelOption({ id: "opus" } as never, { discovered }), { id: "model", value: "opus[1m]" });
+		assert.deepEqual(claudeAdapter.modelOption({ id: "opus" } as never, { discovered }), {
+			id: "model",
+			value: "opus[1m]",
+		});
 		assert.deepEqual(claudeAdapter.effortOption({ reasoning: "high", discovered }), { id: "effort", value: "high" });
 		assert.equal(claudeAdapter.effortOption({}), undefined);
 	});

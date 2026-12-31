@@ -94,19 +94,37 @@ describe("Codex provider adapter", () => {
 		assert.deepEqual(permissionOutcome({ toolCall: { kind: "execute" }, options }), {
 			outcome: { outcome: "selected", optionId: "cancel" },
 		});
-		assert.deepEqual(permissionOutcome({ toolCall: { kind: "execute" }, options: [{ optionId: "allow_once", kind: "allow_once" }] }), {
-			outcome: { outcome: "cancelled" },
-		});
+		assert.deepEqual(
+			permissionOutcome({
+				toolCall: { kind: "execute" },
+				options: [{ optionId: "allow_once", kind: "allow_once" }],
+			}),
+			{
+				outcome: { outcome: "cancelled" },
+			},
+		);
 		// A persistent allow is never picked, even for an MCP approval.
-		assert.deepEqual(permissionOutcome({ _meta: { is_mcp_tool_approval: true }, options: [{ optionId: "allow_session", kind: "allow_always" }] }), {
-			outcome: { outcome: "cancelled" },
-		});
+		assert.deepEqual(
+			permissionOutcome({
+				_meta: { is_mcp_tool_approval: true },
+				options: [{ optionId: "allow_session", kind: "allow_always" }],
+			}),
+			{
+				outcome: { outcome: "cancelled" },
+			},
+		);
 	});
 
 	it("maps a model row and reasoning to its config options", () => {
 		const discovered = parseCodexCatalog(configOptions).models[0]!;
-		assert.deepEqual(codexAdapter.modelOption({ id: "gpt-6-luna" } as never, { discovered }), { id: "model", value: "gpt-6-luna" });
-		assert.deepEqual(codexAdapter.effortOption({ reasoning: "high", discovered }), { id: "reasoning_effort", value: "high" });
+		assert.deepEqual(codexAdapter.modelOption({ id: "gpt-6-luna" } as never, { discovered }), {
+			id: "model",
+			value: "gpt-6-luna",
+		});
+		assert.deepEqual(codexAdapter.effortOption({ reasoning: "high", discovered }), {
+			id: "reasoning_effort",
+			value: "high",
+		});
 		assert.equal(codexAdapter.effortOption({}), undefined);
 	});
 

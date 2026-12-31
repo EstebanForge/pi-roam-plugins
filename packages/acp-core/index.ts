@@ -28,9 +28,6 @@ export {
 	type AcpPermissionOption,
 	type AcpPromptResult,
 	AcpQuotaError,
-	type AcpQuotaMeter,
-	type AcpQuotaPool,
-	type AcpQuotaSnapshot,
 	type AcpRateLimitInfo,
 	type AcpSpawnSpec,
 	parseConfigOptions,
@@ -53,6 +50,7 @@ export {
 	type PromptBudgetOptions,
 	supportsConfigOption,
 	TOOL_RESULT_CAP_BYTES,
+	userTextSince,
 } from "./prompt-text.ts";
 export { redactText } from "./redact.ts";
 export { createAcpProvider, streamAcpText } from "./stream.ts";

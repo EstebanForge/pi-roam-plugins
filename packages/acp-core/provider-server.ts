@@ -281,9 +281,9 @@ export function defineAcpProviderFacet<
 	});
 
 	return defineFacet((host: FacetHost<PiRoamPrincipal>, self) => {
-		// biome-ignore lint/suspicious/noExplicitAny: the Cli service's self is the host's typed store self for the plugin contract.
 		host.serve(
 			Cli as never,
+			// biome-ignore lint/suspicious/noExplicitAny: the Cli service's self is the host's typed store self for the plugin contract.
 			((_params: unknown, cliSelf: any) => {
 				const found = cliSelf.document(Found);
 				const schedule = new CheckSchedule();
@@ -391,6 +391,7 @@ export function defineAcpProviderFacet<
 								const discovery = await options.discover(snapshotEnv);
 								if (options.env && discovery.env !== undefined) storedEnv = { ...discovery.env };
 								const now = epochNow();
+								// biome-ignore lint/suspicious/noExplicitAny: the transaction's draft types are the plugin's own schema.
 								await cliSelf.tx(async (tx: any) => {
 									const draft = await tx.draft(found);
 									draft.status = discovery.status;
@@ -460,13 +461,14 @@ export function defineAcpProviderFacet<
 			}) as never,
 		);
 
-		// biome-ignore lint/suspicious/noExplicitAny: the kind's contract is the plugin's own; the shared facet fills its ModelProvider members.
 		thingServer(
 			host,
+			// biome-ignore lint/suspicious/noExplicitAny: the kind's contract is the plugin's own; the shared facet fills its ModelProvider members.
 			modelsKind as any,
 			{
 				policy: { restrict: {} },
 				values: [PromptCacheValue],
+				// biome-ignore lint/suspicious/noExplicitAny: the thing's self carries the plugin's own kind contract.
 				implement: ({ thing, self: thingSelf }: { thing: never; self: any }) => {
 					const cli = thingSelf.get(Cli, {});
 					const runtime = thingSelf.registry(ServerRuntime);

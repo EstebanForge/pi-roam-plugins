@@ -66,7 +66,6 @@ export type AgentSession = {
 
 const sessions = new Map<string, AgentSession>();
 const routes = new Map<string, AgentSession>();
-let server: http.Server | undefined;
 let listening: Promise<number> | undefined;
 const MAX_BODY_BYTES = 1_000_000;
 
@@ -84,7 +83,6 @@ export function ensureMcpServer(): Promise<number> {
 		});
 		httpServer.on("error", (error) => reject(error));
 		httpServer.listen(0, "127.0.0.1", () => {
-			server = httpServer;
 			httpServer.unref();
 			const address = httpServer.address();
 			if (address === null || typeof address === "string") {

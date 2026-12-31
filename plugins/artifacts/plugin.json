@@ -5,9 +5,5 @@
 	"title": "Artifacts",
 	"description": "Agent-declared visual deliverables for a session's right panel (markdown pages, self-contained HTML, image slideshows and links), and drawings and pictures in answers when turned on.",
 	"icon": "auto_awesome",
-	"requires": [
-		"pi.harness",
-		"pi.sessions",
-		"pi.transcript"
-	]
+	"requires": ["pi.harness", "pi.sessions", "pi.transcript"]
 }

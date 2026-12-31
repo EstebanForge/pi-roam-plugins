@@ -15,7 +15,7 @@ import {
 	withTicks,
 } from "@earendil-works/pi-roam/v1";
 import { ids, Place, person, TEST_PLACES, testServer, thingsStore, within } from "@earendil-works/pi-roam/v1/testing";
-import { type ArtifactId, Artifact, Artifacts, LEGACY_ARTIFACT_KIND } from "../contract.ts";
+import { Artifact, type ArtifactId, Artifacts, LEGACY_ARTIFACT_KIND } from "../contract.ts";
 import { signedUrl, view } from "../server.ts";
 import { ArtifactsStore } from "../store.ts";
 
@@ -139,7 +139,10 @@ describe("artifact contracts", () => {
 		const id = await as(workerOf(place), async (ctx) => {
 			const api = await ctx.get(Artifacts, { session });
 			const write = withTicks(api, "write")!;
-			const { artifact } = await write.create!({ name: "Plan", input: { kind: "markdown", content: "# Plan" } }, ctx);
+			const { artifact } = await write.create!(
+				{ name: "Plan", input: { kind: "markdown", content: "# Plan" } },
+				ctx,
+			);
 			await write.addFile!({ artifact, name: "shot.png", mime: "image/png", base64: PNG }, ctx);
 			return artifact;
 		});
@@ -198,7 +201,9 @@ describe("artifact contracts", () => {
 		assert.equal(answer.kind, "bytes");
 		assert.equal(answer.kind === "bytes" ? answer.mime : "", "image/png");
 		const bob = await person(server!, { name: "Bob" }, context);
-		const denied = await as({ ...bob, signIn: ids.signIn("bob") }, (ctx) => view(viewRequest(place, artifact, ref), ctx));
+		const denied = await as({ ...bob, signIn: ids.signIn("bob") }, (ctx) =>
+			view(viewRequest(place, artifact, ref), ctx),
+		);
 		assert.deepEqual(denied, { kind: "error", status: 403 });
 		const unsigned = await as(ann, (ctx) => view(viewRequest(place, artifact, ref), ctx));
 		assert.deepEqual(unsigned, { kind: "error", status: 403 });
@@ -209,7 +214,9 @@ describe("artifact contracts", () => {
 			context,
 		);
 		const eve = await person(server!, { name: "Eve", in: [other], role: "viewer" }, context);
-		const wrong = await as({ ...eve, signIn: ids.signIn("eve") }, (ctx) => view(viewRequest(other, artifact, ref), ctx));
+		const wrong = await as({ ...eve, signIn: ids.signIn("eve") }, (ctx) =>
+			view(viewRequest(other, artifact, ref), ctx),
+		);
 		assert.deepEqual(wrong, { kind: "error", status: 404 });
 	});
 

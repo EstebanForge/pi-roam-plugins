@@ -249,7 +249,12 @@ describe("applyModelOptions", () => {
 			{ id: "effort", currentValue: "medium", options: [{ value: "low" }, { value: "high" }] },
 		];
 		await applySessionOptions(
-			{ setConfigOption: async (_s, id, value) => (calls.push([id, value]), []) },
+			{
+				setConfigOption: async (_s, id, value) => {
+					calls.push([id, value]);
+					return [];
+				},
+			},
 			"s",
 			options,
 			"opus",
@@ -1035,6 +1040,69 @@ describe("prompt budget wiring and live-session continuity", () => {
 		assert.doesNotMatch(prompts[1]!, /hello one/);
 	});
 
+	it("sends every user message since the last one, not just the trailing ones", async () => {
+		const promptLog = logFile("acp-core-prompts-");
+		const env = { FAKE_ACP_PROMPT_LOG: promptLog };
+		const provider = createAcpProvider(testAdapter());
+		const system = {
+			role: "system",
+			content: "sys",
+			toolsAdded: [{ name: "read", description: "", parameters: {} }],
+		};
+		const firstContext = { messages: [system, { role: "user", content: "hello one", timestamp: 1000 }] } as never;
+		for await (const _event of provider.stream(model, firstContext, {
+			sessionId: "core-live-since",
+			env,
+			cwd: os.tmpdir(),
+		})) {
+			// drain
+		}
+		// A failed turn's message sits between the last answer and the new one; it must reach the session too.
+		const failed = {
+			role: "assistant",
+			api: "acp-test",
+			provider: "test",
+			model: "sonnet",
+			stopReason: "error",
+			content: [],
+			timestamp: 1500,
+		};
+		const secondContext = {
+			messages: [
+				system,
+				{ role: "user", content: "hello one", timestamp: 1000 },
+				{
+					role: "assistant",
+					api: "acp-test",
+					provider: "test",
+					model: "sonnet",
+					content: [{ type: "text", text: "ok" }],
+					timestamp: 1200,
+				},
+				{ role: "user", content: "failed message", timestamp: 1400 },
+				failed,
+				{ role: "user", content: "hello two", timestamp: 2000 },
+			],
+		} as never;
+		for await (const _event of provider.stream(model, secondContext, {
+			sessionId: "core-live-since",
+			env,
+			cwd: os.tmpdir(),
+		})) {
+			// drain
+		}
+		const { dropAllSessions } = await import("../bridge.ts");
+		dropAllSessions();
+		const prompts = fs
+			.readFileSync(promptLog, "utf8")
+			.trim()
+			.split("\n")
+			.map((line) => JSON.parse(line) as string);
+		assert.match(prompts[1]!, /failed message/);
+		assert.match(prompts[1]!, /hello two/);
+		assert.doesNotMatch(prompts[1]!, /hello one/);
+	});
+
 	it("clips an oversized live-session turn to the budget and keeps its tail", async () => {
 		const sessionLog = logFile("acp-core-session-");
 		const promptLog = logFile("acp-core-prompts-");
@@ -1094,11 +1162,8 @@ describe("prompt budget wiring and live-session continuity", () => {
 });
 
 describe("quota, limits and list prices", () => {
-	it("keeps the account quota the agent pushes and turns a reached limit into a readable error", async () => {
-		const client = new AcpClient({
-			spawn: fakeSpawn({ FAKE_ACP_QUOTA: "1", FAKE_ACP_QUOTA_UPDATE: "1" }),
-			cwd: process.cwd(),
-		});
+	it("turns a reached limit into a readable error, with its window and reset time", async () => {
+		const client = new AcpClient({ spawn: fakeSpawn({ FAKE_ACP_QUOTA: "1" }), cwd: process.cwd() });
 		try {
 			await client.initialize();
 			const session = await client.newSession(process.cwd());
@@ -1109,9 +1174,6 @@ describe("quota, limits and list prices", () => {
 					error.info.rateLimitType === "five_hour" &&
 					error.info.resetsAt === "2026-12-25T17:30:00.000Z",
 			);
-			const quota = client.quota();
-			assert.equal(quota?.pools[0]?.poolId, "plan");
-			assert.equal(quota?.pools[0]?.meters[0]?.usedPercent, 42);
 		} finally {
 			await client.close();
 		}
@@ -1267,7 +1329,12 @@ describe("session resume across restarts", () => {
 			timestamp: done?.message?.timestamp ?? 0,
 		};
 		const secondContext = {
-			messages: [system, { role: "user", content: "first message", timestamp: 1000 }, assistant, { role: "user", content: "second message", timestamp: 6000 }],
+			messages: [
+				system,
+				{ role: "user", content: "first message", timestamp: 1000 },
+				assistant,
+				{ role: "user", content: "second message", timestamp: 6000 },
+			],
 		};
 		await turn(provider, secondContext, "core-resume-close", env, stateDir);
 		const { dropAllSessions } = await import("../bridge.ts");

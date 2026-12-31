@@ -5,8 +5,5 @@
 	"title": "Antigravity",
 	"description": "A model provider that sends requests through the agy command (agy acp) installed on the Pi's machine, with that command's own Google login.",
 	"icon": "terminal",
-	"requires": [
-		"pi.providers",
-		"pi.shell-env"
-	]
+	"requires": ["pi.providers", "pi.shell-env"]
 }

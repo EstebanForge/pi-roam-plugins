@@ -40,7 +40,7 @@ describe("artifact helpers", () => {
 		assert.equal(validHttpUrl("/relative/path"), undefined);
 		assert.equal(validHttpUrl("javascript:alert(1)"), undefined);
 		assert.equal(validHttpUrl("https://example.com/has space"), undefined);
-		assert.equal(validHttpUrl("https://example.com/" + "a".repeat(2048)), undefined);
+		assert.equal(validHttpUrl(`https://example.com/${"a".repeat(2048)}`), undefined);
 		assert.equal(validHttpUrl(""), undefined);
 	});
 

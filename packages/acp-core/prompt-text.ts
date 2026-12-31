@@ -2,9 +2,8 @@
 
 import {
 	type AssistantMessage,
-	type StopReason,
-	type TranscriptContext,
 	getCurrentSystemPrompt,
+	type TranscriptContext,
 } from "@earendil-works/pi-roam/v1/worker";
 import type { AcpConfigOption } from "./client.ts";
 
@@ -212,7 +211,10 @@ export function buildPromptText(context: TranscriptContext, options: PromptBudge
 	if (systemSection) {
 		const cost = byteLength(systemSection) + SECTION_SEPARATOR_BYTES;
 		if (cost > remaining) {
-			systemSection = remaining > SECTION_SEPARATOR_BYTES ? clipToBytes(systemSection, remaining - SECTION_SEPARATOR_BYTES) : undefined;
+			systemSection =
+				remaining > SECTION_SEPARATOR_BYTES
+					? clipToBytes(systemSection, remaining - SECTION_SEPARATOR_BYTES)
+					: undefined;
 		}
 		if (systemSection) remaining -= byteLength(systemSection) + SECTION_SEPARATOR_BYTES;
 	}
@@ -286,6 +288,18 @@ export function buildPromptText(context: TranscriptContext, options: PromptBudge
  * The text of the last user message in `context`: what a new turn sends to a session that already has the history.
  * Consecutive trailing user messages (a prompt plus an injected block such as agentmemory's recall) go together.
  */
+/** The text of every user message from `from` on (what a live or resumed session hasn't been sent yet), joined. */
+export function userTextSince(context: TranscriptContext, from: number): string | undefined {
+	const parts: string[] = [];
+	for (let index = Math.max(0, from); index < context.messages.length; index++) {
+		const msg = context.messages[index];
+		if (msg?.role !== "user") continue;
+		const text = formatMessageContent(msg.content);
+		if (text) parts.push(text);
+	}
+	return parts.length > 0 ? parts.join("\n\n") : undefined;
+}
+
 export function lastUserText(context: TranscriptContext): string | undefined {
 	const parts: string[] = [];
 	let index = context.messages.length - 1;

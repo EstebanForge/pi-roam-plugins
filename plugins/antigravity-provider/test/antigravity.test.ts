@@ -4,10 +4,10 @@ import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
 import { BACKGROUND_CONTEXT } from "@earendil-works/pi-roam/v1";
 import { pluginFacet } from "@earendil-works/pi-roam/v1/testing";
+import { discoveredRow, withDiscoveredRow } from "@estebanforge/pi-roam-acp-core/provider-row";
 import { agyAdapter, isBridgeTool, permissionOutcome } from "../acp/adapter.ts";
 import { discoverAgyModels, getAgyStatus, resolveAgyBinaryWithReason } from "../acp/cli.ts";
 import { modelFromDiscovery, parseAgyModels, toAgyEffort } from "../acp/models.ts";
-import { discoveredRow, withDiscoveredRow } from "@estebanforge/pi-roam-acp-core/provider-row";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const FAKE_AGY = path.join(__dirname, "fake-agy.mjs");
@@ -83,7 +83,11 @@ describe("cli with fake-agy", () => {
 describe("agy child env", () => {
 	it("drops the SSH session variables so agy uses the keyring login", async () => {
 		const { agyEnv } = await import("../acp/cli.ts");
-		const previous = { connection: process.env.SSH_CONNECTION, client: process.env.SSH_CLIENT, tty: process.env.SSH_TTY };
+		const previous = {
+			connection: process.env.SSH_CONNECTION,
+			client: process.env.SSH_CLIENT,
+			tty: process.env.SSH_TTY,
+		};
 		process.env.SSH_CONNECTION = "1.2.3.4 1 5.6.7.8 22";
 		process.env.SSH_CLIENT = "1.2.3.4 1 22";
 		process.env.SSH_TTY = "/dev/pts/1";
@@ -94,7 +98,11 @@ describe("agy child env", () => {
 			assert.equal(env.SSH_TTY, undefined);
 			assert.equal(env.PATH, "/bin");
 		} finally {
-			for (const [key, value] of [["SSH_CONNECTION", previous.connection], ["SSH_CLIENT", previous.client], ["SSH_TTY", previous.tty]] as const) {
+			for (const [key, value] of [
+				["SSH_CONNECTION", previous.connection],
+				["SSH_CLIENT", previous.client],
+				["SSH_TTY", previous.tty],
+			] as const) {
 				if (value === undefined) delete process.env[key];
 				else process.env[key] = value;
 			}
@@ -112,11 +120,18 @@ describe("Antigravity provider adapter", () => {
 		assert.equal(isBridgeTool("call_mcp_tool"), true);
 		assert.equal(isBridgeTool("mcp__pi_roam__read"), true);
 		assert.equal(isBridgeTool("read_file"), false);
-		assert.deepEqual(permissionOutcome({ toolCall: { name: "call_mcp_tool" }, options }), { outcome: { outcome: "selected", optionId: "allow-once" } });
-		assert.deepEqual(permissionOutcome({ toolCall: { name: "read_file" }, options }), { outcome: { outcome: "selected", optionId: "reject-once" } });
-		assert.deepEqual(permissionOutcome({ toolCall: { name: "run_command" }, options: [{ optionId: "x", kind: "allow_once" }] }), {
-			outcome: { outcome: "cancelled" },
+		assert.deepEqual(permissionOutcome({ toolCall: { name: "call_mcp_tool" }, options }), {
+			outcome: { outcome: "selected", optionId: "allow-once" },
 		});
+		assert.deepEqual(permissionOutcome({ toolCall: { name: "read_file" }, options }), {
+			outcome: { outcome: "selected", optionId: "reject-once" },
+		});
+		assert.deepEqual(
+			permissionOutcome({ toolCall: { name: "run_command" }, options: [{ optionId: "x", kind: "allow_once" }] }),
+			{
+				outcome: { outcome: "cancelled" },
+			},
+		);
 	});
 
 	it("spawns agy acp with the SSH variables dropped", () => {
@@ -137,8 +152,14 @@ describe("Antigravity provider adapter", () => {
 	it("maps a model row and reasoning to its config options", () => {
 		const models = parseAgyModels("gemini-helium-low\tGemini Helium (Low)\ngemini-helium-high\tGemini Helium (High)");
 		const discovered = models[0];
-		assert.deepEqual(agyAdapter.modelOption({ id: "gemini-helium" } as never, { discovered }), { id: "model", value: "gemini-helium" });
-		assert.deepEqual(agyAdapter.effortOption({ reasoning: "low", discovered }), { id: "thought_level", value: "low" });
+		assert.deepEqual(agyAdapter.modelOption({ id: "gemini-helium" } as never, { discovered }), {
+			id: "model",
+			value: "gemini-helium",
+		});
+		assert.deepEqual(agyAdapter.effortOption({ reasoning: "low", discovered }), {
+			id: "thought_level",
+			value: "low",
+		});
 		assert.equal(agyAdapter.effortOption({ reasoning: "low" }), undefined);
 	});
 

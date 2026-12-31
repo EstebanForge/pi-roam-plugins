@@ -108,7 +108,10 @@ export async function pruneSaved(stateDir: string, now: number = Date.now()): Pr
 	for (const name of folders) {
 		if (readSaved(stateDir, name) !== undefined) continue;
 		const folder = path.join(cwds, name);
-		const at = await fs.promises.stat(folder).then(({ mtimeMs }) => mtimeMs, () => now);
+		const at = await fs.promises.stat(folder).then(
+			({ mtimeMs }) => mtimeMs,
+			() => now,
+		);
 		if (now - at > KEEP_MS) await fs.promises.rm(folder, { recursive: true, force: true }).catch(() => {});
 	}
 }

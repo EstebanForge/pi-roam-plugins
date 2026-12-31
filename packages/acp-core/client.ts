@@ -65,28 +65,6 @@ export interface AcpPromptResult {
 	usage?: AcpPromptUsage;
 }
 
-/** One quota meter as the agent reports it (ACP `quota/status_update`). */
-export type AcpQuotaMeter = {
-	readonly meterId: string;
-	readonly label?: string;
-	readonly usedPercent?: number;
-	readonly used?: number;
-	readonly limit?: number;
-	readonly remaining?: number;
-	readonly window?: string;
-	readonly resetsAt?: string;
-	readonly status?: string;
-};
-
-export type AcpQuotaPool = {
-	readonly poolId: string;
-	readonly label?: string;
-	readonly state?: string;
-	readonly meters: readonly AcpQuotaMeter[];
-};
-
-export type AcpQuotaSnapshot = { readonly pools: readonly AcpQuotaPool[] };
-
 /** What a provider said of a limit it reached: which window, and when it resets. */
 export type AcpRateLimitInfo = {
 	readonly rateLimitType?: string;
@@ -105,42 +83,6 @@ export class AcpQuotaError extends Error {
 		this.name = "AcpQuotaError";
 		this.info = info;
 	}
-}
-
-function parseQuota(raw: unknown): AcpQuotaSnapshot | undefined {
-	if (typeof raw !== "object" || raw === null) return undefined;
-	const pools = (raw as { pools?: unknown }).pools;
-	if (!Array.isArray(pools)) return undefined;
-	const out: AcpQuotaPool[] = [];
-	for (const entry of pools) {
-		if (typeof entry !== "object" || entry === null) continue;
-		const pool = entry as Record<string, unknown>;
-		if (typeof pool.poolId !== "string") continue;
-		const meters: AcpQuotaMeter[] = [];
-		for (const meterRaw of Array.isArray(pool.meters) ? pool.meters : []) {
-			if (typeof meterRaw !== "object" || meterRaw === null) continue;
-			const m = meterRaw as Record<string, unknown>;
-			if (typeof m.meterId !== "string") continue;
-			meters.push({
-				meterId: m.meterId,
-				...(typeof m.label === "string" ? { label: m.label } : {}),
-				...(typeof m.usedPercent === "number" ? { usedPercent: m.usedPercent } : {}),
-				...(typeof m.used === "number" ? { used: m.used } : {}),
-				...(typeof m.limit === "number" ? { limit: m.limit } : {}),
-				...(typeof m.remaining === "number" ? { remaining: m.remaining } : {}),
-				...(typeof m.window === "string" ? { window: m.window } : {}),
-				...(typeof m.resetsAt === "string" ? { resetsAt: m.resetsAt } : {}),
-				...(typeof m.status === "string" ? { status: m.status } : {}),
-			});
-		}
-		out.push({
-			poolId: pool.poolId,
-			...(typeof pool.label === "string" ? { label: pool.label } : {}),
-			...(typeof pool.state === "string" ? { state: pool.state } : {}),
-			meters,
-		});
-	}
-	return { pools: out };
 }
 
 function quotaErrorOf(error: unknown): AcpQuotaError | undefined {
@@ -235,7 +177,6 @@ export class AcpClient {
 	#closed = false;
 	#exited = false;
 	#cancelTimer: ReturnType<typeof setTimeout> | undefined;
-	#quota: AcpQuotaSnapshot | undefined;
 
 	constructor(opts: AcpClientOptions) {
 		this.#opts = opts;
@@ -253,11 +194,6 @@ export class AcpClient {
 				this.#child.stdin.write(`${frame}\n`);
 			},
 			onNotification: (method, params) => {
-				if (method === "quota/status_update") {
-					const quota = parseQuota(params);
-					if (quota !== undefined) this.#quota = quota;
-					return;
-				}
 				if (method !== "session/update") return;
 				if (typeof params !== "object" || params === null) return;
 				const p = params as { sessionId?: unknown; update?: unknown };
@@ -354,11 +290,6 @@ export class AcpClient {
 			SESSION_OP_TIMEOUT_MS,
 		);
 		return { configOptions: parseConfigOptions(result?.configOptions) };
-	}
-
-	/** The account quota the agent last pushed (`quota/status_update`), until it pushes another. */
-	quota(): AcpQuotaSnapshot | undefined {
-		return this.#quota;
 	}
 
 	/** Sets a select config option; answers the session's config options after the change when the adapter lists them. */

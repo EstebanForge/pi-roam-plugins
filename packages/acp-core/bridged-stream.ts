@@ -44,6 +44,7 @@ import {
 	lastUserText,
 	mapStopReason,
 	PROMPT_BUDGET_BYTES,
+	userTextSince,
 } from "./prompt-text.ts";
 import { redactText } from "./redact.ts";
 import {
@@ -170,8 +171,7 @@ async function openSession<D>(
 				return session;
 			} catch {
 				// Gone, or this adapter can't resume it: begin anew with the whole transcript.
-				if (stateDir !== undefined && stateKey !== undefined)
-					void forgetSaved(stateDir, stateKey).catch(() => {});
+				if (stateDir !== undefined && stateKey !== undefined) void forgetSaved(stateDir, stateKey).catch(() => {});
 				dropSession(session);
 				await client.close().catch(() => {});
 				if (tempCwd !== undefined) {
@@ -460,11 +460,9 @@ export function streamAcpBridged<D>(
 		const transientPolicy = adapter.transient;
 		let pendingText = "";
 		let transient = false;
-		let transientText = "";
 		const noteTransient = (text: string) => {
 			if (transientPolicy === undefined || transient || !transientPolicy.detect(text)) return;
 			transient = true;
-			transientText = text;
 		};
 		const flushText = () => {
 			if (pendingText === "") return;
@@ -490,7 +488,7 @@ export function streamAcpBridged<D>(
 			}
 			// A parked turn resumes by answering its call. If the transcript diverged since that prompt (a compaction, or
 			// another model answering in between), the parked session never saw it: reopen with the full transcript.
-			if (session !== undefined && session.started && transcriptDiverged(session, context, model)) {
+			if (session?.started && transcriptDiverged(session, context, model)) {
 				forgetSessionFiles(session);
 				await closeSession(sessionId);
 				session = undefined;
@@ -578,7 +576,7 @@ export function streamAcpBridged<D>(
 					return;
 				}
 				// A parked turn resumes the agent; a new user turn sends the new message (or the full transcript on a fresh session).
-				if (active.turn !== undefined && active.turn.done) active.turn = undefined;
+				if (active.turn?.done) active.turn = undefined;
 				if (active.turn === undefined && active.started && transcriptDiverged(active, context, model)) {
 					// Rewind, compaction or another model's turn: the live session's history no longer matches the transcript; start it anew.
 					forgetSessionFiles(active);
@@ -594,12 +592,19 @@ export function streamAcpBridged<D>(
 						budgetBytes: adapter.promptBudgetBytes ?? PROMPT_BUDGET_BYTES,
 						reserveBytes: Buffer.byteLength(toolsNote, "utf8"),
 					};
+					// A live or resumed session was sent everything up to `active.messageCount`: it gets every user message
+					// since then, not just the trailing ones (a failed turn's message between them is not lost).
 					const base =
 						pendingPrompt !== undefined
 							? clipPromptText(pendingPrompt, { budgetBytes: adapter.promptBudgetBytes ?? PROMPT_BUDGET_BYTES })
 							: fresh
 								? buildPromptText(context, budget)
-								: clipPromptText(lastUserText(context) ?? buildPromptText(context, budget), budget);
+								: clipPromptText(
+										userTextSince(context, active.messageCount ?? 0) ??
+											lastUserText(context) ??
+											buildPromptText(context, budget),
+										budget,
+									);
 					const text = `${base}${toolsNote}`;
 					pendingPrompt = undefined;
 					// A new prompt: its own usage estimate and its own native-tool refusal record (a parked turn keeps both).
@@ -706,7 +711,7 @@ export function streamAcpBridged<D>(
 					thoughtBuf = "";
 					pendingText = "";
 					transient = false;
-					transientText = "";
+
 					// Continue with a fresh session for the same prompt.
 					const freshTools = getCurrentTools(context.messages);
 					active = await openSession(adapter, sessionId, model, options, freshTools);
