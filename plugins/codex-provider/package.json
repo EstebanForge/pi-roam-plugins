@@ -1,6 +1,6 @@
 {
 	"name": "@estebanforge/pi-roam-codex-provider",
-	"version": "0.1.5",
+	"version": "0.1.6",
 	"description": "Codex as a model provider of Pi Roam: requests go through the Codex ACP adapter and your Codex login.",
 	"license": "MIT",
 	"repository": {

@@ -1,6 +1,6 @@
 {
 	"name": "@estebanforge/pi-roam-theme-catppuccin-mocha",
-	"version": "0.1.0",
+	"version": "0.2.0",
 	"description": "Catppuccin Mocha colors with Maui layout and icons for Pi Roam.",
 	"license": "MIT",
 	"repository": {

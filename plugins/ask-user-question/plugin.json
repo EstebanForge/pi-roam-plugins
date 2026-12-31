@@ -1,7 +1,7 @@
 {
 	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
 	"name": "estebanforge.askuserquestion",
-	"version": "0.2.0",
+	"version": "0.2.1",
 	"title": "Ask User Question",
 	"description": "A structured questionnaire the model puts to a person when it would otherwise guess, with typed options, custom text and notes, ported from rpiv-ask-user-question.",
 	"icon": "forum"
