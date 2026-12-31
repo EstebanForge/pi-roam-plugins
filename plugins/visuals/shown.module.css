@@ -1,0 +1,151 @@
+/* The pictures and films of an answer (`shown.tsx`), in the place of the paragraph that names them. */
+
+/* Its files are looked at while its words still stand. */
+:root [data-visuals-shown="coming"] > [data-visuals-shown-host] {
+	position: absolute;
+	inline-size: 100%;
+	block-size: 0;
+	overflow: clip;
+	visibility: hidden;
+}
+
+/* The words' size is nothing here: they are hidden, and what stands in their place has its own. */
+:root [data-visuals-shown="there"] {
+	display: block;
+	font-size: 0;
+	line-height: 0;
+}
+
+:root [data-visuals-shown="there"] > :not([data-visuals-shown-host]) {
+	display: none;
+}
+
+:root [data-visuals-shown="there"] > [data-visuals-shown-host] {
+	display: grid;
+	gap: 8px;
+}
+
+.why,
+.lost {
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.row {
+	--tall: min(18rem, 34svh);
+	display: flex;
+	align-items: start;
+	gap: 8px;
+	min-inline-size: 0;
+}
+
+/* More than fit beside each other scroll. */
+.row[data-many] {
+	overflow-x: auto;
+	scrollbar-width: none;
+}
+
+.one {
+	display: grid;
+	/* A hundredfold, as shares that are less than one together leave room over. */
+	flex: calc(var(--shape) * 100) 1 0;
+	gap: 4px;
+	min-inline-size: 0;
+	max-inline-size: calc(var(--tall) * var(--shape));
+}
+
+.row[data-many] > .one {
+	flex: none;
+	inline-size: calc(var(--tall) * var(--shape));
+}
+
+/* Alone, its words have the whole line. */
+.row[data-one] > .one {
+	max-inline-size: none;
+}
+
+.shot {
+	position: relative;
+	display: block;
+	inline-size: 100%;
+	aspect-ratio: var(--shape);
+	padding: 0;
+	overflow: clip;
+	border: 0;
+	border-radius: var(--semantic-dimension-radius-large);
+	background: var(--semantic-color-background-secondary);
+	cursor: zoom-in;
+}
+
+.row[data-one] .shot {
+	inline-size: min(100%, calc(var(--tall) * var(--shape)));
+}
+
+.shot[data-visuals-film="still"] {
+	cursor: pointer;
+}
+
+/* Its edge over it, as a picture is often the colour of the page. */
+.shot::after {
+	position: absolute;
+	inset: 0;
+	border-radius: inherit;
+	box-shadow: inset 0 0 0 1px var(--semantic-color-border-secondary);
+	content: "";
+}
+
+.shot:focus-visible {
+	outline: 2px solid var(--semantic-color-focus-ring);
+	outline-offset: 2px;
+}
+
+.shot > :is(img, video) {
+	position: absolute;
+	inset: 0;
+	inline-size: 100%;
+	block-size: 100%;
+	object-fit: cover;
+	object-position: top;
+}
+
+.play {
+	position: absolute;
+	inset: 0;
+	display: grid;
+	place-items: center;
+	inline-size: 40px;
+	block-size: 40px;
+	margin: auto;
+	border-radius: 50%;
+	background: rgb(0 0 0 / 56%);
+	color: #fff;
+}
+
+.play > svg {
+	inline-size: 24px;
+	block-size: 24px;
+}
+
+.said {
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+	overflow-wrap: anywhere;
+	text-align: center;
+}
+
+.row[data-one] .said {
+	text-align: start;
+}
+
+/* The stage is black by day too: a look that greys Pi's icons must not take them from it. */
+[data-visuals-shown-viewer] {
+	--semantic-color-icon-primary: #fff;
+	--semantic-color-icon-secondary: #fff;
+}
+
+.large {
+	display: block;
+	inline-size: 100%;
+	block-size: 100%;
+	object-fit: contain;
+}

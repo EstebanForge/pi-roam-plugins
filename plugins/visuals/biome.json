@@ -1,0 +1,7 @@
+{
+	"root": true,
+	"extends": ["@earendil-works/pi-roam/biome.plugin.json"],
+	"files": {
+		"includes": ["**", "!openui/library.js", "!openui/library.css", "!openui/prompt.ts", "!THIRD_PARTY.md"]
+	}
+}

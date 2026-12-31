@@ -1,0 +1,8 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "test.away",
+	"version": "0.1.0",
+	"title": "A machine that goes away",
+	"description": "This device as another machine, which can't be reached while its folder has a file named away.",
+	"requires": ["pi.environments"]
+}

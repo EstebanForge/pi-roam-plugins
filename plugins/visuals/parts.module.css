@@ -1,0 +1,67 @@
+/*
+ * The library's parts as Pi draws its own: what `theme.ts` can't say with a token. Its menus hang from the page's body, so
+ * these are the page's rules; the classes are the library's alone. The button is Pi's own (`openui/button.tsx`).
+ */
+
+:root {
+	--visuals-control: var(--semantic-dimension-size-medium);
+}
+
+:root:root [data-visuals-button] {
+	align-self: flex-start;
+	flex: none;
+	max-inline-size: 100%;
+	/* A label longer than its room goes on in a second line. */
+	overflow-wrap: anywhere;
+	text-align: center;
+	text-wrap: balance;
+	white-space: normal;
+}
+
+:root:root [class~="openui-intelligent-row"] > [data-visuals-button] {
+	align-self: center;
+}
+
+:root:root [data-visuals-button="block"] {
+	align-self: stretch;
+	inline-size: 100%;
+	justify-content: center;
+}
+
+/* A field, a menu's trigger and a date are as high as a button: the library has no token for a control's height, and those of its
+ * room are everywhere's. How they look, also in focus or with an error, is the theme's. */
+:root:root:root
+	:is(
+		[class~="openui-input"],
+		[class~="openui-text-area"],
+		[class~="openui-select-trigger"],
+		[class~="openui-date-picker-trigger"]
+	) {
+	min-block-size: var(--visuals-control);
+	padding: calc(var(--semantic-dimension-space-control-padding-block-small) - 1px)
+		calc(var(--semantic-dimension-space-control-padding-inline-small) - 1px);
+}
+
+/* A quote stands on its ground, with no bar at its side. */
+:root:root [class~="openui-intelligent-quote"] {
+	border-inline-start: 0;
+	border-radius: var(--semantic-dimension-radius-small);
+}
+
+@media (width < 48rem) {
+	:root {
+		--visuals-control: 36px;
+	}
+
+	/* Looks 36, answers a finger over 44. */
+	:root:root:root:root:root [data-visuals-button] {
+		min-block-size: var(--visuals-control);
+		position: relative;
+	}
+
+	:root:root:root:root:root [data-visuals-button]::after {
+		content: "";
+		inset: -4px 0;
+		position: absolute;
+	}
+}

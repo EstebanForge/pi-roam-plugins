@@ -1,0 +1,116 @@
+/* A block that is drawn shows its drawing instead of its code; one that couldn't be drawn shows its code. */
+:root:root [data-visuals-visual="drawn"],
+:root:root [data-visuals-visual="maybe"] {
+	background: none;
+	border: 0;
+	border-radius: 0;
+	box-shadow: none;
+	display: block;
+	padding: 0;
+	overflow: visible;
+}
+
+[data-visuals-visual="drawn"] > :not([data-visuals-visual-host]),
+[data-visuals-visual="maybe"] > * {
+	display: none;
+}
+
+[data-visuals-visual="failed"] > [data-visuals-visual-host] {
+	display: none;
+}
+
+/* Pi brings an answer's letters in one by one by hiding those to come. A drawing grows part by part as it is, so its
+ * words keep their colour (`places.ts` tells each its own: a highlight can't ask for it). */
+[data-visuals-visual-host] *::highlight(elanor-reveal-hidden) {
+	color: var(--visuals-ink);
+}
+
+.drawing {
+	inline-size: 100%;
+	min-inline-size: 0;
+	white-space: normal;
+	user-select: text;
+}
+
+/* A form that was sent folds to what it said. */
+.drawing[data-visuals-folded] [role="form"] {
+	/* biome-ignore lint/complexity/noImportantStyles: over the form's own inline display. */
+	display: none !important;
+}
+
+.sent {
+	border: 1px solid color-mix(in srgb, var(--semantic-color-text-primary) 10%, transparent);
+	border-radius: 14px;
+	padding: 6px 8px 6px 12px;
+}
+
+.sent header {
+	align-items: center;
+	display: flex;
+	gap: 8px;
+	min-block-size: 36px;
+}
+
+.sent header svg {
+	color: var(--semantic-color-text-on-secondary-fill-positive);
+	flex: none;
+}
+
+.sent strong {
+	flex: 1;
+	font-weight: 600;
+	min-inline-size: 0;
+	overflow-wrap: anywhere;
+}
+
+.sent dl {
+	display: grid;
+	gap: 6px;
+	margin: 0;
+	padding-block: 2px 8px;
+}
+
+.sent dl div {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 2px 12px;
+}
+
+.sent dt {
+	color: var(--semantic-color-text-secondary);
+	flex: 0 0 11rem;
+}
+
+.sent dd {
+	flex: 1 1 12rem;
+	margin: 0;
+	overflow-wrap: anywhere;
+	white-space: pre-line;
+}
+
+.keep {
+	margin-block-start: 8px;
+}
+
+/* Where `estebanforge.replies` has an answer's next steps over the message box, they aren't in the answer too. The attribute
+ * is that plugin's: "taken" on a conversation, "left" on an answer whose own steps aren't there. */
+[data-replies-next-steps="taken"] [data-visuals-ask] {
+	display: none;
+}
+
+[data-replies-next-steps="left"] [data-visuals-ask] {
+	display: revert;
+}
+
+/* A drawing of nothing else has no room then either. */
+:root:root
+	[data-replies-next-steps="taken"]
+	[data-visuals-visual="drawn"]:has(.drawing [class~="openui-intelligent-col"] > [data-visuals-ask]:only-child) {
+	display: none;
+}
+
+:root:root
+	[data-replies-next-steps="left"]
+	[data-visuals-visual="drawn"]:has(.drawing [class~="openui-intelligent-col"] > [data-visuals-ask]:only-child) {
+	display: block;
+}
