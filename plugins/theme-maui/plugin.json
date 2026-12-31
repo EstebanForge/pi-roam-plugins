@@ -1,0 +1,8 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "estebanforge.thememaui",
+	"version": "0.1.0",
+	"title": "Theme: Maui",
+	"description": "Maui colors, typography, icons and control styling for Pi Roam. Follows Appearance and device scale.",
+	"icon": "auto_awesome"
+}

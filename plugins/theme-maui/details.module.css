@@ -1,0 +1,151 @@
+/* Sit the scroll-to-end button inside the actions bar row above the composer,
+   aligned to the composer's trailing edge and above the dock fade. */
+[data-transcript] :has(> [data-transcript-to-end]) {
+	z-index: 4;
+	box-sizing: border-box;
+	inline-size: 100%;
+	max-inline-size: calc(
+		var(--semantic-dimension-size-max-width-content-medium) +
+		2 *
+		var(--semantic-dimension-space-padding-xxx-large)
+	);
+	margin-inline: auto;
+	padding-inline: var(--semantic-dimension-space-padding-large, 12px);
+	padding-block-end: var(--semantic-dimension-space-gap-small, 8px);
+}
+@container conversation (inline-size > 42rem) {
+	[data-transcript] :has(> [data-transcript-to-end]) {
+		padding-inline: calc(
+			var(--semantic-dimension-space-padding-xxx-large) -
+			(2 * var(--semantic-dimension-space-padding-small) + var(--semantic-dimension-size-icon) / 5)
+		);
+	}
+}
+[data-transcript-to-end] {
+	align-self: flex-end;
+	margin-inline: 0;
+}
+[data-transcript-to-end] > button[data-icon-button][data-hierarchy="secondary"][data-density="default"] {
+	inline-size: 28px;
+	block-size: 28px;
+	min-inline-size: 28px;
+	min-block-size: 28px;
+	padding: 0;
+	border-radius: 50%;
+	& svg {
+		inline-size: 16px;
+		block-size: 16px;
+	}
+	@media not (forced-colors: active) {
+		background-color: var(--maui-bg-element);
+		color: var(--maui-gray12);
+		box-shadow: var(--maui-shadow-subtle);
+	}
+}
+
+[data-composer-footer] [data-figure-value],
+[data-figure-detail] [data-figure-headline],
+[data-figure-detail] dd {
+	font-variant-numeric: tabular-nums;
+}
+[data-figure="context"] [role="meter"] > span,
+[data-figure="context"] [role="meter"] > span > span {
+	border-radius: var(--semantic-dimension-radius-full, 999px);
+}
+/* Keep the accessible title and the total, styled as another label/value row
+   across Context, Cache hit, and Cost popovers. */
+[data-figure-detail] section > header > * {
+	margin: 0;
+	font: inherit;
+	font-variant-numeric: tabular-nums;
+	letter-spacing: inherit;
+}
+[data-figure-detail] section > header > :not([data-figure-headline]) {
+	color: var(--semantic-color-text-secondary);
+}
+
+/* The phone uses SessionStripView, not desktop's PaneTabBar. Keep Chat pinned,
+   give the scrolling tabs room for their shadows and leave the + badge intact. */
+[data-coding-strip] {
+	padding-inline: 6px;
+	& [role="tablist"] {
+		align-items: center;
+		min-block-size: calc(var(--maui-control) + 12px);
+	}
+	& [data-coding-strip-views] {
+		padding-block: 6px;
+	}
+	& [data-coding-strip-views]:not(:empty) {
+		padding-inline: 2px;
+	}
+	/* Pi reserves twice the fade width when sizing a tab in a narrow strip. */
+	& [data-coding-strip-views]:has(> :nth-child(2)) {
+		--fade: clamp(4px, 10cqi - 24px, var(--semantic-dimension-size-scroll-area-fade));
+	}
+	& [data-coding-chip] {
+		block-size: var(--maui-control);
+		inline-size: 140px;
+		border-radius: 6px;
+	}
+	& [role="tablist"] > [data-coding-chip]:has(+ [data-coding-strip-views]:not(:empty)) {
+		max-inline-size: max(56px, 26cqi);
+	}
+	& [data-coding-chip] > [role="tab"] {
+		min-inline-size: 0;
+		padding-inline: 12px;
+		gap: 4px;
+		border-radius: inherit;
+		font: 500 var(--maui-xs) / var(--maui-xs-line) var(--maui-sans);
+	}
+	& [data-coding-chip] > [role="tab"]:not(:last-child) {
+		padding-inline-end: 4px;
+	}
+	& :is([data-coding-chip-close], [data-coding-add]) {
+		inline-size: var(--maui-control);
+		block-size: var(--maui-control);
+	}
+	& [data-coding-chip-close] > svg {
+		inline-size: 16px;
+		block-size: 16px;
+	}
+}
+@container (inline-size < 18rem) {
+	[data-coding-strip]:has([data-coding-strip-views]:not(:empty)) {
+		flex-wrap: wrap;
+		justify-content: flex-end;
+		& [role="tablist"] {
+			flex: 1 0 100%;
+		}
+	}
+}
+@media not (forced-colors: active) {
+	[data-coding-strip] {
+		--edge: var(--maui-border);
+		background: var(--maui-gray2);
+		& [data-coding-chip]::before {
+			border: 0;
+		}
+		& [data-coding-chip]:not([data-active]) {
+			color: var(--maui-gray11);
+		}
+		& [data-coding-chip]:not([data-active], :hover):has(+ [data-coding-chip]:not([data-active], :hover))::before {
+			inset-block: calc(50% - 7px);
+			border-inline-end: 0.5px solid var(--maui-gray6);
+		}
+		& [data-coding-chip][data-active] {
+			background: var(--maui-bg-element);
+			color: var(--maui-gray12);
+			box-shadow:
+				inset 0 0.5px light-dark(transparent, #ffffff17),
+				0 0.5px 1px #00000018,
+				0 0 4px -1px light-dark(#0001, #0005),
+				0 0 0 0.5px light-dark(#00000026, #000c);
+		}
+		@media (hover: hover) {
+			& [data-coding-chip]:not([data-active]):hover {
+				background-image: var(--maui-layer);
+				color: var(--maui-gray12);
+			}
+		}
+	}
+}

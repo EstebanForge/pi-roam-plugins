@@ -1,0 +1,589 @@
+/* Maui tokens. rem preserves Pi text zoom. */
+:root:root {
+	--maui-bg-app: #fcfcfc;
+	--maui-bg-element: #fff;
+	--maui-gray12: #202020;
+	--maui-gray11: #646464;
+	--maui-gray9: #8d8d8d;
+	--maui-gray8: #bbb;
+	--maui-gray7: #cecece;
+	--maui-gray6: #d9d9d9;
+	--maui-gray3: #f0f0f0;
+	--maui-gray2: #f9f9f9;
+	--maui-accent12: #0d3d38;
+	--maui-accent11: #008573;
+	--maui-accent10: #0d9b8a;
+	--maui-accent9: #12a594;
+	--maui-color-on-accent: white;
+	--maui-border: #2020200d;
+	--maui-outline: #2020201a;
+	--maui-elevation-subtle: #0000000f 0px 1px 1px -0.5px, #0000000f 0px 3px 3px -1.5px;
+	--maui-shadow-subtle: #00000014 0px 0px 0px 1px, var(--maui-elevation-subtle);
+	--maui-code-comment: #646464;
+	--maui-code-punctuation: #838383;
+	--maui-code-keyword: #3e63dd;
+	--maui-code-function: #202020;
+	--maui-code-variable: #646464;
+	--maui-code-string: #0d74ce;
+	--maui-code-number: #0588f0;
+	--maui-code-type: #272962;
+	--maui-font-size-sm: 0.8125rem;
+	--maui-line-height-sm: 1.25rem;
+	--maui-font-size-md: 0.875rem;
+	--maui-line-height-md: 1.375rem;
+	--maui-font-size-lg: 1rem;
+	--maui-line-height-lg: 1.625rem;
+	--maui-font-size-xl: 1.375rem;
+	--maui-line-height-xl: 1.875rem;
+	--maui-font-size-2xl: 1.875rem;
+	--maui-line-height-2xl: 2.25rem;
+	--maui-font-size-3xl: 3rem;
+	--maui-line-height-3xl: 3rem;
+}
+:root:root[data-color-scheme="dark"] {
+	--maui-bg-app: #111;
+	--maui-bg-element: #222;
+	--maui-gray12: #eee;
+	--maui-gray11: #b4b4b4;
+	--maui-gray9: #6e6e6e;
+	--maui-gray8: #606060;
+	--maui-gray7: #484848;
+	--maui-gray6: #3a3a3a;
+	--maui-gray3: #222;
+	--maui-gray2: #191919;
+	--maui-accent12: #e2ddfe;
+	--maui-accent11: #baa7ff;
+	--maui-accent10: #7d66d9;
+	--maui-accent9: #6e56cf;
+	--maui-code-comment: #6e6e6e;
+	--maui-code-punctuation: #6e6e6e;
+	--maui-code-keyword: #8b8fd8;
+	--maui-code-function: #ecebe8;
+	--maui-code-variable: #b4b4b4;
+	--maui-code-string: #3dd68c;
+	--maui-code-number: #7ee7b0;
+	--maui-code-type: #e8c9a0;
+	--maui-border: #eeeeee0d;
+	--maui-outline: #eeeeee1a;
+	--maui-elevation-subtle: #0000001f 0px 1px 1px -0.5px, #0000001f 0px 3px 3px -1.5px;
+	--maui-shadow-subtle: #ffffff14 0px 0px 0px 1px, var(--maui-elevation-subtle);
+}
+@media (prefers-color-scheme: dark) {
+	:root:root:not([data-color-scheme]) {
+		--maui-bg-app: #111;
+		--maui-bg-element: #222;
+		--maui-gray12: #eee;
+		--maui-gray11: #b4b4b4;
+		--maui-gray9: #6e6e6e;
+		--maui-gray8: #606060;
+		--maui-gray7: #484848;
+		--maui-gray6: #3a3a3a;
+		--maui-gray3: #222;
+		--maui-gray2: #191919;
+		--maui-accent12: #e2ddfe;
+		--maui-accent11: #baa7ff;
+		--maui-accent10: #7d66d9;
+		--maui-accent9: #6e56cf;
+		--maui-code-comment: #6e6e6e;
+		--maui-code-punctuation: #6e6e6e;
+		--maui-code-keyword: #8b8fd8;
+		--maui-code-function: #ecebe8;
+		--maui-code-variable: #b4b4b4;
+		--maui-code-string: #3dd68c;
+		--maui-code-number: #7ee7b0;
+		--maui-code-type: #e8c9a0;
+		--maui-border: #eeeeee0d;
+		--maui-outline: #eeeeee1a;
+		--maui-elevation-subtle: #0000001f 0px 1px 1px -0.5px, #0000001f 0px 3px 3px -1.5px;
+		--maui-shadow-subtle: #ffffff14 0px 0px 0px 1px, var(--maui-elevation-subtle);
+	}
+}
+@media (pointer: coarse) {
+	:root:root {
+		--maui-font-size-sm: 1rem;
+		--maui-line-height-sm: 1.5rem;
+		--maui-font-size-md: 1.0625rem;
+		--maui-line-height-md: 1.625rem;
+		--maui-font-size-lg: 1.25rem;
+		--maui-line-height-lg: 2rem;
+		--maui-font-size-xl: 1.75rem;
+		--maui-line-height-xl: 2.25rem;
+		--maui-font-size-2xl: 2.25rem;
+		--maui-line-height-2xl: 2.6875rem;
+		--maui-font-size-3xl: 3.625rem;
+		--maui-line-height-3xl: 3.625rem;
+	}
+}
+:root:root:root {
+	--semantic-color-background-canvas: var(--maui-bg-app);
+	--semantic-color-text-on-inverse-fill: var(--maui-bg-app);
+	--semantic-color-icon-on-inverse-fill: var(--maui-bg-app);
+	--semantic-color-background-surface: var(--maui-bg-element);
+	--semantic-color-background-checkbox: var(--maui-bg-element);
+	--semantic-color-background-radio: var(--maui-bg-element);
+	--semantic-color-text-primary: var(--maui-gray12);
+	--semantic-color-text-code: var(--maui-gray12);
+	--semantic-color-text-code-comment: var(--maui-code-comment);
+	--semantic-color-text-code-punctuation: var(--maui-code-punctuation);
+	--semantic-color-text-code-keyword: var(--maui-code-keyword);
+	--semantic-color-text-code-function: var(--maui-code-function);
+	--semantic-color-text-code-variable: var(--maui-code-variable);
+	--semantic-color-text-code-string: var(--maui-code-string);
+	--semantic-color-text-code-number: var(--maui-code-number);
+	--semantic-color-text-code-type: var(--maui-code-type);
+	--semantic-color-icon-primary: var(--maui-gray12);
+	--semantic-color-text-on-secondary-fill: var(--maui-gray12);
+	--semantic-color-icon-on-secondary-fill: var(--maui-gray12);
+	--semantic-color-background-fill-inverse: var(--maui-gray12);
+	--semantic-color-text-secondary: var(--maui-gray11);
+	--semantic-color-icon-secondary: var(--maui-gray11);
+	--semantic-color-background-fill-inverse-hover: var(--maui-gray11);
+	--semantic-color-background-fill-inverse-active: var(--maui-gray11);
+	--semantic-color-border-primary: var(--maui-gray8);
+	--semantic-color-border-secondary: var(--maui-outline);
+	--semantic-color-background-fill-ghost-active: var(--maui-outline);
+	--semantic-color-background-fill-ghost-neutral-active: var(--maui-outline);
+	--semantic-color-border-edge: var(--maui-border);
+	--semantic-color-background-fill-ghost-hover: var(--maui-border);
+	--semantic-color-background-fill-ghost-neutral-hover: var(--maui-border);
+	--semantic-color-background-fill-secondary: var(--maui-gray3);
+	--semantic-color-background-skeleton: var(--maui-gray3);
+	--semantic-color-background-slider-track: var(--maui-gray3);
+	--semantic-color-background-fill-secondary-hover: var(--maui-gray6);
+	--semantic-color-background-switch: var(--maui-gray6);
+	--semantic-color-background-fill-secondary-active: var(--maui-gray7);
+	--semantic-color-text-link: var(--maui-accent11);
+	--semantic-color-icon-link: var(--maui-accent11);
+	--semantic-color-text-information: var(--maui-accent11);
+	--semantic-color-icon-information: var(--maui-accent11);
+	--semantic-color-focus-ring: var(--maui-accent11);
+	--semantic-color-background-checkbox-selected: var(--maui-accent9);
+	--semantic-color-background-radio-selected: var(--maui-accent9);
+	--semantic-color-background-switch-selected: var(--maui-accent9);
+	--semantic-color-background-slider-progress: var(--maui-accent9);
+	--semantic-color-border-information: var(--maui-accent9);
+	--semantic-color-background-activity: var(--maui-accent9);
+	--semantic-color-background-fill-primary: var(--maui-accent9);
+	--semantic-color-background-fill-primary-hover: var(--maui-accent10);
+	--semantic-color-background-fill-primary-active: var(--maui-accent11);
+	--semantic-color-background-fill-selected: var(--maui-accent9);
+	--semantic-color-background-fill-selected-hover: var(--maui-accent10);
+	--semantic-color-background-fill-selected-active: var(--maui-accent11);
+	--semantic-color-background-fill-primary-information: var(--maui-accent9);
+	--semantic-color-background-fill-primary-information-hover: var(--maui-accent10);
+	--semantic-color-background-fill-primary-information-active: var(--maui-accent11);
+	--semantic-color-text-on-primary-fill: white;
+	--semantic-color-icon-on-primary-fill: white;
+	--semantic-color-icon-on-selected-fill: white;
+	--semantic-color-icon-checkbox-indicator: white;
+	--semantic-color-background-switch-knob: white;
+	--semantic-color-focus-halo: color-mix(in srgb, var(--maui-accent9) 24%, transparent);
+	--maui-sans:
+		ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, "Apple Color Emoji", Arial, sans-serif,
+		"Segoe UI Emoji", "Segoe UI Symbol";
+	--primitive-font-family-serif: var(--maui-sans);
+	--primitive-font-family-sans-serif: var(--maui-sans);
+	--semantic-font-family-ui: var(--maui-sans);
+	--semantic-font-family-prose: var(--maui-sans);
+	--primitive-font-family-mono: "Commit Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+	--semantic-typography-ui-secondary-font-size: var(--maui-font-size-sm);
+	--semantic-typography-ui-secondary-line-height: var(--semantic-dimension-size-inline-element);
+	--semantic-typography-prose-secondary-font-size: var(--maui-font-size-sm);
+	--semantic-typography-prose-secondary-line-height: var(--semantic-dimension-size-inline-element);
+	--semantic-typography-code-secondary-font-size: var(--maui-font-size-sm);
+	--semantic-typography-code-secondary-line-height: var(--semantic-dimension-size-inline-element);
+	--semantic-typography-ui-primary-font-size: var(--maui-font-size-md);
+	--semantic-typography-ui-primary-line-height: var(--maui-line-height-md);
+	--semantic-typography-ui-label-font-size: var(--maui-font-size-md);
+	--semantic-typography-ui-label-line-height: var(--maui-line-height-md);
+	--semantic-typography-prose-primary-font-size: var(--maui-font-size-md);
+	--semantic-typography-prose-primary-line-height: var(--maui-line-height-md);
+	--semantic-typography-code-primary-font-size: var(--maui-font-size-md);
+	--semantic-typography-code-primary-line-height: var(--maui-line-height-md);
+	--semantic-typography-ui-lead-font-size: var(--maui-font-size-lg);
+	--semantic-typography-ui-lead-line-height: var(--maui-line-height-lg);
+	--semantic-typography-ui-search-dialog-input-font-size: var(--maui-font-size-lg);
+	--semantic-typography-ui-search-dialog-input-line-height: var(--maui-line-height-lg);
+	--semantic-typography-heading-app-5-font-size: var(--maui-font-size-lg);
+	--semantic-typography-heading-app-5-line-height: var(--maui-line-height-lg);
+	--semantic-typography-heading-app-6-font-size: var(--maui-font-size-lg);
+	--semantic-typography-heading-app-6-line-height: var(--maui-line-height-lg);
+	--semantic-typography-heading-app-3-font-size: var(--maui-font-size-xl);
+	--semantic-typography-heading-app-3-line-height: var(--maui-line-height-xl);
+	--semantic-typography-heading-app-4-font-size: var(--maui-font-size-xl);
+	--semantic-typography-heading-app-4-line-height: var(--maui-line-height-xl);
+	--semantic-typography-heading-app-1-font-size: var(--maui-font-size-2xl);
+	--semantic-typography-heading-app-1-line-height: var(--maui-line-height-2xl);
+	--semantic-typography-heading-app-2-font-size: var(--maui-font-size-2xl);
+	--semantic-typography-heading-app-2-line-height: var(--maui-line-height-2xl);
+	--semantic-dimension-radius-small: 6px;
+	--semantic-dimension-radius-medium: 8px;
+	--semantic-dimension-radius-large: 12px;
+	--semantic-shadow-popup: var(--maui-shadow-subtle);
+	--semantic-shadow-sticky: var(--maui-shadow-subtle);
+}
+
+body {
+	-webkit-font-smoothing: antialiased;
+	text-rendering: optimizeLegibility;
+}
+::selection {
+	background-color: color-mix(in srgb, var(--maui-accent9) 27%, transparent);
+}
+/* Match the composer’s effective text inset on every side. */
+:root {
+	--maui-composer-inset: 9px;
+	--maui-composer-button: 24px;
+	--maui-message-radius: calc(var(--maui-composer-button) / 2 + var(--maui-composer-inset));
+	--maui-text-inset: 4px;
+	--maui-message-inset: calc(var(--maui-composer-inset) + var(--maui-text-inset));
+}
+[data-transcript-user] > [class*="message-module_bubble__"] {
+	border-radius: var(--maui-message-radius);
+	padding: var(--maui-message-inset);
+}
+[data-transcript-user] > [class*="message-module_bubble__"] > [class*="message-module_info__"] {
+	inset-block-end: var(--maui-message-inset);
+	inset-inline-end: var(--maui-message-inset);
+}
+/* Quiet sent messages. The real time element stays in the accessibility tree.
+   Elanor reserves space using generated content; none removes the spacer too. */
+@media not (forced-colors: active) {
+	[data-transcript-user] > [class*="message-module_bubble__"] {
+		background-color: color-mix(in srgb, var(--maui-gray3) 65%, var(--maui-bg-app));
+	}
+	[data-transcript-user][data-pending] > [class*="message-module_bubble__"] {
+		background-color: transparent;
+		border: 1px dashed var(--maui-gray7);
+		padding: calc(var(--maui-message-inset) - 1px);
+	}
+}
+[data-transcript-user="own"]:not([data-pending])
+	> [class*="message-module_bubble__"]:has(> [class*="message-module_info__"] > time) {
+	--message-time: none;
+	--message-status-room: 0px;
+	& > [class*="message-module_info__"]:has(> time) {
+		position: absolute;
+		inset: auto;
+		right: 100%;
+		top: 50%;
+		transform: translateY(-50%);
+		padding-right: 10px;
+		margin: 0;
+		opacity: 0;
+		pointer-events: none;
+		& > [class*="message-module_status__"]:empty {
+			display: none;
+		}
+		& > time {
+			margin: 0;
+		}
+	}
+	&:is(:hover, :focus-within, [data-popup-open], [data-touch-press]) > [class*="message-module_info__"]:has(> time) {
+		opacity: 1;
+		pointer-events: auto;
+	}
+}
+/* Trim only the first and last lines, preserving multiline leading. */
+[data-transcript-user] > [class*="message-module_bubble__"] > [class*="message-module_text__"] {
+	text-box: trim-both cap alphabetic;
+	overflow-clip-margin: 0.4em;
+}
+
+/* Maui Blockquote inside user messages: 2px accent10 rule, 12px indent, italic 500 gray11. */
+@media not (forced-colors: active) {
+	[data-transcript-user] [data-transcript-quoted] {
+		background: transparent;
+		border-radius: 0;
+		border-inline-start: 2px solid var(--maui-accent10);
+		padding-block: 0;
+		padding-inline: 12px 0;
+		color: var(--maui-gray11);
+		font-weight: 500;
+		font-style: italic;
+	}
+	[data-transcript-user]
+		[class*="message-module_body__"]
+		> :is([data-transcript-quoted] + *, * + [data-transcript-quoted]) {
+		margin-block-start: 10px;
+	}
+}
+
+[data-transcript-user="own"] > [class*="message-module_bubble__"] {
+	transform-origin: bottom right;
+}
+
+/* Maui stack preset. One radius for all four corners, concentric with both controls. */
+[data-composer-field] {
+	--composer-radius: var(--maui-message-radius);
+	--maui-text-inset: 6px;
+	transform-origin: center bottom;
+	border-radius: var(--composer-radius);
+	padding: calc(var(--maui-composer-inset) - var(--composer-border, 1px));
+	row-gap: 22px;
+	/* Keep controls at the bottom while a cleared multiline draft is locked. */
+	justify-content: space-between;
+	background: var(--maui-bg-element);
+	/* Replace the outside stroke, not the elevation or keyboard focus outline. */
+	--maui-composer-edge: 1px;
+	@media (min-resolution: 2dppx) {
+		--maui-composer-edge: 0.5px;
+	}
+	box-shadow:
+		inset 0 0 0 var(--maui-composer-edge) var(--maui-outline),
+		var(--maui-elevation-subtle);
+	/* Match the lab's cap trim outside the native scroll viewport so the
+     caret, placeholder and descenders retain a full 22px line box. */
+	& [class*="composer-module_scroll__"] {
+		margin-inline: 0;
+		line-height: 22px;
+		margin-block: min(0px, calc((1cap - 1lh) / 2));
+	}
+	& [data-message] {
+		isolation: isolate;
+		line-height: 22px;
+		padding: var(--maui-text-inset) var(--maui-text-inset) 0;
+		min-block-size: calc(1lh + var(--maui-text-inset));
+	}
+	& [data-message][data-empty]:not([data-composing])::before {
+		/* Paint behind the native caret and nudge slightly clear of it so the
+       first placeholder glyph never obscures the cursor. */
+		z-index: -1;
+		padding-block-end: 0;
+		padding-inline: 0;
+		inset-inline: calc(var(--maui-text-inset) + 2px) var(--maui-text-inset);
+		inset-block-start: var(--maui-text-inset);
+	}
+}
+@media not (forced-colors: active) {
+	:root {
+		accent-color: var(--maui-accent9);
+	}
+	:where(input, textarea, [contenteditable]:not([contenteditable="false"])):not([data-chip-armed]) {
+		caret-color: var(--maui-accent11);
+	}
+}
+[class*="markdown-module_root"] :is(h1, h2, h3, h4) {
+	font-weight: 600;
+	letter-spacing: -0.02em;
+}
+[class*="markdown-module_root"] h1 {
+	font-size: var(--maui-font-size-2xl);
+	line-height: var(--maui-line-height-2xl);
+	font-weight: 700;
+}
+[class*="markdown-module_root"] h2 {
+	font-size: var(--maui-font-size-xl);
+	line-height: var(--maui-line-height-xl);
+}
+[class*="markdown-module_root"] h3 {
+	font-size: var(--maui-font-size-lg);
+	line-height: var(--maui-line-height-lg);
+}
+[class*="markdown-module_root"] a {
+	font-weight: 500;
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+[class*="markdown-module_root"] code {
+	font-feature-settings: "ss05" 1;
+	font-variant-numeric: tabular-nums;
+}
+[class*="markdown-module_root"] :not(pre) > code {
+	font-size: 0.875em;
+	padding-inline: 6px;
+	padding-block: 2px;
+	border-radius: 4px;
+	background-color: var(--maui-gray3);
+	box-shadow: inset 0 0 0 1px var(--maui-border);
+	box-decoration-break: clone;
+	-webkit-box-decoration-break: clone;
+}
+
+/* Keep both queue labels in the same gutter as sent timestamps. An in-flow
+   follow-up label makes short bubbles wider and adds a line on every send. */
+@media not (forced-colors: active) {
+	[data-transcript-user][data-pending]
+		> [class*="message-module_bubble__"]
+		> [class*="message-module_info__"]:has(> [data-transcript-note]) {
+		position: absolute;
+		inset: auto;
+		top: 50%;
+		right: calc(100% + 8px);
+		transform: translateY(-50%);
+		align-items: center;
+		&::before {
+			content: none;
+		}
+		max-inline-size: max(3rem, calc(100cqi - 100% - 2 * var(--transcript-column-padding, 0px) - 8px));
+		& > [data-transcript-note] {
+			overflow: hidden;
+			text-overflow: ellipsis;
+		}
+	}
+}
+
+/* Inline chips: SVGs include their own optical inset. Keep their text on
+   the surrounding line and let Pi handle selection, progress and truncation. */
+:is([data-chip-kind], [class*="chip-module_root__"][data-density="compact"][data-variant="soft"]) {
+	border-radius: 4px;
+	padding-inline: 6px;
+	padding-block: 0;
+	align-items: center;
+	gap: 3px;
+	&:has(> [class*="chip-module_icon__"]:first-child) {
+		padding-inline-start: 4px;
+	}
+	&:has(> [class*="chip-module_remove__"]) {
+		padding-inline-end: 1px;
+	}
+	& > [class*="chip-module_icon__"] {
+		inline-size: 16px;
+		block-size: 16px;
+		align-items: center;
+		justify-content: center;
+	}
+	& > [class*="chip-module_separator__"] {
+		inline-size: 12px;
+		block-size: 12px;
+	}
+}
+
+/* Share the label's alphabetic baseline with the surrounding text. Keep icons
+   and separators centered without letting the first SVG define the baseline. */
+[data-mention-copy]:has([data-chip-kind]),
+[data-chip-content]:has([data-chip-kind]),
+[data-chip-id]:has([data-chip-kind]),
+[data-chip-kind] {
+	vertical-align: baseline;
+}
+[data-chip-kind] {
+	margin-block: 0;
+	& > :is([class*="chip-module_label__"], [class*="mention-module_text__"]) {
+		align-self: baseline;
+	}
+	& :is([class*="chip-module_text__"], [class*="mention-module_text__"]) {
+		text-box-trim: none;
+		padding-block: 0;
+		line-height: var(--semantic-dimension-size-inline-element);
+	}
+}
+
+/* Maui Table (150f87c, Table.tsx): flush outer cells, horizontal rules only. Keep the native
+   scroll container, column alignment and code/link colors. */
+@media not (forced-colors: active) {
+	/* Keep the flush cells inside the rounded message, with the inset
+     scrolling away at either end instead of clipping the outer text. */
+	[data-chief-table] [role="region"] {
+		box-sizing: border-box;
+		padding-inline: var(--maui-message-inset, 13px);
+		& > table {
+			min-width: 100%;
+		}
+
+		/* Match the side inset at the cap line and baseline. Replace only the
+       outer cell padding: each line already contributes half its leading. */
+		& > table thead tr:first-child > th {
+			padding-block-start: calc(var(--maui-message-inset, 13px) - (1lh - 1cap) / 2);
+		}
+		& > table tbody tr:last-child > td {
+			padding-block-end: calc(var(--maui-message-inset, 13px) - (1lh - 1cap) / 2);
+		}
+	}
+	[data-transcript-markdown] table,
+	[data-chief-table] [role="region"] > table {
+		--table-x: 9px;
+		--table-y: 6px;
+		border-collapse: collapse;
+		border-spacing: 0;
+		font: 400 var(--maui-font-size-sm) / var(--maui-line-height-sm) var(--maui-sans);
+		color: var(--maui-gray12);
+		&,
+		& :is(thead, tbody, tr, th, td) {
+			background: transparent;
+			border: 0;
+			box-shadow: none;
+		}
+		& :is(th, td) {
+			padding: var(--table-y) var(--table-x);
+			vertical-align: middle;
+			font: inherit;
+			font-variant-numeric: tabular-nums;
+			color: inherit;
+			&:first-child {
+				padding-inline-start: 0;
+			}
+			&:last-child {
+				padding-inline-end: 0;
+			}
+		}
+		& th {
+			white-space: nowrap;
+			font: 500 var(--maui-xs) / var(--maui-xs-line) var(--maui-sans);
+			font-variant-numeric: tabular-nums;
+			color: var(--maui-gray11);
+		}
+		& th :is(strong, b) {
+			font-weight: inherit;
+		}
+		& thead tr:last-child > * {
+			border-block-end: 1px solid var(--maui-border);
+		}
+		& tbody tr:not(:last-child) > * {
+			border-block-end: 1px solid var(--maui-border);
+		}
+	}
+}
+@media (pointer: coarse) {
+	[data-transcript-markdown] table,
+	[data-chief-table] [role="region"] > table {
+		--table-x: 12px;
+		--table-y: 8px;
+	}
+}
+
+/* Equal margins on both sides of Markdown dividers (using the smaller flow gap). */
+[class*="prose-module_root"] :where(*) + :where(hr, [role="separator"]),
+[class*="prose-module_root"] :where(hr, [role="separator"]) + :where(*),
+[class*="prose-module_root"]
+	:where(hr, [role="separator"])
+	+ :where(h1, h2, h3, h4, h5, h6, :has(> :is(h1, h2, h3, h4, h5, h6))) {
+	margin-block-start: var(--semantic-dimension-space-flow-medium);
+}
+
+/* Maui CodeBlock: subtle shadow surface, Commit Mono 12px/1.6, ss05 + tabular-nums. */
+@media not (forced-colors: active) {
+	[class*="code-snippet-module_root__"] {
+		background: var(--maui-bg-app);
+		box-shadow: var(--maui-shadow-subtle);
+		border-radius: 6px;
+		color: var(--maui-gray12);
+		tab-size: 2;
+		& [class*="code-snippet-module_content__"] {
+			padding: 12px;
+		}
+		&[data-variant="line"] [class*="code-snippet-module_content__"] {
+			padding-block: 6px;
+			padding-inline: 10px;
+		}
+		& [class*="code-snippet-module_code__"] {
+			font-family: var(--primitive-font-family-mono);
+			font-size: var(--maui-xs);
+			line-height: 1.6;
+			font-weight: 400;
+			font-variant-numeric: tabular-nums;
+			font-feature-settings: "ss05" 1;
+			tab-size: 2;
+		}
+		& [class*="code-snippet-module_actions__"] {
+			background: var(--maui-bg-app);
+			padding: 8px;
+			&::before {
+				background: linear-gradient(to right, transparent, var(--maui-bg-app));
+			}
+			&:dir(rtl)::before {
+				background: linear-gradient(to left, transparent, var(--maui-bg-app));
+			}
+		}
+	}
+}

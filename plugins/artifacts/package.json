@@ -31,7 +31,7 @@
 		"@earendil-works/pi-roam": "^1.10.0"
 	},
 	"devDependencies": {
-		"@earendil-works/pi-roam": "^1.10.0",
+		"@earendil-works/pi-roam": "^1.12.0",
 		"@openuidev/intelligent-ui-library": "0.0.7",
 		"@openuidev/lang-core": "1.4.2",
 		"@openuidev/react-components": "0.0.9",
