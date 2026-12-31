@@ -1,4 +1,4 @@
-import { defineFacet } from "@earendil-works/pi-roam/v1";
+import { defineFacet, invalid } from "@earendil-works/pi-roam/v1";
 import { thingServer } from "@earendil-works/pi-roam/v1/server";
 import { DEFAULTS } from "./config.ts";
 import { ObservationalSettings, ObservationalSettingsKind } from "./contract.ts";
@@ -20,7 +20,17 @@ function defined<T extends object>(change: T): Partial<T> {
 	return out;
 }
 
-export default defineFacet((host, self) => {
+function validateSettings(next: ObservationalSettings): ObservationalSettings {
+	if (next.observationsPoolTargetTokens > next.observationsPoolMaxTokens) {
+		throw invalid(
+			"args",
+			`observationsPoolTargetTokens (${next.observationsPoolTargetTokens}) must not exceed observationsPoolMaxTokens (${next.observationsPoolMaxTokens})`,
+		);
+	}
+	return next;
+}
+
+export default defineFacet((host, _self) => {
 	thingServer(host, ObservationalSettingsKind, {
 		values: [SettingsValue],
 		implement: ({ thing, self }) => {
@@ -35,14 +45,14 @@ export default defineFacet((host, self) => {
 				passive: () => self.derive([stored], ([s]) => s.passive),
 				model: () => self.derive([stored], ([s]) => s.model),
 				set: async (change, ctx) => {
-					await value.update((now) => ({ ...now, ...defined(change) }), ctx);
+					await value.update((now) => validateSettings({ ...now, ...defined(change) }), ctx);
 					return null;
 				},
 			};
 		},
 		making: async ({ thing, input }, ctx) => {
 			if (Object.values(input).every((on) => on === undefined)) return;
-			await SettingsValue.start(thing, { ...DEFAULTS, ...defined(input) }, ctx);
+			await SettingsValue.start(thing, validateSettings({ ...DEFAULTS, ...defined(input) }), ctx);
 		},
 	});
 });

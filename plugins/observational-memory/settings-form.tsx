@@ -1,8 +1,8 @@
 // The Observational memory settings thing's page parts: its make form and its Settings part. Numbers are typed in
 // place and saved on Enter; the passive switch saves at once; the model is `provider/id` (empty: the session's model).
 
-import type { Context } from "@earendil-works/pi-roam/v1";
 import { Stack } from "@earendil-works/elanor-react";
+import type { Context } from "@earendil-works/pi-roam/v1";
 import {
 	CheckRow,
 	ErrorLine,
@@ -15,10 +15,12 @@ import {
 	type ThingSettingsProps,
 	useAction,
 	useMakeState,
+	useMessages,
 } from "@earendil-works/pi-roam/v1/web";
 import { useState } from "react";
 import { DEFAULTS, type ObservationalSettings } from "./config.ts";
 import { ObservationalSettingsKind, type SomeSettings } from "./contract.ts";
+import { messages } from "./messages.ts";
 
 /** What the Settings part reads. */
 export const SETTINGS_READ = [
@@ -31,56 +33,82 @@ export const SETTINGS_READ = [
 	"model",
 ] as const;
 
-type NumberKey = "observeAfterTokens" | "reflectAfterTokens" | "observationsPoolMaxTokens" | "observationsPoolTargetTokens" | "agentMaxTokens";
+type NumberKey =
+	| "observeAfterTokens"
+	| "reflectAfterTokens"
+	| "observationsPoolMaxTokens"
+	| "observationsPoolTargetTokens"
+	| "agentMaxTokens";
 
-const NUMBER_ROWS: readonly { key: NumberKey; label: string; description: string }[] = [
-	{ key: "observeAfterTokens", label: "Observe after tokens", description: "Source tokens since the last observation before the observer reads the conversation." },
-	{ key: "reflectAfterTokens", label: "Reflect after tokens", description: "Source tokens since the last reflection before the reflector distills durable facts." },
-	{ key: "observationsPoolMaxTokens", label: "Observation pool cap (tokens)", description: "When the active observations exceed this, the dropper runs; compaction keeps this much." },
-	{ key: "observationsPoolTargetTokens", label: "Observation pool target (tokens)", description: "What the dropper aims for." },
-	{ key: "agentMaxTokens", label: "Memory agent output tokens", description: "Output budget of each observer, reflector and dropper call." },
+const NUMBER_ROWS: readonly {
+	key: NumberKey;
+	label:
+		| "settingsObserveLabel"
+		| "settingsReflectLabel"
+		| "settingsPoolMaxLabel"
+		| "settingsPoolTargetLabel"
+		| "settingsAgentMaxLabel";
+	description:
+		| "settingsObserveDesc"
+		| "settingsReflectDesc"
+		| "settingsPoolMaxDesc"
+		| "settingsPoolTargetDesc"
+		| "settingsAgentMaxDesc";
+}[] = [
+	{ key: "observeAfterTokens", label: "settingsObserveLabel", description: "settingsObserveDesc" },
+	{ key: "reflectAfterTokens", label: "settingsReflectLabel", description: "settingsReflectDesc" },
+	{ key: "observationsPoolMaxTokens", label: "settingsPoolMaxLabel", description: "settingsPoolMaxDesc" },
+	{ key: "observationsPoolTargetTokens", label: "settingsPoolTargetLabel", description: "settingsPoolTargetDesc" },
+	{ key: "agentMaxTokens", label: "settingsAgentMaxLabel", description: "settingsAgentMaxDesc" },
 ];
-
-const NOTE =
-	"Memory is built while the session runs: the observer records timestamped observations, the reflector distills durable facts, and compaction summarizes from them instead of re-summarizing the history.";
 
 /** The make form: the settings starting from `prefill` (the overridden thing's) or the defaults. */
 export function SettingsMake(props: MakeProps<SomeSettings>) {
+	const { t } = useMessages(messages);
 	const [shown, setShown] = useState<ObservationalSettings>({ ...DEFAULTS, ...props.prefill });
+	const targetExceedsCap = shown.observationsPoolTargetTokens > shown.observationsPoolMaxTokens;
 	useMakeState(
 		props.onState,
-		() => ({ kind: "ready", input: shown }),
-		[shown],
+		() =>
+			targetExceedsCap
+				? { kind: "missing", line: t("settingsTargetExceedsCap") }
+				: { kind: "ready", input: shown },
+		[shown, targetExceedsCap, t],
 	);
 	return (
 		<div data-observational-make="">
-			<RowNote>{NOTE}</RowNote>
+			<RowNote>{t("settingsNote")}</RowNote>
 			<RowList>
 				{NUMBER_ROWS.map((row) => (
 					<li key={row.key}>
 						<InputRow
-							label={row.label}
-							description={row.description}
-							value={String(shown[row.key])}
+							description={t(row.description)}
+							label={t(row.label)}
 							onChange={(text) => {
 								const n = Number(text);
 								if (Number.isInteger(n) && n > 0) setShown({ ...shown, [row.key]: n });
 							}}
+							value={String(shown[row.key])}
 						/>
 					</li>
 				))}
+				{targetExceedsCap ? (
+					<li>
+						<ErrorLine text={t("settingsTargetExceedsCap")} />
+					</li>
+				) : null}
 				<li>
 					<InputRow
-						label="Memory model (provider/id)"
-						description="Empty uses the session's model."
-						value={shown.model}
+						description={t("settingsModelDesc")}
+						label={t("settingsModelLabel")}
 						onChange={(text) => setShown({ ...shown, model: text })}
+						value={shown.model}
 					/>
 				</li>
 				<CheckRow
 					checked={shown.passive}
-					label="Passive"
-					description="No background memory agents; compaction still summarizes from what is recorded."
+					description={t("settingsPassiveShortDesc")}
+					label={t("settingsPassiveLabel")}
 					onChange={(on) => setShown({ ...shown, passive: on })}
 				/>
 			</RowList>
@@ -89,33 +117,37 @@ export function SettingsMake(props: MakeProps<SomeSettings>) {
 }
 
 /** The Settings part: the note, the number rows, the model and the passive switch, each saved on its own. */
-export function SettingsSettings({ held, readOnly }: ThingSettingsProps<typeof ObservationalSettingsKind, typeof SETTINGS_READ>) {
+export function SettingsSettings({
+	held,
+	readOnly,
+}: ThingSettingsProps<typeof ObservationalSettingsKind, typeof SETTINGS_READ>) {
+	const { t } = useMessages(messages);
 	const data = held.data;
 	const set = readOnly ? undefined : held.can.edit?.set;
 	return (
 		<Stack gap="xxSmall">
-			<RowNote>{NOTE}</RowNote>
+			<RowNote>{t("settingsNote")}</RowNote>
 			<RowList>
 				{NUMBER_ROWS.map((row) => (
 					<NumberRow
-						key={`${row.key}:${data[row.key]}`}
-						label={row.label}
-						description={row.description}
-						value={data[row.key]}
+						description={t(row.description)}
 						held={held}
+						key={`${row.key}:${data[row.key]}`}
+						label={t(row.label)}
 						save={set === undefined ? undefined : (n, ctx) => set({ [row.key]: n }, ctx)}
+						value={data[row.key]}
 					/>
 				))}
 				<ModelRow
-					key={`model:${data.model}`}
-					value={data.model}
 					held={held}
+					key={`model:${data.model}`}
 					save={set === undefined ? undefined : (model, ctx) => set({ model }, ctx)}
+					value={data.model}
 				/>
 				<PassiveRow
-					key={`passive:${String(data.passive)}`}
 					checked={data.passive}
 					held={held}
+					key={`passive:${String(data.passive)}`}
 					save={set === undefined ? undefined : (on, ctx) => set({ passive: on }, ctx)}
 				/>
 			</RowList>
@@ -173,14 +205,14 @@ function ModelRow({
 	readonly held: Owned;
 	readonly save: ((value: string, context: Context) => Promise<unknown>) | undefined;
 }) {
+	const { t } = useMessages(messages);
 	const action = useAction(held);
 	const [text, setText] = useState(value);
 	return (
 		<>
 			<InputRow
-				label="Memory model (provider/id)"
-				description="Empty uses the session's model."
-				value={text}
+				description={t("settingsModelDesc")}
+				label={t("settingsModelLabel")}
 				onChange={setText}
 				onSubmit={
 					save === undefined
@@ -189,6 +221,7 @@ function ModelRow({
 								if (text !== value) void action.run((ctx) => save(text.trim(), ctx));
 							}
 				}
+				value={text}
 			/>
 			{action.error === undefined ? null : (
 				<li>
@@ -208,14 +241,15 @@ function PassiveRow({
 	readonly held: Owned;
 	readonly save: ((on: boolean, context: Context) => Promise<unknown>) | undefined;
 }) {
+	const { t } = useMessages(messages);
 	const action = useAction(held);
 	return (
 		<>
 			<SwitchRow
 				checked={checked}
-				label="Passive"
-				description="No background memory agents after runs: nothing new is observed or reflected and no model calls are made; compaction still summarizes from what is already recorded."
+				description={t("settingsPassiveLongDesc")}
 				disabled={action.pending}
+				label={t("settingsPassiveLabel")}
 				onChange={save === undefined ? undefined : (on) => action.run((ctx) => save(on, ctx))}
 			/>
 			{action.error === undefined ? null : (

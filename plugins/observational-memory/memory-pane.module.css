@@ -1,0 +1,242 @@
+/* Observational Memory Status pane: semantic tokens only, light/dark and narrow/wide safe. */
+
+.pane {
+	display: flex;
+	flex-direction: column;
+	height: 100%;
+	min-height: 0;
+	background: var(--semantic-color-background-canvas);
+}
+
+.toolbar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-small);
+	padding: var(--semantic-dimension-space-padding-x-small) var(--semantic-dimension-space-padding-medium);
+	border-bottom: var(--semantic-dimension-border-width-small) solid var(--semantic-color-border-secondary);
+}
+
+.tabs {
+	flex: 1 1 auto;
+	min-width: 0;
+	overflow-x: auto;
+}
+
+.barEnd {
+	display: flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-x-small);
+}
+
+.statusBar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--semantic-dimension-space-gap-small);
+	padding: var(--semantic-dimension-space-padding-x-small) var(--semantic-dimension-space-padding-medium);
+	border-bottom: var(--semantic-dimension-border-width-small) solid var(--semantic-color-border-secondary);
+	font: var(--semantic-typography-ui-secondary);
+	color: var(--semantic-color-text-secondary);
+}
+
+.statusGroup {
+	display: inline-flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-x-small);
+}
+
+.filterBar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-small);
+	padding: var(--semantic-dimension-space-padding-x-small) var(--semantic-dimension-space-padding-medium);
+	border-bottom: var(--semantic-dimension-border-width-small) solid var(--semantic-color-border-secondary);
+}
+
+.filterInput {
+	flex: 1 1 10rem;
+	min-width: 0;
+}
+
+.errorItem {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-xx-small);
+}
+
+.errorHeader {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: var(--semantic-dimension-space-gap-small);
+}
+
+.body {
+	flex: 1 1 auto;
+	min-height: 0;
+	overflow: auto;
+	padding: var(--semantic-dimension-space-padding-medium);
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-large);
+	-webkit-user-select: text;
+	user-select: text;
+}
+
+.loading {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-x-small);
+	padding: var(--semantic-dimension-space-padding-medium);
+	font: var(--semantic-typography-ui-secondary);
+	color: var(--semantic-color-text-secondary);
+}
+
+.block {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-small);
+	min-width: 0;
+}
+
+.heading {
+	font: var(--semantic-typography-heading-app-6);
+	color: var(--semantic-color-text-primary);
+	margin: 0;
+}
+
+.note {
+	font: var(--semantic-typography-ui-secondary);
+	color: var(--semantic-color-text-secondary);
+	margin: 0;
+}
+
+.figures {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+	gap: var(--semantic-dimension-space-gap-small);
+}
+
+.figure {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-xx-small);
+	padding: var(--semantic-dimension-space-padding-small);
+	border: var(--semantic-dimension-border-width-small) solid var(--semantic-color-border-secondary);
+	border-radius: var(--semantic-dimension-radius-medium);
+}
+
+.figureLabel {
+	font: var(--semantic-typography-ui-tertiary);
+	color: var(--semantic-color-text-secondary);
+}
+
+.figureValue {
+	font: var(--semantic-typography-ui-primary);
+	font-weight: var(--semantic-font-weight-ui-selected);
+	font-variant-numeric: tabular-nums;
+	color: var(--semantic-color-text-primary);
+}
+
+.figureSub {
+	font: var(--semantic-typography-ui-tertiary);
+	color: var(--semantic-color-text-secondary);
+	font-variant-numeric: tabular-nums;
+}
+
+.pairs {
+	display: grid;
+	grid-template-columns: minmax(7rem, max-content) minmax(0, 1fr);
+	column-gap: var(--semantic-dimension-space-gap-medium);
+	row-gap: var(--semantic-dimension-space-gap-xx-small);
+	margin: 0;
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.pairs dt {
+	color: var(--semantic-color-text-secondary);
+}
+
+.pairs dd {
+	margin: 0;
+	min-width: 0;
+	overflow-wrap: anywhere;
+	color: var(--semantic-color-text-primary);
+	font-variant-numeric: tabular-nums;
+}
+
+.list {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-small);
+}
+
+.item {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-xx-small);
+	padding: var(--semantic-dimension-space-padding-small);
+	border: var(--semantic-dimension-border-width-small) solid var(--semantic-color-border-secondary);
+	border-radius: var(--semantic-dimension-radius-medium);
+}
+
+.itemDropped {
+	border-style: dashed;
+}
+
+.itemDropped .itemText {
+	color: var(--semantic-color-text-secondary);
+}
+
+.itemMeta {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-x-small);
+	font: var(--semantic-typography-ui-tertiary);
+	color: var(--semantic-color-text-secondary);
+	font-variant-numeric: tabular-nums;
+}
+
+.itemText {
+	margin: 0;
+	font: var(--semantic-typography-ui-secondary);
+	color: var(--semantic-color-text-primary);
+	overflow-wrap: anywhere;
+}
+
+.mono {
+	font-family: var(--semantic-font-family-code, ui-monospace, monospace);
+	font-size: 0.9em;
+}
+
+.badge {
+	display: inline-flex;
+	align-items: center;
+	padding: 0.0625rem 0.4rem;
+	border-radius: var(--semantic-dimension-radius-small);
+	border: var(--semantic-dimension-border-width-small) solid var(--semantic-color-border-secondary);
+	font: var(--semantic-typography-ui-tertiary);
+	color: var(--semantic-color-text-secondary);
+}
+
+.badgeActive {
+	color: var(--semantic-color-text-positive);
+}
+
+.badgeCritical {
+	color: var(--semantic-color-text-negative);
+	border-color: var(--semantic-color-border-negative);
+}
+
+.badgeHigh {
+	color: var(--semantic-color-text-warning);
+}

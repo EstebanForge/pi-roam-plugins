@@ -1,22 +1,39 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { describe, it } from "node:test";
 import { conversationKey } from "@earendil-works/pi-roam/v1/harness";
 import type { Message } from "@earendil-works/pi-roam/v1/worker";
 import { DEFAULTS, parseModel } from "../config.ts";
-import { afterCoverage, isSourceEntry, localTimestamp, parseJsonObject, serializeEntry } from "../consolidate.ts";
+import {
+	OBSERVER_CHUNK_MAX_TOKENS,
+	OBSERVER_TOOL_RESULT_MAX_CHARS,
+	afterCoverage,
+	effectiveObserverChunkMaxTokens,
+	isObserverBackedOff,
+	isSourceEntry,
+	localTimestamp,
+	observerBackoffDelayMs,
+	parseJsonObject,
+	serializeEntry,
+} from "../consolidate.ts";
 import {
 	type Ledger,
+	MAX_ERROR_MESSAGE_CHARS,
 	type Observation,
 	activeObservations,
+	allLedgerErrors,
+	clearLedgerPhaseError,
+	epochActiveObservations,
+	epochReflections,
+	latestLedgerError,
 	maxDropCount,
-	observationLine,
+	normalizeObservation,
+	normalizeReflection,
 	observationLineTokens,
 	observationPoolTokens,
 	recall,
 	renderSummary,
+	sanitizeErrorMessage,
+	setLedgerPhaseError,
 	validObservation,
 	validReflection,
 } from "../ledger.ts";
@@ -135,5 +152,151 @@ describe("observational memory", () => {
 		assert.equal(parseModel(""), undefined);
 		assert.equal(parseModel("no-slash"), undefined);
 		assert.equal(DEFAULTS.passive, false);
+	});
+
+	it("preserves critical observations over newer low-relevance observations and caps reflections in renderSummary", () => {
+		const crit = observation("111111111111", "Critical constraint ".repeat(15), "critical");
+		const lowNewer = observation("222222222222", "Trivial note ".repeat(15), "low");
+		const highNewest = observation("333333333333", "Important choice ".repeat(15), "high");
+		const cap = observationPoolTokens([crit, highNewest]);
+		const state = ledger({ observations: [crit, lowNewer, highNewest] });
+		const summary = renderSummary(state, cap);
+		assert.ok(summary.includes("111111111111"), "old critical observation must survive over newer low");
+		assert.ok(!summary.includes("222222222222"), "low-relevance observation should be trimmed first");
+		assert.ok(summary.includes("333333333333"), "high-relevance observation must remain");
+		assert.ok(
+			summary.indexOf("111111111111") < summary.indexOf("333333333333"),
+			"chronological order must be preserved",
+		);
+
+		const r1 = { id: "aaaaaaaaaaaa", content: `Old reflection ${"a".repeat(200)}`, supportingObservationIds: ["111111111111"], tokenCount: 60 };
+		const r2 = { id: "bbbbbbbbbbbb", content: `New reflection ${"b".repeat(200)}`, supportingObservationIds: ["333333333333"], tokenCount: 60 };
+		const refSummary = renderSummary(ledger({ reflections: [r1, r2] }), 10_000, { maxReflectionTokens: 70 });
+		assert.ok(!refSummary.includes("aaaaaaaaaaaa"), "oldest reflection should be trimmed when over cap");
+		assert.ok(refSummary.includes("bbbbbbbbbbbb"), "newest reflection must remain");
+	});
+
+	it("isolates renderSummary and epoch helpers after a pi.reset boundary while keeping recall intact", () => {
+		const pre = { ...observation("111111111111", "Pre-handoff secret.", "high"), sourceEntryIds: ["5"] };
+		const handoff = { ...observation("222222222222", "Handoff focus: billing API.", "critical"), sourceEntryIds: ["10"] };
+		const post = { ...observation("333333333333", "Post-handoff update.", "medium"), sourceEntryIds: ["12"] };
+		const preRef = { id: "aaaaaaaaaaaa", content: "Pre-handoff reflection.", supportingObservationIds: ["111111111111"], tokenCount: 10 };
+		const postRef = { id: "bbbbbbbbbbbb", content: "Post-handoff reflection.", supportingObservationIds: ["222222222222"], tokenCount: 10 };
+		const state = ledger({
+			observations: [pre, handoff, post],
+			reflections: [preRef, postRef],
+			resetEntryId: 10,
+		});
+		assert.deepEqual(
+			epochActiveObservations(state).map((o) => o.id),
+			["222222222222", "333333333333"],
+		);
+		assert.deepEqual(
+			epochReflections(state).map((r) => r.id),
+			["bbbbbbbbbbbb"],
+		);
+		const summary = renderSummary(state, 10_000);
+		assert.ok(!summary.includes("Pre-handoff"), "pre-handoff memories must not leak into summary");
+		assert.ok(summary.includes("Handoff focus: billing API."));
+		assert.ok(summary.includes("Post-handoff reflection."));
+		// Recall still recovers pre-handoff memories.
+		assert.equal(recall(state, "Pre-handoff").observations.length, 1);
+	});
+
+	it("normalizes integer source ids, keeps valid subsets, flattens observation newlines, and validates reflections", () => {
+		const norm = normalizeObservation(
+			{ timestamp: "2026-12-30 10:00", content: "Line one\nLine two", relevance: "high", sourceEntryIds: [12, "999", 12] },
+			["12", "13"],
+		);
+		assert.deepEqual(norm, {
+			timestamp: "2026-12-30 10:00",
+			content: "Line one Line two",
+			relevance: "high",
+			sourceEntryIds: ["12"],
+		});
+		assert.equal(
+			normalizeObservation({ timestamp: "2026-12-30 10:00", content: "Bad", relevance: "high", sourceEntryIds: [999] }, ["12"]),
+			undefined,
+		);
+		const ref = normalizeReflection(
+			{ content: "  Keep Postgres  ", supportingObservationIds: ["aaaaaaaaaaaa", "missing", "aaaaaaaaaaaa"] },
+			["aaaaaaaaaaaa"],
+		);
+		assert.deepEqual(ref, { content: "Keep Postgres", supportingObservationIds: ["aaaaaaaaaaaa"] });
+	});
+
+	it("tracks errors per phase with capped messages and computes observer failure backoff", () => {
+		const state = ledger();
+		const huge = `Error line 1\n${"x".repeat(400)}`;
+		setLedgerPhaseError(state, "observer", huge, 100);
+		assert.equal(state.lastError?.phase, "observer");
+		assert.ok((state.lastError?.message.length ?? 0) <= MAX_ERROR_MESSAGE_CHARS);
+		assert.ok(!state.lastError?.message.includes("\n"));
+
+		setLedgerPhaseError(state, "reflector", "reflector timeout", 200);
+		assert.equal(allLedgerErrors(state).length, 2);
+		assert.equal(latestLedgerError(state)?.phase, "reflector");
+
+		// Clearing reflector must NOT clear observer's active error.
+		clearLedgerPhaseError(state, ["reflector"]);
+		assert.equal(latestLedgerError(state)?.phase, "observer");
+		assert.equal(sanitizeErrorMessage("a\nb"), "a b");
+
+		const backedOff = ledger({
+			observationCoverage: 10,
+			observerFailure: { coverage: 10, attempts: 2, lastAttemptAt: 1_000, lastStopReason: "length", nextChunkMaxTokens: 30_000 },
+		});
+		assert.equal(observerBackoffDelayMs(1), 30_000);
+		assert.equal(observerBackoffDelayMs(2), 60_000);
+		assert.equal(isObserverBackedOff(backedOff, 1_000 + 59_999), true);
+		assert.equal(isObserverBackedOff(backedOff, 1_000 + 60_000), false);
+		assert.equal(effectiveObserverChunkMaxTokens(backedOff), 30_000);
+		assert.equal(effectiveObserverChunkMaxTokens(ledger({ observationCoverage: 11, observerFailure: backedOff.observerFailure })), OBSERVER_CHUNK_MAX_TOKENS);
+	});
+
+	it("labels pi.reset as Handoff, skips recall_observations tool output, and caps large tool results", () => {
+		assert.equal(isSourceEntry({ kind: "pi.reset" }), true);
+		const handoffText = serializeEntry({
+			id: 9,
+			kind: "pi.reset",
+			model: [{ role: "user", content: [{ type: "text", text: "Continue on billing." }], timestamp: 0 }],
+		});
+		assert.match(handoffText, /\[Handoff @ /);
+
+		const recallEcho = serializeEntry({
+			id: 10,
+			kind: "pi.tool-result",
+			model: [
+				{
+					role: "toolResult",
+					toolCallId: "tc1",
+					toolName: "recall_observations",
+					content: [{ type: "text", text: "recalled memory text" }],
+					isError: false,
+					timestamp: 0,
+				},
+			],
+		});
+		assert.equal(recallEcho, "", "recall_observations output must not echo back into observer");
+
+		const hugeTool = serializeEntry(
+			{
+				id: 11,
+				kind: "pi.tool-result",
+				model: [
+					{
+						role: "toolResult",
+						toolCallId: "tc2",
+						toolName: "bash",
+						content: [{ type: "text", text: "Z".repeat(OBSERVER_TOOL_RESULT_MAX_CHARS + 500) }],
+						isError: false,
+						timestamp: 0,
+					},
+				],
+			},
+			{ maxToolResultChars: OBSERVER_TOOL_RESULT_MAX_CHARS },
+		);
+		assert.match(hugeTool, /… \[truncated\]$/);
+		assert.ok(hugeTool.length < OBSERVER_TOOL_RESULT_MAX_CHARS + 120);
 	});
 });

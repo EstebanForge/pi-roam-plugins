@@ -1,5 +1,22 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- Session **Memory** status pane (`SessionParts`) showing live mode, model, coverage, pending observe/reflect token lag, pool usage, consolidation state, per-phase errors with timestamps, searchable reflections and observations (with Elanor checkbox dropped toggle), settled 600 ms task-graph refresh with live `settingsRevision` updates, and a manual **Run now** trigger that forces consolidation even below thresholds and reports the outcome.
+
+### Fixed
+
+- Consolidation now schedules a non-blocking single-flight `background: true` task from `onRunEnd` instead of blocking the conversation via `afterRun`, and skips task-owned subagent conversations.
+- Handoff (`pi.reset`) entries are now observed and establish a new summary epoch so pre-handoff memories do not leak into post-handoff compaction summaries while remaining available via `recall_observations`.
+- `beforeCompact` now honors `/compact <instructions>` by delegating to default compaction, skips subagents, ignores non-source and empty entries, and runs bounded catch-up observer chunks (with a 45 s deadline, transient retries, and concurrent-coverage re-check) before rendering the summary.
+- `ConsolidateTask` now drains multi-chunk observer backlogs without stalling on small leading chunks or thresholds above 60k, normalizes integer source ids and rejects all-invalid observer/reflector replies without advancing coverage, gates the dropper on a winning reflection commit, backs off repeated observer failures (halving the chunk cap on `stopReason: "length"`), falls back to the session model when the configured model is missing, tracks per-phase errors with capped messages, caps tool results sent to the observer, ignores `recall_observations` tool output to prevent self-echo, and handles aborts without recording false errors.
+- `renderSummary` now caps reflections and trims observations by ascending relevance tier (preserving `critical` entries over newer `low` ones).
+- `recall_observations` now resolves 12-hex observation and reflection ids back to their original pre-compaction source transcript entries (capped per entry) and lists memories newest-first.
+- `ObservationalMemory` worker remotes now wait for `open.ready()` and check `open.closing` before reading settings or starting tasks, and `ObservationalSettingsKind` enforces integer fields and `observationsPoolTargetTokens <= observationsPoolMaxTokens`.
+- Switched the ledger to a rewindable `asOf`-forked document (`ledger-v2`) with seamless adoption of pre-v0.2 ledgers so forked conversations keep memory as of their fork entry.
+
 ## [0.1.3] - 2026-12-28
 
 ### Fixed
