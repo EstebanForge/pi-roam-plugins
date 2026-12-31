@@ -1,0 +1,8 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "estebanforge.replies",
+	"version": "0.1.0",
+	"title": "Replies",
+	"description": "Suggests replies and actions above the message box, and marks the words that matter most in an answer.",
+	"requires": ["pi.harness", "pi.providers", "pi.sessions", "pi.transcript"]
+}

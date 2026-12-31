@@ -1,0 +1,40 @@
+{
+	"name": "@estebanforge/pi-roam-replies",
+	"version": "0.1.0",
+	"description": "Suggests replies and actions above the message box, and marks the words that matter most in an answer.",
+	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/EstebanForge/pi-roam-plugins.git",
+		"directory": "plugins/replies"
+	},
+	"type": "module",
+	"exports": {
+		"./contract": "./contract.ts",
+		"./contract.server": "./contract.server.ts",
+		"./contract.web": "./contract.web.ts",
+		"./contract.worker": "./contract.worker.ts",
+		"./package.json": "./package.json"
+	},
+	"files": [
+		"*.ts",
+		"*.tsx",
+		"*.css",
+		"plugin.json",
+		"CHANGELOG.md"
+	],
+	"engines": {
+		"node": ">=26.15.1"
+	},
+	"peerDependencies": {
+		"@earendil-works/pi-roam": "^1.10.0"
+	},
+	"devDependencies": {
+		"@earendil-works/pi-roam": "^1.10.0"
+	},
+	"scripts": {
+		"format": "biome check --write .",
+		"check": "node ../../node_modules/typescript/bin/tsc -p tsconfig.json --noEmit && pi-roam plugin check .",
+		"test": "node --disable-warning=ExperimentalWarning --import @earendil-works/pi-roam/v1/testing/register --test --test-timeout=120000 \"test/*.test.ts\""
+	}
+}

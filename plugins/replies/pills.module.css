@@ -1,0 +1,368 @@
+/*
+ * The composer has no slot above its field, so the pills take the row under it (`below`), which goes first in the
+ * dock, a flex column, while they show. It hangs out with the field where the field does.
+ * A row whose actions all turned out not to fit has no pill in it, and counts as none.
+ */
+[data-composer-below]:has(.replies .pill) {
+	order: -1;
+	justify-content: flex-start;
+	margin-block: 0;
+	margin-inline: calc(-1 * var(--transcript-composer-hang-inset, 0px));
+}
+
+.replies {
+	min-inline-size: 0;
+	inline-size: 100%;
+}
+
+/*
+ * Coding's icons (the agents' Admin with its count, Private's lock, Share) stand in a line of their own over the dock.
+ * It stays one line: a second would lie on the answer's last words, as the list keeps the room of one. The names and
+ * the subagents' bar get shorter instead.
+ */
+[data-main-foot]:has(.replies .pill) > [class*="_coding_dockLine"]:has(> [data-coding-here]) {
+	flex-wrap: nowrap;
+
+	& > [data-coding-here]:has([data-coding-here-part="here"]) {
+		flex: 0 1 auto;
+		min-inline-size: 0;
+	}
+}
+
+/*
+ * With no words among them (no subagents' bar, nobody's name or access) they move to the end of the pills' row, which
+ * keeps exactly their room, and the list needs none for that line. Each icon's room is set here, so the row's is their
+ * sum: the bolt's fits a count of three digits.
+ */
+[data-main-foot]:has(.replies .pill):not(:has([data-subagents-bar], [data-coding-here-part])) {
+	--replies-gap: 0.5rem;
+	--replies-bolt: 3rem;
+	--replies-icon: 1rem;
+	--replies-icons: 0px;
+
+	&:has([data-coding-here]) {
+		--replies-icons: calc(var(--replies-gap) + var(--replies-icon));
+	}
+
+	&:has([data-coding-here-glyph="lock"]) {
+		--replies-icons: calc(2 * (var(--replies-gap) + var(--replies-icon)));
+	}
+
+	&:has([data-coding-here]):has([data-coding-elevated]) {
+		--replies-icons: calc(var(--replies-bolt) + var(--replies-gap) + var(--replies-icon));
+	}
+
+	&:has([data-coding-here-glyph="lock"]):has([data-coding-elevated]) {
+		--replies-icons: calc(var(--replies-bolt) + 2 * (var(--replies-gap) + var(--replies-icon)));
+	}
+
+	& .replies {
+		padding-inline-end: var(--replies-icons);
+	}
+
+	& > [class*="_coding_dockLine"]:has(> [data-coding-here]) {
+		gap: 0;
+		inset-block: 0 auto;
+		/* Out to the field's edge, where the field hangs out. */
+		inset-inline: auto calc(-1 * var(--transcript-composer-hang-inset, 0px));
+		block-size: var(--replies-row);
+		padding-block: 0;
+	}
+
+	/* No fade: nothing scrolls under them. */
+	& > [class*="_coding_dockLine"]:has(> [data-coding-here])::before {
+		content: none;
+	}
+
+	& [data-coding-elevated] {
+		justify-content: flex-end;
+		inline-size: var(--replies-bolt);
+		min-block-size: 0;
+		block-size: var(--replies-row);
+		padding: 0;
+	}
+
+	/* The glyph ends on the field's edge, and what shows it is pointed at goes on past it, as far as before the first. */
+	& [data-coding-here] {
+		gap: var(--replies-gap);
+		inline-size: auto;
+		min-inline-size: 0;
+		/* Elanor's is all of the line, which is narrower by what the last one hangs out of it. */
+		max-inline-size: none;
+		block-size: var(--replies-row);
+		min-block-size: 0;
+		margin-inline: 0 calc(-1 * var(--replies-gap));
+		padding-block: 0;
+		padding-inline: var(--replies-gap);
+	}
+
+	/* A finger may miss them by the gaps over and under the row, never by the icon beside. */
+	@media (pointer: coarse) {
+		& :is([data-coding-elevated], [data-coding-here])::after {
+			content: "";
+			position: absolute;
+			inset: -0.5rem 0;
+			inline-size: auto;
+		}
+	}
+}
+
+[data-attach-drop]:has(.replies .pill):not(:has([data-subagents-bar], [data-coding-here-part]))
+	> [class*="_coding_conversation"]:has([data-main-foot]) {
+	--transcript-dock-overlap: 0px;
+}
+
+[data-main-foot] {
+	--replies-row: 1.5rem;
+}
+
+/* One row that scrolls sideways, without a scrollbar. Its edge fades, so a row that goes on looks it; its end scrolls
+ * clear of the fade. */
+.pills {
+	display: flex;
+	gap: 0.375rem;
+	min-inline-size: 0;
+	margin: 0;
+	padding: 0;
+	padding-inline-end: 0.75rem;
+	overflow-x: auto;
+	overscroll-behavior-x: contain;
+	scrollbar-width: none;
+	mask-image: linear-gradient(to left, transparent, #000 0.75rem);
+	border: 0;
+}
+
+.pills[data-waits] {
+	visibility: hidden;
+}
+
+.pills:disabled {
+	opacity: var(--semantic-number-opacity-disabled);
+}
+
+.pill.pill {
+	flex: none;
+	gap: 0.375rem;
+	min-block-size: var(--replies-row);
+	padding-block: 0;
+	padding-inline: 0.25rem 0.5rem;
+	font: var(--semantic-typography-ui-secondary);
+	/* Holding it selects no words and opens no menu of the phone's. */
+	-webkit-touch-callout: none;
+	-webkit-user-select: none;
+	user-select: none;
+}
+
+/* Held: its reply is in the box. */
+.pill.pill[data-held] {
+	--chip-fill: var(--semantic-color-background-fill-secondary-active);
+	--chip-edge: var(--semantic-color-text-primary);
+}
+
+/*
+ * The marker's ink lies over the words as real ink does: on a light page it darkens what is under it
+ * (`multiply`), on a dark one it lights it up (`screen`), so words stay as they are and code's own fill takes the ink.
+ * Where the marker left the page dry there is no ink: white for the one, black for the other.
+ */
+:root {
+	--replies-ink: #cff8ce;
+	--replies-ink-thin: #d7f9d6;
+	--replies-ink-pooled: #bbe9bc;
+	--replies-ink-dry: #fff;
+	--replies-ink-blend: multiply;
+}
+
+:root[data-color-scheme="dark"] {
+	--replies-ink: #17492a;
+	--replies-ink-thin: #133f24;
+	--replies-ink-pooled: #236239;
+	--replies-ink-dry: #000;
+	--replies-ink-blend: screen;
+}
+
+@media (prefers-color-scheme: dark) {
+	:root:not([data-color-scheme]) {
+		--replies-ink: #17492a;
+		--replies-ink-thin: #133f24;
+		--replies-ink-pooled: #236239;
+		--replies-ink-dry: #000;
+		--replies-ink-blend: screen;
+	}
+}
+
+/* The ink mixes with the answer's words, and with nothing outside it. */
+[data-transcript-answer]:has(> .mark) {
+	position: relative;
+	isolation: isolate;
+}
+
+.mark {
+	position: absolute;
+	z-index: 1;
+	inset: 0;
+	pointer-events: none;
+	mix-blend-mode: var(--replies-ink-blend);
+}
+
+.stroke {
+	position: absolute;
+	overflow: visible;
+	animation: sweep 320ms cubic-bezier(0.3, 0, 0.3, 1) backwards;
+}
+
+@keyframes sweep {
+	from {
+		clip-path: inset(-8px 100% -8px -8px);
+	}
+	to {
+		clip-path: inset(-8px -12px -8px -8px);
+	}
+}
+
+.ink {
+	stop-color: var(--replies-ink);
+}
+
+.thin {
+	stop-color: var(--replies-ink-thin);
+}
+
+.pooled {
+	stop-color: var(--replies-ink-pooled);
+}
+
+/* Ink gathers along the edge of a stroke. */
+.edge {
+	fill: none;
+	stroke: var(--replies-ink-pooled);
+	stroke-width: 0.9;
+	stroke-opacity: 0.75;
+	stroke-linejoin: round;
+}
+
+.dry {
+	stroke: var(--replies-ink-dry);
+	stroke-width: 0.7;
+	stroke-opacity: 0.45;
+}
+
+.bristle {
+	stroke: var(--replies-ink-thin);
+	stroke-width: 1.4;
+	stroke-linecap: round;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.stroke {
+		animation: none;
+	}
+}
+
+/* The person's own colours: a fill of ours under their words might hide them. */
+@media (forced-colors: active) {
+	.mark {
+		display: none;
+	}
+}
+
+/* Send's sign, filled: a press sends. With a mouse on it, a pencil: a press edits. */
+.arrow {
+	position: relative;
+	display: grid;
+	flex: none;
+	place-items: center;
+	inline-size: 1rem;
+	block-size: 1rem;
+	border-radius: var(--semantic-dimension-radius-full);
+	background: var(--semantic-color-text-primary);
+	color: var(--semantic-color-background-canvas);
+}
+
+/* The pill's whole round end is the arrow's. */
+.arrow::before {
+	content: "";
+	position: absolute;
+	inset: -0.25rem;
+}
+
+.arrow svg {
+	inline-size: 0.75rem;
+	block-size: 0.75rem;
+	color: inherit;
+}
+
+a.pill.pill {
+	color: inherit;
+	text-decoration: none;
+}
+
+/* What a press does by itself has its own sign, bare: nothing is sent. */
+.sign {
+	display: grid;
+	flex: none;
+	place-items: center;
+	inline-size: 1rem;
+	block-size: 1rem;
+}
+
+.sign svg {
+	inline-size: 1rem;
+	block-size: 1rem;
+	color: inherit;
+}
+
+/* What stops an action, in its pill's place, and past a hairline what a press does about it: as a note's words and Undo. */
+.stuck {
+	display: grid;
+	flex: none;
+	place-items: center;
+	inline-size: 1rem;
+	block-size: 1rem;
+	color: var(--semantic-color-icon-warning);
+}
+
+.stuck svg {
+	inline-size: 1rem;
+	block-size: 1rem;
+	color: inherit;
+}
+
+.stuck + * {
+	color: var(--semantic-color-text-secondary);
+}
+
+.fix {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin-inline-start: 2px;
+	color: var(--semantic-color-text-primary);
+	font-weight: 500;
+}
+
+.fix::before {
+	content: "";
+	inline-size: 1px;
+	block-size: 12px;
+	background: var(--semantic-color-border-secondary);
+}
+
+/* A finger needs more height, and a higher pill more room at its ends. */
+@media (width < 48rem) {
+	.pill.pill {
+		padding-inline: 12px;
+	}
+
+	.fix::before {
+		block-size: 16px;
+	}
+
+	[data-main-foot] {
+		--replies-row: 2rem;
+	}
+}
+
+/* The switch in a conversation's menu, on: blue, as what is on is everywhere. */
+.on.on {
+	color: var(--semantic-color-icon-information);
+}

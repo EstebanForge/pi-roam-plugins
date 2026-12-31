@@ -1,0 +1,136 @@
+/* In the page's bar, in the middle: over nothing one writes in or presses next. */
+.place {
+	position: fixed;
+	z-index: 50;
+	inset-block-start: calc(env(safe-area-inset-top, 0px) + 4px);
+	inset-inline: 16px;
+	display: flex;
+	justify-content: center;
+	pointer-events: none;
+}
+
+/* A phone's bar has room for one of the two: the page's name is back when this goes. */
+@media (width < 48rem) {
+	:root:has(.notice) [data-title-bar-slot="title"] {
+		visibility: hidden;
+	}
+}
+
+/* One pill and nothing boxed in it, the same room at both ends: what happened is said in grey. */
+.notice {
+	--round: 22px;
+	display: flex;
+	align-items: center;
+	box-sizing: border-box;
+	max-inline-size: 100%;
+	min-block-size: 44px;
+	border-radius: var(--round);
+	background: var(--semantic-color-background-canvas);
+	box-shadow:
+		0 0 0 1px var(--semantic-color-border-secondary),
+		0 6px 20px rgb(0 0 0 / 12%);
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-primary);
+	/* Whole pixels over and under it: its middle is the sign's. */
+	line-height: 24px;
+	pointer-events: auto;
+	animation: come 160ms ease-out;
+}
+
+.said {
+	min-inline-size: 0;
+	/* Its ends are as round as they are far. */
+	padding: 8px 20px;
+}
+
+.said:not(:last-child) {
+	padding-inline-end: 16px;
+}
+
+/* A failure takes the words' room and size, not its own. */
+.said > [data-error-line] {
+	/* The sign stands in the middle of all its lines: by the first one it would hang in the round corner. */
+	align-items: center;
+	padding: 0;
+	font: inherit;
+}
+
+/* Over the look's own place for it. */
+.notice .said > [data-error-line]::before {
+	margin-block: 0;
+}
+
+/* All of the pill from the hairline on is the press, and lights up as one. Over what a look gives every button. */
+:root:root:root .undo.undo {
+	position: relative;
+	flex: none;
+	align-self: stretch;
+	gap: 6px;
+	block-size: auto;
+	min-block-size: 44px;
+	margin: 0;
+	/* As far from its end as the words are from theirs. */
+	padding: 0 20px 0 16px;
+	border: 0;
+	border-radius: 0 var(--round) var(--round) 0;
+	color: var(--semantic-color-text-primary);
+	font: inherit;
+	font-weight: 600;
+	scale: none;
+}
+
+:root:root:root .undo.undo :is(svg, [class*="button-module_icon"]) {
+	inline-size: 16px;
+	block-size: 16px;
+	color: var(--semantic-color-text-primary);
+}
+
+/* The hairline. */
+:root:root:root .undo.undo::before {
+	content: "";
+	position: absolute;
+	inset-block: calc(50% - 8px);
+	inset-inline-start: 0;
+	inline-size: 1px;
+	background: var(--semantic-color-border-secondary);
+}
+
+/* On a phone it stands in the bar between its two buttons, which stay to be pressed, and grows down from there. */
+@media (width < 48rem) {
+	.place {
+		/* The bar's button at each end, 44, with 12 from the edge. */
+		inset-inline: 56px;
+	}
+
+	.notice {
+		font-size: 14px;
+		line-height: 18px;
+	}
+
+	.said {
+		/* Four lines and the room around them: a note is read at a glance. */
+		max-block-size: 88px;
+		overflow-y: auto;
+		padding: 8px 16px;
+		scrollbar-width: none;
+		text-wrap: pretty;
+	}
+}
+
+@keyframes come {
+	from {
+		opacity: 0;
+		transform: translateY(-0.5rem);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.notice {
+		animation: none;
+	}
+}
+
+/* The drawer has words of its own there: what is left of the note's time it shows once that is closed. */
+:root:has([data-coding-drawer]) .place > .notice {
+	visibility: hidden;
+}
