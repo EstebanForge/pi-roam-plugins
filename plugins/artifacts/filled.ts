@@ -2,13 +2,13 @@
 // taken off the page and comes back as it was left, and a form that was sent opens again with what it said.
 import { plugin, type StoredSlotValue, slotOf, useHost, useMe } from "@earendil-works/pi-roam/v1/web";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { visualsPlugin } from "./plugin.ts";
+import { artifactsPlugin } from "./plugin.ts";
 
 type State = Record<string, unknown>;
 type Kept = { readonly [name: string]: StoredSlotValue };
 
 const isKept = (value: unknown): value is Kept => typeof value === "object" && value !== null && !Array.isArray(value);
-const Filled = plugin(visualsPlugin.name).pageSlot<Kept | null>("filled", {
+const Filled = plugin(artifactsPlugin.name).pageSlot<Kept | null>("filled", {
 	initial: null,
 	stored: { version: 1, parse: (value) => (value === null || isKept(value) ? value : undefined) },
 });

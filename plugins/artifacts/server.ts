@@ -9,20 +9,20 @@ import {
 	type AdmitSelf,
 	type AllowedOf,
 	allow,
-	type EpochMs,
 	type Ctx,
 	checkValue,
 	constant,
 	contribute,
 	defineFacet,
 	deny,
+	type EpochMs,
 	type FacetHost,
 	forbidden,
 	invalid,
 	isChordError,
 	type PiRoamPrincipal,
-	reportError,
 	type Reference,
+	reportError,
 	type Self,
 	type SessionId,
 	ThingsList,
@@ -39,14 +39,18 @@ import {
 	type HttpRequest,
 	type HttpResponse,
 	ServerRuntime,
-	thingServer,
+	serveSelections,
 	Things,
+	thingServer,
 } from "@earendil-works/pi-roam/v1/server";
 import { SignIns } from "@earendil-works/pi-roam/v1/server/sign-in";
+import { DEFAULTS } from "./config.ts";
 import {
 	Artifact,
 	ArtifactId,
 	Artifacts,
+	ArtifactsSettings,
+	ArtifactsSettingsKind,
 	LEGACY_ARTIFACT_KIND,
 	LegacyArtifactKind,
 	MAX_IMAGES,
@@ -55,13 +59,54 @@ import { validateArtifactInput } from "./lib/artifacts.ts";
 import { messages } from "./messages.ts";
 import { artifactHeaders, isFileRef, VIEW_PATH, viewPath } from "./own.ts";
 import { artifactsPlugin } from "./plugin.ts";
+import { AwakeSessions } from "./sessions.ts";
 import { ArtifactsStore, serveStore } from "./store.ts";
 
 /** What the Pi's page CSP needs: a frame of the view route, which is the Pi's own origin (sandboxed by its own CSP). */
 const FRAME_SOURCES: Readonly<Record<string, readonly string[]>> = { "frame-src": ["'self'"] };
 
+/** Each settings thing's values, a value per thing: written by `making` from its input, retired with its thing. */
+const SettingsValue = artifactsPlugin.thingValue(ArtifactsSettingsKind, "values", {
+	version: 1,
+	schema: ArtifactsSettings,
+	empty: DEFAULTS,
+});
+
+/** Only the fields given are written over the stored ones. */
+function defined<T extends object>(change: T): Partial<T> {
+	const out: Partial<T> = {};
+	for (const [key, value] of Object.entries(change)) {
+		if (value !== undefined) (out as Record<string, unknown>)[key] = value;
+	}
+	return out;
+}
+
+/** Serves the Artifacts settings thing: its stored values and their writes. */
+function serveSettings(host: FacetHost<PiRoamPrincipal>): void {
+	thingServer(host, ArtifactsSettingsKind, {
+		values: [SettingsValue],
+		implement: ({ thing, self }) => {
+			const value = SettingsValue.at(self, thing);
+			const stored = value.value;
+			return {
+				drawInChat: () => self.derive([stored], ([s]) => s.drawInChat),
+				set: async (change, ctx) => {
+					await value.update((now) => ({ ...now, ...defined(change) }), ctx);
+					return null;
+				},
+			};
+		},
+		making: async ({ thing, input }, ctx) => {
+			if (Object.values(input).every((on) => on === undefined)) return;
+			await SettingsValue.start(thing, { ...DEFAULTS, ...defined(input) }, ctx);
+		},
+	});
+}
+
 export default defineFacet((host) => {
 	serveStore(host);
+	serveSettings(host);
+	serveSelections(host, [AwakeSessions]);
 	serveLegacyKind(host);
 	host.serve(
 		Artifacts,
@@ -127,7 +172,12 @@ export default defineFacet((host) => {
 				view: async ({ ref }, ctx) => {
 					if (owned.value === null) throw invalid("args", `artifacts: no artifact ${artifact} in this session`);
 					return {
-						url: await signedUrl(await ctx.get(SignIns, {}), ctx.principal, viewPath(workspace, artifact, ref), ctx),
+						url: await signedUrl(
+							await ctx.get(SignIns, {}),
+							ctx.principal,
+							viewPath(workspace, artifact, ref),
+							ctx,
+						),
 					};
 				},
 			};
@@ -166,7 +216,9 @@ function serveLegacyKind(host: FacetHost<PiRoamPrincipal>): void {
 				createdAt: () => self.derive([theMeta()], ([{ rows }]) => rows[0]?.createdAt ?? 0),
 				allowNetwork: () => self.derive([theMeta()], ([{ rows }]) => rows[0]?.allowNetwork === true),
 				files: () =>
-					self.derive([theFiles()], ([{ rows }]) => rows.map(({ ref, name, mime, size }) => ({ ref, name, mime, size }))),
+					self.derive([theFiles()], ([{ rows }]) =>
+						rows.map(({ ref, name, mime, size }) => ({ ref, name, mime, size })),
+					),
 				addFile: ({ name, mime, base64 }, ctx) => store.addFile({ artifact, workspace, name, mime, base64 }, ctx),
 				view: async ({ ref }, ctx) => ({
 					url: await signedUrl(await ctx.get(SignIns, {}), ctx.principal, viewPath(workspace, artifact, ref), ctx),
@@ -328,7 +380,11 @@ export async function view(request: HttpRequest, ctx: Ctx): Promise<HttpResponse
 	}
 	const bytes = Buffer.from(file.data, "base64");
 	if (file.mime === "text/html") {
-		return { kind: "html", body: bytes.toString("utf8"), headers: artifactHeaders(request.framer, meta.allowNetwork) };
+		return {
+			kind: "html",
+			body: bytes.toString("utf8"),
+			headers: artifactHeaders(request.framer, meta.allowNetwork),
+		};
 	}
 	return {
 		kind: "bytes",

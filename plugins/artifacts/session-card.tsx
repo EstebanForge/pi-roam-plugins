@@ -7,12 +7,12 @@ import { markOf, reasonOf, SessionMark } from "@earendil-works/pi-roam/v1/web/se
 import { useState } from "react";
 import { messages } from "./messages.ts";
 import type { SessionCardProps } from "./openui/library.js";
-import { visualsPlugin } from "./plugin.ts";
+import { artifactsPlugin } from "./plugin.ts";
 import styles from "./session-card.module.css";
 import { AwakeSessions } from "./sessions.ts";
 import { inPi } from "./source.ts";
 
-const HERE = { workspace: PI_WORKSPACE, screen: visualsPlugin.id("awake") };
+const HERE = { workspace: PI_WORKSPACE, screen: artifactsPlugin.id("awake") };
 /** An id in full: while it is written, what is there of it is nobody's. */
 const WHOLE = /^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/;
 

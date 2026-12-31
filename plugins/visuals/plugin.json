@@ -1,8 +1,0 @@
-{
-	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
-	"name": "estebanforge.visuals",
-	"version": "0.1.0",
-	"title": "Visual answers",
-	"description": "Lets agents answer with tables, charts, drawings, forms and small tools.",
-	"requires": ["pi.harness", "pi.sessions", "pi.transcript"]
-}

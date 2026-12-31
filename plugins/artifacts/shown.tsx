@@ -142,8 +142,8 @@ const Shown = memo(function Shown({ place }: { readonly place: ShownPlace }) {
 					/>
 					<ImageViewer.Count>{(index) => gallery[index]?.line.said ?? null}</ImageViewer.Count>
 					<ImageViewer.Close aria-label={t("close")} />
-					<ImageViewer.Previous aria-label={t("previous")} />
-					<ImageViewer.Next aria-label={t("next")} />
+					<ImageViewer.Previous aria-label={t("picPrevious")} />
+					<ImageViewer.Next aria-label={t("picNext")} />
 				</ImageViewer.Popup>
 			</ImageViewer.Root>
 		</>

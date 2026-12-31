@@ -11,7 +11,7 @@ Plugins for [Pi Roam](https://github.com/earendil-works/pi/tree/main/apps/roam).
 | [Agent Memory](plugins/agentmemory/README.md) | Cross-session memory through the agentmemory REST API: recall before requests, observe at run end, save and search tools |
 | [Agents MD](plugins/agents-md/README.md) | Injects nested `AGENTS.md` files on `read` |
 | [Antigravity Provider](plugins/antigravity-provider/README.md) | Gemini and Claude models in Pi Roam through the `agy` CLI (`agy acp`), with that command's own Google login |
-| [Artifacts](plugins/artifacts/README.md) | Agent-declared visual deliverables (markdown, HTML, image slideshows, links) in a session's right-panel Artifacts tab |
+| [Artifacts](plugins/artifacts/README.md) | Agent-declared visual deliverables (markdown, HTML, image slideshows, links) in a session's right-panel Artifacts tab, plus drawings and pictures in answers (opt-in) |
 | [Asana](plugins/asana-me/README.md) | Asana Work Graph tools that act as you |
 | [Ask Peer](plugins/ask-peer/README.md) | Delegates a task to the Claude Code, Codex or Antigravity CLI |
 | [Ask User Question](plugins/ask-user-question/README.md) | A structured questionnaire the model puts to a person instead of guessing |
@@ -31,7 +31,6 @@ Plugins for [Pi Roam](https://github.com/earendil-works/pi/tree/main/apps/roam).
 | [Slack](plugins/slack-me/README.md) | Slack tools that act as you |
 | [Theme: Catppuccin Mocha](plugins/theme-catppuccin-mocha/README.md) | Applies the Catppuccin Mocha palette to Pi Roam dark mode |
 | [Todos](plugins/todos/README.md) | Session-owned task lists with open-task reinjection |
-| [Visual Answers](plugins/visuals/README.md) | Tables, charts, drawings, forms and small tools in agent answers, plus pictures and short films |
 | [Voice Input](plugins/voice-input/README.md) | Dictate into the composer with the plugin's own Parakeet speech server on this machine, a given address, or the browser's recognizer |
 | [Web Providers](plugins/web-providers/README.md) | Web search, contents, grounded answers and research routed per tool through Exa and Brave |
 | [Zendesk](plugins/zendesk-me/README.md) | Zendesk Support read tools |

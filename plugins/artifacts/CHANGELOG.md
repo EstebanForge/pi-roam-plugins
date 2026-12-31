@@ -1,5 +1,13 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- drawings and pictures in answers, merged in from the visual answers plugin (`estebanforge.visuals`), which never shipped and is removed. A fenced `openui-lang` block in an agent answer is drawn in place (cards, tables, charts, SVG, forms and live tools), and a paragraph of picture lines shows pictures and short films. Both use the same OpenUI library the plugin ships in `openui/`.
+- the `Artifacts settings` thing: `drawInChat` (off by default) tells the agent it may draw in its answers. Off, the agent only declares artifacts and gets no drawing guide in its prompt; on, the guide is added and the agent may also draw in the chat. A setting change reaches the next request without a restart.
+- `Ask` steps of a drawing are offered to `estebanforge.replies` as next steps, as the visual answers plugin did.
+
 ## [0.2.1] - 2026-12-30
 
 ### Changed
@@ -25,7 +33,6 @@
 - file reads refuse when the session folder or local machine cannot be resolved instead of falling back to the server's folder; missing paths are refused before the session lookup.
 - the Send to Agent labels are exported from `messages.ts` so the shared component's `t` type checks.
 - tool parameter descriptions are attached with `described()` (Chord's schema helpers drop unknown options, so they were not reaching the model); type errors fixed and `tsc --noEmit` now runs in `check`.
-
 
 ## [0.1.2] - 2026-12-27
 

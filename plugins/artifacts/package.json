@@ -1,7 +1,7 @@
 {
 	"name": "@estebanforge/pi-roam-artifacts",
 	"version": "0.2.1",
-	"description": "Agent-declared visual deliverables for Pi Roam sessions: an artifact tool and an Artifacts side panel (markdown, HTML, images, links), ported from pi-couch artifacts.",
+	"description": "Agent-declared visual deliverables for Pi Roam sessions: an artifact tool and an Artifacts side panel (markdown, HTML, images, links), and drawings and pictures in answers.",
 	"license": "MIT",
 	"repository": {
 		"type": "git",
@@ -19,8 +19,10 @@
 		"*.tsx",
 		"*.css",
 		"lib",
+		"openui",
 		"plugin.json",
-		"CHANGELOG.md"
+		"CHANGELOG.md",
+		"THIRD_PARTY.md"
 	],
 	"engines": {
 		"node": ">=26.15.1"
@@ -29,9 +31,16 @@
 		"@earendil-works/pi-roam": "^1.10.0"
 	},
 	"devDependencies": {
-		"@earendil-works/pi-roam": "^1.10.0"
+		"@earendil-works/pi-roam": "^1.10.0",
+		"@openuidev/intelligent-ui-library": "0.0.7",
+		"@openuidev/lang-core": "1.4.2",
+		"@openuidev/react-components": "0.0.9",
+		"@openuidev/react-lang": "1.4.2",
+		"esbuild": "0.28.2",
+		"zod": "^4.0.0"
 	},
 	"scripts": {
+		"openui": "node openui/make.ts",
 		"format": "biome check --write .",
 		"check": "node ../../node_modules/typescript/bin/tsc -p tsconfig.json --noEmit && pi-roam plugin check .",
 		"test": "node --disable-warning=ExperimentalWarning --import @earendil-works/pi-roam/v1/testing/register --test --test-timeout=120000 \"test/*.test.ts\"",

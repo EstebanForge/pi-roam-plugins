@@ -4,10 +4,12 @@
 // and a signed view address per stored file). Data only: every facet imports it.
 
 import {
+	admin,
 	arr,
 	type Brand,
 	bool,
 	EpochMs,
+	editor,
 	int,
 	listOf,
 	method,
@@ -201,3 +203,39 @@ export const LegacyArtifactKind = artifactsPlugin.thing("artifact", {
 
 /** The legacy kind's name, for the adoption step's things listing. */
 export const LEGACY_ARTIFACT_KIND = LegacyArtifactKind.name;
+
+/** What the artifacts settings hold: `drawInChat` lets the agent draw in its answers, not only declare artifacts. */
+export const ArtifactsSettings = obj({ drawInChat: bool() });
+export type ArtifactsSettings = Static<typeof ArtifactsSettings>;
+
+/** A change to the settings: only the fields given are written. */
+export const SomeArtifactsSettings = obj({ drawInChat: opt(bool()) });
+export type SomeArtifactsSettings = Static<typeof SomeArtifactsSettings>;
+
+/**
+ * The Artifacts settings thing: `drawInChat` (off by default) tells the agent it may draw with `openui-lang` blocks in
+ * its answers. Off, the agent only declares artifacts; on, drawings in the chat join them.
+ */
+export const ArtifactsSettingsKind = artifactsPlugin.thing("settings", {
+	version: 1,
+	make: { atLeast: { people: editor, agents: admin } },
+	override: true,
+	state: { drawInChat: bool() },
+	methods: {
+		set: method(SomeArtifactsSettings),
+	},
+	ticks: {
+		read: {
+			label: messages.message("tickRead"),
+			gives: ["drawInChat"],
+			atLeast: viewer,
+		},
+		edit: {
+			label: messages.message("tickEdit"),
+			gives: ["read", "set"],
+			atLeast: { people: editor, agents: admin },
+		},
+	},
+	input: SomeArtifactsSettings,
+	seed: { name: "Artifacts settings", input: {} },
+});

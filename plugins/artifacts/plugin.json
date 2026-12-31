@@ -3,6 +3,11 @@
 	"name": "estebanforge.artifacts",
 	"version": "0.2.1",
 	"title": "Artifacts",
-	"description": "Agent-declared visual deliverables for a session's right panel: markdown pages, self-contained HTML, image slideshows and links.",
-	"icon": "auto_awesome"
+	"description": "Agent-declared visual deliverables for a session's right panel (markdown pages, self-contained HTML, image slideshows and links), and drawings and pictures in answers when turned on.",
+	"icon": "auto_awesome",
+	"requires": [
+		"pi.harness",
+		"pi.sessions",
+		"pi.transcript"
+	]
 }
