@@ -435,6 +435,11 @@ it("has Paste first while something new is copied, also with no other pill", { s
 		await browser.wait(
 			`document.querySelector(${JSON.stringify(BOX)}).textContent.includes("copied words") && !(${pasteShown})`,
 		);
+		assert.equal(
+			await browser.evaluate(`(localStorage.getItem("replies-pasted") ?? "").includes("copied words")`),
+			false,
+			"the clipboard's words stay out of storage",
+		);
 
 		// With replies, it is the first pill.
 		await browser.click("[data-coding-session] [data-composer-send]");

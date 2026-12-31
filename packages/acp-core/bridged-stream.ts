@@ -24,7 +24,6 @@ import {
 import { type AcpAdapter, type AcpStreamOptions, permissionAllowed, quotaMessage } from "./adapter.ts";
 import {
 	type AgentSession,
-	allSessions,
 	dropAllSessions,
 	dropSession,
 	ensureMcpServer,
@@ -83,13 +82,12 @@ function forgetSessionFiles(session: AgentSession): void {
 }
 
 registerSessionResourceCleanup((sessionId) => {
+	// Only closes: a worker closing to restart runs this too, and the record on disk is what the next worker resumes.
+	// Stop and session cleanup paths forget explicitly; stale records are pruned after a week.
 	if (sessionId === undefined) {
-		for (const session of allSessions()) forgetSessionFiles(session);
 		dropAllSessions();
 		return;
 	}
-	const session = getSession(sessionId);
-	if (session !== undefined) forgetSessionFiles(session);
 	void closeSession(sessionId);
 });
 
@@ -172,6 +170,8 @@ async function openSession<D>(
 				return session;
 			} catch {
 				// Gone, or this adapter can't resume it: begin anew with the whole transcript.
+				if (stateDir !== undefined && stateKey !== undefined)
+					void forgetSaved(stateDir, stateKey).catch(() => {});
 				dropSession(session);
 				await client.close().catch(() => {});
 				if (tempCwd !== undefined) {
@@ -213,10 +213,13 @@ async function openSession<D>(
 
 /** Whether `context` no longer holds the turn a saved session ends at: rewound, compacted, or another provider answered. */
 function divergedFromSaved(record: SavedSession, context: TranscriptContext, model: Model<Api>): boolean {
+	// A shorter transcript is a compaction or rewind: the saved session still has the history that was taken out.
+	if (context.messages.length < record.messageCount) return true;
 	const boundary = context.messages.findIndex(
 		(msg) => (msg as { readonly timestamp?: number }).timestamp === record.lastTimestamp,
 	);
-	if (boundary < 0 || boundary > record.messageCount - 1) return true;
+	// The saved answer must still stand exactly where it stood: anything shifted before it is a rewrite.
+	if (boundary !== record.messageCount - 1) return true;
 	for (let index = boundary + 1; index < context.messages.length; index++) {
 		const msg = context.messages[index] as
 			| { readonly role?: unknown; readonly api?: unknown; readonly provider?: unknown }
@@ -488,6 +491,7 @@ export function streamAcpBridged<D>(
 			// A parked turn resumes by answering its call. If the transcript diverged since that prompt (a compaction, or
 			// another model answering in between), the parked session never saw it: reopen with the full transcript.
 			if (session !== undefined && session.started && transcriptDiverged(session, context, model)) {
+				forgetSessionFiles(session);
 				await closeSession(sessionId);
 				session = undefined;
 			}
@@ -526,6 +530,7 @@ export function streamAcpBridged<D>(
 				}
 				if (matched === 0) {
 					// No result for any parked call: the park was lost. Start a fresh session.
+					forgetSessionFiles(session);
 					await closeSession(sessionId);
 					session = undefined;
 				} else if (steering) {
@@ -546,18 +551,29 @@ export function streamAcpBridged<D>(
 
 			let saved: SavedSession | undefined;
 			if (session === undefined && options.stateDir !== undefined) {
-				const record = readSaved(options.stateDir, sessionKey(adapter.name, sessionId));
+				const key = sessionKey(adapter.name, sessionId);
+				const record = readSaved(options.stateDir, key);
 				const last = context.messages[context.messages.length - 1] as { readonly role?: unknown } | undefined;
 				// Only a new user turn goes on from a saved session: a parked tool loop keeps its session in memory.
 				if (record !== undefined && last?.role === "user" && !divergedFromSaved(record, context, model))
 					saved = record;
+				else if (record !== undefined) void forgetSaved(options.stateDir, key).catch(() => {});
 			}
 			if (session === undefined) session = await openSession(adapter, sessionId, model, options, tools, saved);
+			// Stopped while the agent was starting: nothing of it stays.
+			if (options.signal?.aborted) {
+				forgetSessionFiles(session);
+				await closeSession(sessionId);
+				finishAborted();
+				return;
+			}
 			let active: AgentSession = session;
 			active.tools = tools;
 
 			for (;;) {
 				if (options.signal?.aborted) {
+					forgetSessionFiles(active);
+					await closeSession(sessionId);
 					finishAborted();
 					return;
 				}
@@ -565,6 +581,7 @@ export function streamAcpBridged<D>(
 				if (active.turn !== undefined && active.turn.done) active.turn = undefined;
 				if (active.turn === undefined && active.started && transcriptDiverged(active, context, model)) {
 					// Rewind, compaction or another model's turn: the live session's history no longer matches the transcript; start it anew.
+					forgetSessionFiles(active);
 					await closeSession(sessionId);
 					active = await openSession(adapter, sessionId, model, options, tools);
 					active.tools = tools;

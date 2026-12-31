@@ -28,7 +28,7 @@ export function Drawings() {
 const NO_READ = [] as const;
 
 const Drawing = memo(function Drawing({ mode, place }: { readonly mode: "light" | "dark"; readonly place: Place }) {
-	const { block, code, conversation, session, writing } = place;
+	const { block, code, conversation, session, writing, key: placeKey } = place;
 	const { t } = useMessages(messages);
 	const hold = useHeld(
 		AgentConversation,
@@ -45,7 +45,7 @@ const Drawing = memo(function Drawing({ mode, place }: { readonly mode: "light" 
 	const drawn = useRef<HTMLDivElement>(null);
 	const parsed = useRef<ParseResult | null>(null);
 	const now = useRef<Record<string, unknown>>({});
-	const key = `${session}/${conversation}/${code}`;
+	const key = `${session}/${conversation}/${placeKey}/${code}`;
 	const { start, nth, keep } = useFilled(key);
 	// Nothing came of what was written: the block shows as it is.
 	// biome-ignore lint/correctness/useExhaustiveDependencies: looked at again as the code changes.

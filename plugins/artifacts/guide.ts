@@ -56,7 +56,7 @@ form = Form([RadioGroup($format, ["CSV", "PDF"], "Format", "pills"), TextArea($n
 ## The parts
 
 - When an answer names sessions or threads (their state, one you started or wrote to), draw a SessionCard for each, right in the Col: SessionCard("its name", "pi:PLACE", "what it is about or came to, in a few words"). It opens the session and says by itself whether it works, needs them or failed, so leave that out of the note.
-- Choices is for options to decide between, your pick first: each gets a button that sends the verb and its name ("Use SQLite"). Ask is for next steps: they show above the message box, where the person can edit one before sending it.
+- Choices is for options to decide between, your pick first: each gets a button that sends the verb and its name ("Use SQLite"). Ask is for next steps: they show as buttons in the drawing, and above the message box when Replies is on.
 - Leave gap and padding out where you can: 1 is 4px. Grid with a minChildWidth has fewer columns on a phone. Cards beside each other have the same parts in the same order. No card in a card.
 - Svg draws what is hard to picture in words: steps, parts, how something works or hangs together. A viewBox about 240 wide, a dozen shapes, a label; a $step can drive it.
 - An input in a Form is sent with its label, so give each one. One outside changes something that is shown.

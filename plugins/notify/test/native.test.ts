@@ -56,6 +56,7 @@ describe("an app with its own notifications", { concurrency: 2 }, () => {
 
 		await mark(session, ReadAt.name, Date.now());
 		await until("it is taken back", async () => (await pi.deviceOn(app)).out.length === 0);
+		await until("its note row is gone", async () => !(await pi.notesOn(app)).some(({ tag }) => tag === session));
 	});
 
 	it("shows the greeting when the person's press turns it on", async (test) => {

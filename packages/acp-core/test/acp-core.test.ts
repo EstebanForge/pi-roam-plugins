@@ -1244,6 +1244,64 @@ describe("session resume across restarts", () => {
 		assert.doesNotMatch(prompts[1]!, /first message/);
 	});
 
+	it("keeps the record when the worker closes to restart, and resumes from it", async () => {
+		const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), "acp-core-state-"));
+		const sessionLog = logFile("acp-core-close-session-");
+		const env = { FAKE_ACP_SESSION_LOG: sessionLog };
+		const provider = createAcpProvider(testAdapter());
+		const firstContext = { messages: [system, { role: "user", content: "first message", timestamp: 1000 }] };
+		const first = await turn(provider, firstContext, "core-resume-close", env, stateDir);
+		const done = first.find((event) => event.type === "done");
+		// What a worker closing to restart runs: its provider sessions are cleaned up.
+		const worker = (await import("@earendil-works/pi-roam/v1/worker")) as unknown as {
+			cleanupSessionResources(sessionId: string): void;
+		};
+		worker.cleanupSessionResources("core-resume-close");
+		assert.equal(readSaved(stateDir, sessionKey("Test", "core-resume-close"))?.acpSessionId, "fake-session-1");
+		const assistant = {
+			role: "assistant",
+			api: "acp-test",
+			provider: "test",
+			model: "sonnet",
+			content: [{ type: "text", text: "ok" }],
+			timestamp: done?.message?.timestamp ?? 0,
+		};
+		const secondContext = {
+			messages: [system, { role: "user", content: "first message", timestamp: 1000 }, assistant, { role: "user", content: "second message", timestamp: 6000 }],
+		};
+		await turn(provider, secondContext, "core-resume-close", env, stateDir);
+		const { dropAllSessions } = await import("../bridge.ts");
+		dropAllSessions();
+		assert.deepEqual(lines(sessionLog), ["new", "resume"]);
+	});
+
+	it("does not resume after a compaction that shortened the transcript", async () => {
+		const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), "acp-core-state-"));
+		const sessionLog = logFile("acp-core-compact-session-");
+		const env = { FAKE_ACP_SESSION_LOG: sessionLog };
+		const provider = createAcpProvider(testAdapter());
+		const firstContext = { messages: [system, { role: "user", content: "first message", timestamp: 1000 }] };
+		const first = await turn(provider, firstContext, "core-resume-compact", env, stateDir);
+		const done = first.find((event) => event.type === "done");
+		const { dropAllSessions } = await import("../bridge.ts");
+		dropAllSessions();
+		// Compaction kept the last answer and dropped everything before it.
+		const assistant = {
+			role: "assistant",
+			api: "acp-test",
+			provider: "test",
+			model: "sonnet",
+			content: [{ type: "text", text: "ok" }],
+			timestamp: done?.message?.timestamp ?? 0,
+		};
+		const compacted = {
+			messages: [system, assistant, { role: "user", content: "second message", timestamp: 6000 }],
+		};
+		await turn(provider, compacted, "core-resume-compact", env, stateDir);
+		dropAllSessions();
+		assert.deepEqual(lines(sessionLog), ["new", "new"]);
+	});
+
 	it("begins anew with the whole transcript when the saved session can't be resumed", async () => {
 		const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), "acp-core-state-"));
 		const sessionLog = logFile("acp-core-fail-session-");

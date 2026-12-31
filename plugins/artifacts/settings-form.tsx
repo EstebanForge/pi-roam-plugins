@@ -25,7 +25,7 @@ const NOTE =
 	"Artifacts are pages, files and links the agent declares for you to keep: they open in the Artifacts panel beside the chat. Drawings in answers are live cards, tables, charts and small tools drawn right in the reply.";
 
 const DRAW_IN_CHAT_DESCRIPTION =
-	"Let the agent draw in its answers with openui-lang blocks (cards, tables, charts, drawings, forms and small tools). Off by default: the agent only declares artifacts. Drawings in answers are not kept; artifacts are.";
+	"Let the agent draw in its answers with openui-lang blocks (cards, tables, charts, drawings, forms and small tools). Off by default: the agent declares artifacts and can still show pictures and films from file paths. Drawings in answers are not kept; artifacts are.";
 
 /** The make form: the settings starting from `prefill` (the overridden thing's) or the defaults. */
 export function SettingsMake(props: MakeProps<SomeArtifactsSettings>) {

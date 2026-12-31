@@ -26,6 +26,17 @@ const tell = (now: string) => {
 };
 const used = () => localStorage.getItem(USED) ?? "";
 
+/** A short digest of what is copied, so the clipboard's words never sit in this browser's storage. */
+function digest(text: string): string {
+	let [a, b] = [0x811c9dc5, 0x01000193];
+	for (let at = 0; at < text.length; at++) {
+		const unit = text.charCodeAt(at);
+		a = Math.imul(a ^ unit, 0x01000193);
+		b = Math.imul(b ^ unit, 0x5bd1e995);
+	}
+	return `${(a >>> 0).toString(36)}${(b >>> 0).toString(36)}`;
+}
+
 /** The browser's leave to read the clipboard, as it stands. Safari knows none, and never gets one. */
 async function allowed(): Promise<PermissionState | undefined> {
 	try {
@@ -60,7 +71,7 @@ let looking = 0;
 export async function check(): Promise<void> {
 	const mine = ++looking;
 	const now = await look();
-	if (mine === looking) tell(now === used() ? "" : now);
+	if (mine === looking) tell(now === "" || digest(now) === used() ? "" : now);
 }
 
 const watch = () => {
@@ -103,7 +114,7 @@ export const copied = () => seen !== "";
 
 /** What is copied now, offered no more. */
 async function done(): Promise<void> {
-	localStorage.setItem(USED, seen || (await look()));
+	localStorage.setItem(USED, digest(seen || (await look())));
 	tell("");
 }
 
@@ -134,8 +145,9 @@ async function take(): Promise<DataTransfer | undefined> {
 /** Pastes what is copied into `field`, which has the cursor, as a paste by hand would (its event is no trusted one). */
 export async function pasteInto(field: HTMLElement): Promise<void> {
 	const data = await take().catch(() => undefined);
-	if (data !== undefined)
-		field.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }));
+	// Nothing to paste (the read failed or was refused): Paste stays offered.
+	if (data === undefined) return;
+	field.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }));
 	await done();
 }
 
