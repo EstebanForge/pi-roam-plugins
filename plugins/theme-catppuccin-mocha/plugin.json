@@ -3,6 +3,6 @@
 	"name": "estebanforge.themecatppuccinmocha",
 	"version": "0.1.0",
 	"title": "Theme: Catppuccin Mocha",
-	"description": "Applies the Catppuccin Mocha color palette to Pi Roam dark mode without touching light mode or core files.",
+	"description": "Catppuccin Mocha colors with Maui layout and icons for Pi Roam.",
 	"icon": "auto_awesome"
 }

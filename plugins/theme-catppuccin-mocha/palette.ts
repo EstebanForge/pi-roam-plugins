@@ -113,9 +113,47 @@ const DARK_DECLARATIONS = `
 	--semantic-color-icon-on-selected-fill: ${MOCHA.crust};
 `;
 
+// Higher specificity than the light bridge in maui-colors.module.css (:root:root), so sheet order
+// does not decide which scheme's Maui colors win.
+export const MAUI_DARK_DECLARATIONS = `
+	--maui-bg-app: ${MOCHA.base};
+	--maui-bg-element: ${MOCHA.mantle};
+	--maui-bg-panel: ${MOCHA.mantle};
+	--maui-gray12: ${MOCHA.text};
+	--maui-gray11: ${MOCHA.subtext0};
+	--maui-gray9: ${MOCHA.overlay1};
+	--maui-gray8: ${MOCHA.overlay0};
+	--maui-gray7: ${MOCHA.surface2};
+	--maui-gray6: ${MOCHA.surface1};
+	--maui-gray3: ${MOCHA.surface0};
+	--maui-gray2: ${MOCHA.crust};
+	--maui-accent9: ${MOCHA.blue};
+	--maui-accent10: color-mix(in srgb, ${MOCHA.blue} 60%, ${MOCHA.lavender});
+	--maui-accent11: ${MOCHA.lavender};
+	--maui-accent12: ${MOCHA.text};
+	--maui-color-on-accent: ${MOCHA.crust};
+	--maui-border: rgb(205 214 244 / 0.07);
+	--maui-outline: rgb(205 214 244 / 0.14);
+	--maui-elevation-subtle: #0000001f 0px 1px 1px -0.5px, #0000001f 0px 3px 3px -1.5px;
+	--maui-shadow-subtle: #ffffff14 0px 0px 0px 1px, var(--maui-elevation-subtle);
+	--maui-code-comment: ${MOCHA.overlay0};
+	--maui-code-punctuation: ${MOCHA.overlay1};
+	--maui-code-keyword: ${MOCHA.mauve};
+	--maui-code-function: ${MOCHA.blue};
+	--maui-code-variable: ${MOCHA.text};
+	--maui-code-string: ${MOCHA.green};
+	--maui-code-number: ${MOCHA.peach};
+	--maui-code-type: ${MOCHA.yellow};
+`;
+
 export const CATPPUCCIN_MOCHA_CSS = `@media (prefers-color-scheme: dark) {
 	:root:not([data-color-scheme="light"]) {${DARK_DECLARATIONS}}
 }
 
 :root[data-color-scheme="dark"] {${DARK_DECLARATIONS}}
+@media (prefers-color-scheme: dark) {
+	:root:root:not([data-color-scheme="light"]) {${MAUI_DARK_DECLARATIONS}}
+}
+
+:root:root[data-color-scheme="dark"] {${MAUI_DARK_DECLARATIONS}}
 `;

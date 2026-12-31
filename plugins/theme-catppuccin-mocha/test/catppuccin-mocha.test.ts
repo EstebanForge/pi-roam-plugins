@@ -164,12 +164,7 @@ describe("catppuccin-mocha head script", () => {
 
 	it("applies the stylesheet and updates only dark theme-color tags", () => {
 		const dom = makeHeadDomMock();
-		const run = new Function(
-			"document",
-			"CSSStyleSheet",
-			"MutationObserver",
-			CATPPUCCIN_MOCHA_HEAD_SCRIPT,
-		);
+		const run = new Function("document", "CSSStyleSheet", "MutationObserver", CATPPUCCIN_MOCHA_HEAD_SCRIPT);
 		run(dom.document, dom.MockCSSStyleSheet, dom.MockMutationObserver);
 
 		assert.equal(dom.document.adoptedStyleSheets.length, 1);
@@ -181,6 +176,42 @@ describe("catppuccin-mocha head script", () => {
 		dom.metas[1].content = DEFAULT_DARK_THEME_COLOR;
 		dom.triggerHeadMutation();
 		assert.equal(dom.metas[1]?.content, DARK_THEME_COLOR);
+	});
+});
+
+describe("maui palette bridge", () => {
+	it("defines Maui's color names from Mocha in dark mode", () => {
+		for (const token of [
+			"--maui-bg-app",
+			"--maui-bg-element",
+			"--maui-bg-panel",
+			"--maui-gray12",
+			"--maui-gray11",
+			"--maui-gray9",
+			"--maui-gray8",
+			"--maui-gray7",
+			"--maui-gray6",
+			"--maui-gray3",
+			"--maui-gray2",
+			"--maui-accent9",
+			"--maui-accent10",
+			"--maui-accent11",
+			"--maui-accent12",
+			"--maui-color-on-accent",
+			"--maui-border",
+			"--maui-outline",
+			"--maui-code-keyword",
+		]) {
+			assert.match(CATPPUCCIN_MOCHA_CSS, new RegExp(`${token}:`), `missing ${token}`);
+		}
+		assert.match(CATPPUCCIN_MOCHA_CSS, new RegExp(`--maui-bg-app: ${MOCHA.base}`));
+		assert.match(CATPPUCCIN_MOCHA_CSS, new RegExp(`--maui-accent9: ${MOCHA.blue}`));
+	});
+
+	it("beats the light bridge whatever order the stylesheets load in", () => {
+		// maui-colors.module.css sets the light values on :root:root; the dark bridge needs more.
+		assert.match(CATPPUCCIN_MOCHA_CSS, /:root:root\[data-color-scheme="dark"\]/);
+		assert.match(CATPPUCCIN_MOCHA_CSS, /:root:root:not\(\[data-color-scheme="light"\]\)/);
 	});
 });
 

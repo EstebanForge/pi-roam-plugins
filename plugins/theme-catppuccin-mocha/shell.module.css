@@ -1,0 +1,424 @@
+/* Maui Sidebar, navigationItem and AI Chat. Panel is distinct from a raised element. */
+:root:root {
+	--maui-rail-active: color-mix(in srgb, var(--maui-accent9) 9%, transparent);
+}
+:root:root[data-color-scheme="dark"] {
+	--maui-rail-active: color-mix(in srgb, var(--maui-accent9) 16%, transparent);
+}
+@media (prefers-color-scheme: dark) {
+	:root:root:not([data-color-scheme]) {
+		--maui-rail-active: color-mix(in srgb, var(--maui-accent9) 16%, transparent);
+	}
+}
+@media not (forced-colors: active) {
+	[data-frame] > header[data-title-bar]:not([data-top-bar="row"]),
+	[data-pane-tabs],
+	[data-pane-chips] {
+		background-color: var(--maui-bg-panel);
+		border-color: var(--maui-border);
+	}
+	[data-pane-tabs] {
+		--tab-edge: var(--maui-border);
+		--semantic-color-background-surface: var(--maui-bg-panel);
+		--semantic-color-border-secondary: var(--maui-border);
+	}
+	[data-coding-app="desktop"] {
+		background-color: var(--maui-bg-app);
+	}
+	[data-coding-sidebar] {
+		background-color: var(--maui-bg-panel);
+		border-color: var(--maui-border);
+		--semantic-color-background-canvas: var(--maui-bg-panel);
+		--semantic-color-border-secondary: var(--maui-border);
+	}
+	/* Pi draws the resize grip directly on top of the sidebar's rule. */
+	[data-coding-splitter]:not(:hover, :focus-visible) {
+		background: transparent;
+	}
+	[data-pane-divider]:not(:hover, :focus-visible) {
+		--semantic-color-border-secondary: transparent;
+	}
+	[data-coding-rail-foot] {
+		border-color: var(--maui-border);
+	}
+	[data-coding-rail] [data-coding-item] {
+		color: var(--maui-gray12);
+		--semantic-color-foreground-secondary: var(--maui-gray12);
+		--semantic-color-background-fill-ghost-neutral-active: var(--maui-rail-active);
+	}
+	[data-coding-rail-actions] :is([data-coding-new], button[data-icon-start]) {
+		color: var(--maui-gray12);
+	}
+	[data-coding-rail] [data-coding-item] [aria-current="page"],
+	[data-coding-rail] [data-coding-item]:hover [aria-current="page"] {
+		color: var(--maui-accent11);
+		font-weight: 500;
+	}
+	/* Selected session titles use Maui accent9. Leave times muted. */
+	[data-coding-rail]
+		:is([data-coding-item-of="session"], [data-coding-pinned-item])
+		[data-coding-row]
+		[data-coding-row-name] {
+		color: var(--semantic-color-text-primary);
+	}
+	@supports (text-box: trim-both cap alphabetic) {
+		/* Trim session titles optically without clipping descenders in overflow:hidden. */
+		[data-coding-rail]
+			:is([data-coding-item-of="session"], [data-coding-pinned-item])
+			[data-coding-row]
+			[data-coding-row-name] {
+			text-box: trim-both cap alphabetic;
+			padding-block: 4px;
+		}
+	}
+	[data-coding-rail]
+		:is([data-coding-item-of="session"], [data-coding-pinned-item])
+		[data-coding-row][aria-current="page"]
+		[data-coding-row-name] {
+		color: var(--maui-accent9);
+	}
+	[data-coding-rail] [data-coding-item] > [class*="_rail_line"]:has([aria-current="page"]) {
+		background-color: var(--maui-rail-active);
+	}
+}
+/* Keep the mark's slot fixed so the time and hover actions don't shift. */
+[data-session-mark="unread"] > span {
+	inline-size: 0.375rem;
+	block-size: 0.375rem;
+	background-color: var(--maui-accent9);
+}
+/* Prevent badges and icons in session title rows from squishing when titles truncate. */
+[data-coding-rail] [class*="_rail_line"] :is(svg, [data-coding-access], [data-session-mark], [class*="_rail_end"]) {
+	flex-shrink: 0;
+}
+[data-coding-rail] {
+	padding-block: 10px 14px;
+	gap: 8px;
+}
+[data-coding-rail] [data-coding-rail-actions] {
+	gap: 2px;
+	padding-block-end: 8px;
+	border-block-end: 1px solid var(--maui-border);
+}
+[data-coding-rail] [data-coding-browse] {
+	gap: 10px;
+}
+[data-coding-rail] :is([data-coding-level], [data-coding-archived]) {
+	gap: 1px;
+}
+@media (min-width: 48rem) and (pointer: fine) {
+	/* Concentric disconnected Maui panels: 12px panel radius = 6px inset + 6px inner tab/row radius. */
+	[data-coding-sidebar]:not([data-collapsed]) {
+		margin: 6px 0 6px 6px;
+		block-size: calc(100% - 12px);
+		border-radius: 12px;
+		border-inline-end: 0;
+		box-shadow: var(--maui-shadow-subtle);
+		overflow: hidden;
+		padding-block-end: 0;
+		--rail-inset: 6px;
+		--rail-row-start: 6px;
+		--rail-row-end: 6px;
+	}
+	[data-coding-app="desktop"] > main {
+		padding: 6px 6px 6px 0;
+		box-sizing: border-box;
+		background-color: var(--maui-bg-app);
+	}
+	[data-coding-app="desktop"] > [data-coding-sidebar][data-collapsed] ~ main {
+		padding-inline-start: 6px;
+	}
+	[data-coding-app="desktop"] [data-coding-splitter] {
+		inline-size: 6px;
+		margin-inline: 0;
+	}
+	/* Keep top tab bands inside each disconnected floating panel card. */
+	[data-coding-app="desktop"] [data-pane-layout][data-form="split"] > [data-title-row] {
+		padding-block-start: 0;
+	}
+	[data-coding-app="desktop"] [data-pane-layout][data-form="split"] [data-pane-tabs][data-top-band] {
+		margin-block-start: 0;
+	}
+	/* All panes match the sidebar panel surface (--maui-bg-panel). */
+	[data-coding-app="desktop"] [data-pane-layout][data-form="split"] [data-pane-group] {
+		background-color: var(--maui-bg-panel);
+		--semantic-color-background-canvas: var(--maui-bg-panel);
+		border-radius: 12px;
+		box-shadow: var(--maui-shadow-subtle);
+		overflow: hidden;
+	}
+	/* Concentric tab bar uses BG2 (--maui-gray2), matching the sidebar footer. */
+	[data-coding-app="desktop"] [data-pane-layout][data-form="split"] [data-pane-tabs] {
+		--mt-y: 6px;
+		--mt-x: 6px;
+		background: var(--maui-gray2);
+		--semantic-color-background-surface: var(--maui-gray2);
+	}
+	[data-coding-app="desktop"] [data-pane-layout][data-form="split"] [data-pane-tabs] [data-pane-tab] {
+		border-radius: 6px;
+	}
+	[data-coding-app="desktop"] [data-pane-layout][data-form="split"] [data-pane-divider] {
+		inline-size: 6px;
+		flex: 0 0 6px;
+		background: transparent;
+	}
+	[data-coding-app="desktop"] [data-pane-layout][data-form="split"] [data-pane-divider][data-top-band] {
+		margin-block-start: 0;
+	}
+	/* Align the shared top-bar account slot with the inset floating panel tab bar (6px outer + 6px inner). */
+	[data-frame][data-bar="row"] > header[data-title-bar][data-top-bar="row"] {
+		padding-block-start: 6px;
+		padding-inline-end: 12px;
+		box-sizing: border-box;
+	}
+	[data-coding-rail] [data-coding-rail-actions] {
+		gap: 1px;
+	}
+	[data-coding-rail] {
+		padding-block: 6px 12px;
+		--rail-group-gap: 12px;
+		--semantic-dimension-space-control-gap-large: 6px;
+		--maui-row-inset: 4px;
+		--maui-row-action: var(--semantic-dimension-size-small);
+		--maui-row-height: calc(var(--maui-row-action) + 2 * var(--maui-row-inset));
+		--rail-row-end: var(--maui-row-inset);
+		--semantic-dimension-size-medium: var(--maui-row-height);
+	}
+	/* Maui Sidebar: sm type (13/20) and sm icons (16), not Elanor’s 20px.
+     Leave hit targets, status marks and the rail footer alone. */
+	[data-coding-rail] :is([data-coding-rail-actions], [data-coding-item], [data-coding-pinned-item]) {
+		--semantic-dimension-size-icon: 16px;
+	}
+	[data-coding-rail] [class*="_rail_line"] {
+		block-size: var(--maui-row-height);
+		min-block-size: var(--maui-row-height);
+		padding-block: 0;
+		align-items: center;
+		border-radius: 6px;
+		box-sizing: border-box;
+		column-gap: 8px;
+	}
+	/* The 24px action and its hover surface share the row's corner center. */
+	[data-coding-rail] :is([data-coding-more], [data-coding-new-more], [data-tk-rail-archive]) {
+		margin-inline-end: 0;
+		border-radius: calc(6px - var(--maui-row-inset));
+		&::before {
+			inline-size: var(--maui-row-action);
+			block-size: var(--maui-row-action);
+		}
+	}
+	/* Align session names with the visible ink of Maui’s 16px sidebar icons. */
+	[data-coding-rail]
+		:is([data-coding-item-of="session"], [data-coding-pinned-item])
+		> [class*="_rail_line"]:not(:has(> :is([class*="_rail_lead"], [class*="_rail_foldLead"]))) {
+		padding-inline-start: calc(var(--rail-row-start) + 3px + var(--rail-depth, 0) * var(--rail-step, 0px));
+	}
+	[data-coding-rail-actions]
+		:is([data-coding-new], button[data-icon-start], [class*="_top"], button[data-tk-todo-rail-entry]) {
+		block-size: var(--maui-row-height);
+		min-block-size: var(--maui-row-height);
+		padding-block: 0;
+		box-sizing: border-box;
+		border-radius: 6px;
+	}
+	[data-coding-rail-actions] :is([data-coding-new], button[data-icon-start]) {
+		padding-inline: 6px;
+		font: 400 var(--maui-font-size-sm) / var(--maui-line-height-sm) var(--maui-sans);
+		gap: 8px;
+	}
+	@supports (text-box: trim-both cap alphabetic) {
+		[data-coding-rail-actions] :is([data-coding-new], button[data-icon-start]) [class*="button-module_label"] {
+			text-box: trim-both cap alphabetic;
+			padding-block: 4px;
+		}
+	}
+	[data-coding-sidebar]:not([data-collapsed]) [data-coding-rail-foot] {
+		padding: 6px 10px;
+		background-color: var(--maui-gray2);
+		border-block-start: 1px solid var(--maui-border);
+	}
+}
+/* Keep the full Home link target. Only the pixel mark shrinks. */
+[data-coding-rail-foot] [data-coding-pi-mark] {
+	color: var(--maui-gray11);
+}
+[data-coding-rail-foot] [data-coding-pi-mark]:is(:hover, :focus-visible) {
+	color: var(--maui-gray12);
+}
+[data-coding-rail-foot] [data-coding-pi-mark] > svg {
+	inline-size: var(--maui-chevron);
+	block-size: var(--maui-chevron);
+}
+[data-coding-pi-mark] > svg > rect {
+	fill: currentColor;
+}
+
+/* Match the conversation's body size without altering ticker row geometry. */
+:is([data-transcript-activity], [data-transcript-step-row]),
+:is([data-transcript-activity], [data-transcript-step-row]) [class*="ticker-module_item__"] {
+	font-size: var(--semantic-typography-prose-primary-font-size);
+}
+:is([data-transcript-step], [data-transcript-nested], [data-transcript-call], [data-transcript-shown]) {
+	--timeline-title-font: var(--semantic-typography-ui-primary);
+	--timeline-description-font: var(--semantic-typography-ui-primary);
+	--semantic-typography-ui-secondary: var(--semantic-typography-ui-primary);
+}
+
+/* Separate adjacent sessions, without adding space at section boundaries. */
+[data-coding-rail] [data-coding-item-of="session"] + [data-coding-item-of="session"],
+[data-coding-rail] [data-coding-pinned-item] + [data-coding-pinned-item] {
+	margin-block-start: 1px;
+}
+
+/* Hide the root Archive fold in the coding sidebar. */
+[data-coding-rail] [data-coding-archive] {
+	display: none;
+}
+
+/* Desktop app feel: no hand/pointer cursor on buttons, links, tabs, or rows. */
+:is(
+	a,
+	button,
+	summary,
+	label,
+	select,
+	[role="button"],
+	[role="tab"],
+	[role="menuitem"],
+	[role="option"],
+	[role="checkbox"],
+	[role="switch"],
+	[role="radio"],
+	[data-icon-button],
+	[data-pane-tab],
+	[data-coding-item] *
+) {
+	cursor: default !important;
+}
+
+/* Separate TODO without putting the rule inside the clickable header. */
+[data-coding-rail] [data-coding-rail-actions] button[data-tk-todo-rail-entry] {
+	position: relative;
+	margin-block-start: 15px;
+	font-size: var(--maui-font-size-sm);
+	line-height: var(--maui-line-height-sm);
+	color: var(--maui-gray11);
+	& [class*="button-module_label"] {
+		flex: 1 1 auto;
+		inline-size: 100%;
+	}
+	&::after {
+		content: "";
+		position: absolute;
+		inset: -8px 0 auto;
+		border-block-start: 1px solid var(--maui-border);
+		pointer-events: none;
+	}
+}
+
+/* Only the sidebar title is monospace, not the count or editable tasks. */
+[data-coding-rail] [data-tk-todo-rail-entry] [data-tk-todo-title] {
+	font-family: var(--primitive-font-family-mono);
+}
+
+/* Clickable file & directory chips get pointer cursor and Maui hover background. */
+:is([data-chip-kind], [data-mention-type="pi.files.file"], [data-files-link]):is(a, button, [role="button"]),
+:is([data-chip-kind], [data-mention-type="pi.files.file"], [data-files-link]):is(a, button, [role="button"]) * {
+	cursor: pointer !important;
+}
+@media (hover: hover) {
+	:is([data-chip-kind], [data-mention-type="pi.files.file"]):is(a, button, [role="button"]):hover {
+		--chip-fill: color-mix(in srgb, var(--maui-gray12) 9%, transparent);
+		background-color: var(--chip-fill);
+	}
+}
+
+/* Each new loading phase gets three uninterrupted seconds. This only
+   delays the placeholder's paint, never the feed or its progressbar. */
+@keyframes mauiLoading {
+	from {
+		opacity: 0;
+	}
+	to {
+		opacity: 1;
+	}
+}
+@keyframes mauiBreathe {
+	from {
+		opacity: 1;
+	}
+	to {
+		opacity: 0.65;
+	}
+}
+[data-coding-frame-loading][data-loading],
+[data-coding-session] [data-transcript-loading] {
+	animation:
+		mauiLoading 160ms cubic-bezier(0.2, 0.8, 0, 1) 3s backwards,
+		mauiBreathe 1.6s ease-in-out 3.16s infinite alternate;
+	pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+	[data-coding-frame-loading][data-loading],
+	[data-coding-session] [data-transcript-loading] {
+		animation: mauiLoading 0s 3s backwards;
+	}
+}
+[data-coding-frame-loading][data-loading] {
+	display: block;
+	inline-size: min(42%, 18rem);
+	block-size: 2.5rem;
+	margin: 24px 24px 0 auto;
+	border-radius: var(--maui-message-radius, 21px);
+}
+@media not (forced-colors: active) {
+	[data-coding-frame-loading][data-loading] {
+		background: color-mix(in srgb, var(--maui-gray12) 8%, transparent);
+	}
+	/* Two quiet exchanges, on the same keylines as the real messages. */
+	[data-coding-session] [data-transcript-loading] {
+		gap: 24px;
+		padding-block: 32px;
+		& > :nth-child(n + 5) {
+			display: none;
+		}
+		& > [data-align="end"]:nth-child(-n + 3) {
+			display: block;
+			align-self: flex-end;
+			inline-size: 42%;
+			block-size: 42px;
+			border-radius: var(--maui-message-radius, 21px);
+			background: color-mix(in srgb, var(--maui-gray12) 8%, transparent);
+		}
+		& > [data-align="end"]:nth-child(3) {
+			inline-size: 30%;
+		}
+		& > [data-align="end"] > * {
+			display: none;
+		}
+		& [class*="skeleton-module_text__"] {
+			animation: none;
+			gap: 11px;
+		}
+		& [class*="skeleton-module_line__"] {
+			display: block;
+			inline-size: 86%;
+			line-height: 0;
+		}
+		& [class*="skeleton-module_line__"]:nth-child(2) {
+			inline-size: 94%;
+		}
+		& [class*="skeleton-module_line__"]:last-child {
+			inline-size: 54%;
+		}
+		& > :nth-child(4) [class*="skeleton-module_line__"]:last-child {
+			inline-size: 36%;
+		}
+		& [class*="skeleton-module_bar__"] {
+			display: block;
+			block-size: 9px;
+			border-radius: 4px;
+			background: color-mix(in srgb, var(--maui-gray12) 8%, transparent);
+		}
+	}
+}

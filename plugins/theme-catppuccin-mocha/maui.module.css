@@ -1,0 +1,387 @@
+/* Route typography through Pi Roam's default tokens while keeping Maui shapes. */
+:root:root {
+	--maui-font-size-sm: var(--semantic-typography-ui-secondary-font-size);
+	--maui-line-height-sm: var(--semantic-typography-ui-secondary-line-height);
+	--maui-font-size-md: var(--semantic-typography-ui-primary-font-size);
+	--maui-line-height-md: var(--semantic-typography-ui-primary-line-height);
+	--maui-font-size-lg: var(--semantic-typography-ui-lead-font-size);
+	--maui-line-height-lg: var(--semantic-typography-ui-lead-line-height);
+	--maui-font-size-xl: var(--semantic-typography-heading-app-4-font-size);
+	--maui-line-height-xl: var(--semantic-typography-heading-app-4-line-height);
+	--maui-font-size-2xl: var(--semantic-typography-heading-app-2-font-size);
+	--maui-line-height-2xl: var(--semantic-typography-heading-app-2-line-height);
+	--maui-font-size-3xl: 3rem;
+	--maui-line-height-3xl: 3rem;
+}
+:root:root:root {
+	--maui-sans: var(--semantic-font-family-ui);
+	--semantic-dimension-radius-small: 6px;
+	--semantic-dimension-radius-medium: 8px;
+	--semantic-dimension-radius-large: 12px;
+	--semantic-shadow-popup: var(--maui-shadow-subtle);
+	--semantic-shadow-sticky: var(--maui-shadow-subtle);
+}
+
+body {
+	-webkit-font-smoothing: antialiased;
+	text-rendering: optimizeLegibility;
+}
+::selection {
+	background-color: color-mix(in srgb, var(--maui-accent9) 27%, transparent);
+}
+/* Match the composer’s effective text inset on every side. */
+:root {
+	--maui-composer-inset: 9px;
+	--maui-composer-button: 24px;
+	--maui-message-radius: calc(var(--maui-composer-button) / 2 + var(--maui-composer-inset));
+	--maui-text-inset: 4px;
+	--maui-message-inset: calc(var(--maui-composer-inset) + var(--maui-text-inset));
+}
+[data-transcript-user] > [class*="message-module_bubble__"] {
+	border-radius: var(--maui-message-radius);
+	padding: var(--maui-message-inset);
+}
+[data-transcript-user] > [class*="message-module_bubble__"] > [class*="message-module_info__"] {
+	inset-block-end: var(--maui-message-inset);
+	inset-inline-end: var(--maui-message-inset);
+}
+/* Quiet sent messages. The real time element stays in the accessibility tree.
+   Elanor reserves space using generated content; none removes the spacer too. */
+@media not (forced-colors: active) {
+	[data-transcript-user] > [class*="message-module_bubble__"] {
+		background-color: color-mix(in srgb, var(--maui-gray3) 65%, var(--maui-bg-app));
+	}
+	[data-transcript-user][data-pending] > [class*="message-module_bubble__"] {
+		background-color: transparent;
+		border: 1px dashed var(--maui-gray7);
+		padding: calc(var(--maui-message-inset) - 1px);
+	}
+}
+[data-transcript-user="own"]:not([data-pending])
+	> [class*="message-module_bubble__"]:has(> [class*="message-module_info__"] > time) {
+	--message-time: none;
+	--message-status-room: 0px;
+	& > [class*="message-module_info__"]:has(> time) {
+		position: absolute;
+		inset: auto;
+		right: 100%;
+		top: 50%;
+		transform: translateY(-50%);
+		padding-right: 10px;
+		margin: 0;
+		opacity: 0;
+		pointer-events: none;
+		& > [class*="message-module_status__"]:empty {
+			display: none;
+		}
+		& > time {
+			margin: 0;
+		}
+	}
+	&:is(:hover, :focus-within, [data-popup-open], [data-touch-press]) > [class*="message-module_info__"]:has(> time) {
+		opacity: 1;
+		pointer-events: auto;
+	}
+}
+/* Trim only the first and last lines, preserving multiline leading. */
+[data-transcript-user] > [class*="message-module_bubble__"] > [class*="message-module_text__"] {
+	text-box: trim-both cap alphabetic;
+	overflow-clip-margin: 0.4em;
+}
+
+/* Maui Blockquote inside user messages: 2px accent10 rule, 12px indent, italic 500 gray11. */
+@media not (forced-colors: active) {
+	[data-transcript-user] [data-transcript-quoted] {
+		background: transparent;
+		border-radius: 0;
+		border-inline-start: 2px solid var(--maui-accent10);
+		padding-block: 0;
+		padding-inline: 12px 0;
+		color: var(--maui-gray11);
+		font-weight: 500;
+		font-style: italic;
+	}
+	[data-transcript-user]
+		[class*="message-module_body__"]
+		> :is([data-transcript-quoted] + *, * + [data-transcript-quoted]) {
+		margin-block-start: 10px;
+	}
+}
+
+[data-transcript-user="own"] > [class*="message-module_bubble__"] {
+	transform-origin: bottom right;
+}
+
+/* Maui stack preset. One radius for all four corners, concentric with both controls. */
+[data-composer-field] {
+	--composer-radius: var(--maui-message-radius);
+	--maui-text-inset: 6px;
+	transform-origin: center bottom;
+	border-radius: var(--composer-radius);
+	padding: calc(var(--maui-composer-inset) - var(--composer-border, 1px));
+	row-gap: 22px;
+	/* Keep controls at the bottom while a cleared multiline draft is locked. */
+	justify-content: space-between;
+	background: var(--maui-bg-element);
+	/* Replace the outside stroke, not the elevation or keyboard focus outline. */
+	--maui-composer-edge: 1px;
+	@media (min-resolution: 2dppx) {
+		--maui-composer-edge: 0.5px;
+	}
+	box-shadow:
+		inset 0 0 0 var(--maui-composer-edge) var(--maui-outline),
+		var(--maui-elevation-subtle);
+	/* Match the lab's cap trim outside the native scroll viewport so the
+     caret, placeholder and descenders retain a full 22px line box. */
+	& [class*="composer-module_scroll__"] {
+		margin-inline: 0;
+		line-height: 22px;
+		margin-block: min(0px, calc((1cap - 1lh) / 2));
+	}
+	& [data-message] {
+		isolation: isolate;
+		line-height: 22px;
+		padding: var(--maui-text-inset) var(--maui-text-inset) 0;
+		min-block-size: calc(1lh + var(--maui-text-inset));
+	}
+	& [data-message][data-empty]:not([data-composing])::before {
+		/* Paint behind the native caret and nudge slightly clear of it so the
+       first placeholder glyph never obscures the cursor. */
+		z-index: -1;
+		padding-block-end: 0;
+		padding-inline: 0;
+		inset-inline: calc(var(--maui-text-inset) + 2px) var(--maui-text-inset);
+		inset-block-start: var(--maui-text-inset);
+	}
+}
+@media not (forced-colors: active) {
+	:root {
+		accent-color: var(--maui-accent9);
+	}
+	:where(input, textarea, [contenteditable]:not([contenteditable="false"])):not([data-chip-armed]) {
+		caret-color: var(--maui-accent11);
+	}
+}
+[class*="markdown-module_root"] :is(h1, h2, h3, h4) {
+	font-weight: 600;
+	letter-spacing: -0.02em;
+}
+[class*="markdown-module_root"] h1 {
+	font-size: var(--maui-font-size-2xl);
+	line-height: var(--maui-line-height-2xl);
+	font-weight: 700;
+}
+[class*="markdown-module_root"] h2 {
+	font-size: var(--maui-font-size-xl);
+	line-height: var(--maui-line-height-xl);
+}
+[class*="markdown-module_root"] h3 {
+	font-size: var(--maui-font-size-lg);
+	line-height: var(--maui-line-height-lg);
+}
+[class*="markdown-module_root"] a {
+	font-weight: 500;
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+[class*="markdown-module_root"] code {
+	font-feature-settings: "ss05" 1;
+	font-variant-numeric: tabular-nums;
+}
+[class*="markdown-module_root"] :not(pre) > code {
+	font-size: 0.875em;
+	padding-inline: 6px;
+	padding-block: 2px;
+	border-radius: 4px;
+	background-color: var(--maui-gray3);
+	box-shadow: inset 0 0 0 1px var(--maui-border);
+	box-decoration-break: clone;
+	-webkit-box-decoration-break: clone;
+}
+
+/* Keep both queue labels in the same gutter as sent timestamps. An in-flow
+   follow-up label makes short bubbles wider and adds a line on every send. */
+@media not (forced-colors: active) {
+	[data-transcript-user][data-pending]
+		> [class*="message-module_bubble__"]
+		> [class*="message-module_info__"]:has(> [data-transcript-note]) {
+		position: absolute;
+		inset: auto;
+		top: 50%;
+		right: calc(100% + 8px);
+		transform: translateY(-50%);
+		align-items: center;
+		&::before {
+			content: none;
+		}
+		max-inline-size: max(3rem, calc(100cqi - 100% - 2 * var(--transcript-column-padding, 0px) - 8px));
+		& > [data-transcript-note] {
+			overflow: hidden;
+			text-overflow: ellipsis;
+		}
+	}
+}
+
+/* Inline chips: SVGs include their own optical inset. Keep their text on
+   the surrounding line and let Pi handle selection, progress and truncation. */
+:is([data-chip-kind], [class*="chip-module_root__"][data-density="compact"][data-variant="soft"]) {
+	border-radius: 4px;
+	padding-inline: 6px;
+	padding-block: 0;
+	align-items: center;
+	gap: 3px;
+	&:has(> [class*="chip-module_icon__"]:first-child) {
+		padding-inline-start: 4px;
+	}
+	&:has(> [class*="chip-module_remove__"]) {
+		padding-inline-end: 1px;
+	}
+	& > [class*="chip-module_icon__"] {
+		inline-size: 16px;
+		block-size: 16px;
+		align-items: center;
+		justify-content: center;
+	}
+	& > [class*="chip-module_separator__"] {
+		inline-size: 12px;
+		block-size: 12px;
+	}
+}
+
+/* Share the label's alphabetic baseline with the surrounding text. Keep icons
+   and separators centered without letting the first SVG define the baseline. */
+[data-mention-copy]:has([data-chip-kind]),
+[data-chip-content]:has([data-chip-kind]),
+[data-chip-id]:has([data-chip-kind]),
+[data-chip-kind] {
+	vertical-align: baseline;
+}
+[data-chip-kind] {
+	margin-block: 0;
+	& > :is([class*="chip-module_label__"], [class*="mention-module_text__"]) {
+		align-self: baseline;
+	}
+	& :is([class*="chip-module_text__"], [class*="mention-module_text__"]) {
+		text-box-trim: none;
+		padding-block: 0;
+		line-height: var(--semantic-dimension-size-inline-element);
+	}
+}
+
+/* Maui Table (150f87c, Table.tsx): flush outer cells, horizontal rules only. Keep the native
+   scroll container, column alignment and code/link colors. */
+@media not (forced-colors: active) {
+	/* Keep the flush cells inside the rounded message, with the inset
+     scrolling away at either end instead of clipping the outer text. */
+	[data-chief-table] [role="region"] {
+		box-sizing: border-box;
+		padding-inline: var(--maui-message-inset, 13px);
+		& > table {
+			min-width: 100%;
+		}
+
+		/* Match the side inset at the cap line and baseline. Replace only the
+       outer cell padding: each line already contributes half its leading. */
+		& > table thead tr:first-child > th {
+			padding-block-start: calc(var(--maui-message-inset, 13px) - (1lh - 1cap) / 2);
+		}
+		& > table tbody tr:last-child > td {
+			padding-block-end: calc(var(--maui-message-inset, 13px) - (1lh - 1cap) / 2);
+		}
+	}
+	[data-transcript-markdown] table,
+	[data-chief-table] [role="region"] > table {
+		--table-x: 9px;
+		--table-y: 6px;
+		border-collapse: collapse;
+		border-spacing: 0;
+		font: 400 var(--maui-font-size-sm) / var(--maui-line-height-sm) var(--maui-sans);
+		color: var(--maui-gray12);
+		&,
+		& :is(thead, tbody, tr, th, td) {
+			background: transparent;
+			border: 0;
+			box-shadow: none;
+		}
+		& :is(th, td) {
+			padding: var(--table-y) var(--table-x);
+			vertical-align: middle;
+			font: inherit;
+			font-variant-numeric: tabular-nums;
+			color: inherit;
+			&:first-child {
+				padding-inline-start: 0;
+			}
+			&:last-child {
+				padding-inline-end: 0;
+			}
+		}
+		& th {
+			white-space: nowrap;
+			font: 500 var(--maui-xs) / var(--maui-xs-line) var(--maui-sans);
+			font-variant-numeric: tabular-nums;
+			color: var(--maui-gray11);
+		}
+		& th :is(strong, b) {
+			font-weight: inherit;
+		}
+		& thead tr:last-child > * {
+			border-block-end: 1px solid var(--maui-border);
+		}
+		& tbody tr:not(:last-child) > * {
+			border-block-end: 1px solid var(--maui-border);
+		}
+	}
+}
+@media (pointer: coarse) {
+	[data-transcript-markdown] table,
+	[data-chief-table] [role="region"] > table {
+		--table-x: 12px;
+		--table-y: 8px;
+	}
+}
+
+/* Equal margins on both sides of Markdown dividers (using the smaller flow gap). */
+[class*="prose-module_root"] :where(*) + :where(hr, [role="separator"]),
+[class*="prose-module_root"] :where(hr, [role="separator"]) + :where(*),
+[class*="prose-module_root"]
+	:where(hr, [role="separator"])
+	+ :where(h1, h2, h3, h4, h5, h6, :has(> :is(h1, h2, h3, h4, h5, h6))) {
+	margin-block-start: var(--semantic-dimension-space-flow-medium);
+}
+
+/* Maui CodeBlock: subtle shadow surface, mono 12px/1.6, tabular-nums. */
+@media not (forced-colors: active) {
+	[class*="code-snippet-module_root__"] {
+		background: var(--maui-bg-app);
+		box-shadow: var(--maui-shadow-subtle);
+		border-radius: 6px;
+		color: var(--maui-gray12);
+		tab-size: 2;
+		& [class*="code-snippet-module_content__"] {
+			padding: 12px;
+		}
+		&[data-variant="line"] [class*="code-snippet-module_content__"] {
+			padding-block: 6px;
+			padding-inline: 10px;
+		}
+		& [class*="code-snippet-module_code__"] {
+			font-family: var(--primitive-font-family-mono);
+			font-size: var(--maui-xs);
+			line-height: 1.6;
+			font-weight: 400;
+			font-variant-numeric: tabular-nums;
+			tab-size: 2;
+		}
+		& [class*="code-snippet-module_actions__"] {
+			background: var(--maui-bg-app);
+			padding: 8px;
+			&::before {
+				background: linear-gradient(to right, transparent, var(--maui-bg-app));
+			}
+			&:dir(rtl)::before {
+				background: linear-gradient(to left, transparent, var(--maui-bg-app));
+			}
+		}
+	}
+}
