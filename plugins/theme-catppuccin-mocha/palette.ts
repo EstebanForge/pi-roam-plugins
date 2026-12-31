@@ -119,6 +119,8 @@ export const MAUI_DARK_DECLARATIONS = `
 	--maui-bg-app: ${MOCHA.base};
 	--maui-bg-element: ${MOCHA.mantle};
 	--maui-bg-panel: ${MOCHA.mantle};
+	--maui-composer-bg: ${MOCHA.base};
+	--maui-composer-shadow: 0 4px 12px rgb(0 0 0 / 0.28), 0 1px 2px rgb(0 0 0 / 0.2);
 	--maui-gray12: ${MOCHA.text};
 	--maui-gray11: ${MOCHA.subtext0};
 	--maui-gray9: ${MOCHA.overlay1};
