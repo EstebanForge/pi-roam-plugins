@@ -36,7 +36,9 @@ export default defineAcpProviderFacet({
 		checking: messages.message("checking"),
 		unknown: (detail) => messages.message("unknown", detail),
 		noSignIn: messages.message("noSignIn"),
+		othersHere: messages.message("othersHere"),
 	},
+	catalog: { provider: "openai" },
 	discover: async () => discoverCodex(process.env),
 	toStored: (model: DiscoveredCodexModel): Static<typeof Discovered> => ({
 		id: model.id,

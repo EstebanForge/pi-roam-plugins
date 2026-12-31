@@ -13,6 +13,7 @@ export const messages = antigravityPlugin.messages({
 		loggedOut: "Run `agy` in a terminal to sign in with Google",
 		unknown: (detail: string) => (detail ? `Could not check agy: ${detail}` : "Could not check agy"),
 		noSignIn: "Sign in by running `agy` in a terminal on the Pi's machine.",
+		othersHere: "Only an owner can use Antigravity in a session where others can write.",
 		noModels: "Antigravity: the agy command did not list its models.",
 		details: "Details",
 		checked: "Last checked",

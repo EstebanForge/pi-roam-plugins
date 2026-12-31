@@ -1,7 +1,7 @@
 import { type ChildProcess, spawn } from "node:child_process";
-import { killProcessTree, spawnDetached } from "./process-tree.ts";
 import { type AcpPromptUsage, extractPromptUsage, type MappedUpdate, mapUpdate } from "./events.ts";
-import { JsonRpcSession } from "./jsonrpc.ts";
+import { JsonRpcError, JsonRpcSession } from "./jsonrpc.ts";
+import { killProcessTree, spawnDetached } from "./process-tree.ts";
 import { redactText } from "./redact.ts";
 
 const STDERR_TAIL_CAP = 8_192;
@@ -65,6 +65,112 @@ export interface AcpPromptResult {
 	usage?: AcpPromptUsage;
 }
 
+/** One quota meter as the agent reports it (ACP `quota/status_update`). */
+export type AcpQuotaMeter = {
+	readonly meterId: string;
+	readonly label?: string;
+	readonly usedPercent?: number;
+	readonly used?: number;
+	readonly limit?: number;
+	readonly remaining?: number;
+	readonly window?: string;
+	readonly resetsAt?: string;
+	readonly status?: string;
+};
+
+export type AcpQuotaPool = {
+	readonly poolId: string;
+	readonly label?: string;
+	readonly state?: string;
+	readonly meters: readonly AcpQuotaMeter[];
+};
+
+export type AcpQuotaSnapshot = { readonly pools: readonly AcpQuotaPool[] };
+
+/** What a provider said of a limit it reached: which window, and when it resets. */
+export type AcpRateLimitInfo = {
+	readonly rateLimitType?: string;
+	readonly resetsAt?: string;
+	readonly meterId?: string;
+	readonly poolId?: string;
+	readonly message?: string;
+};
+
+/** The provider refused the turn for a reached limit (ACP's -32003, or an error with `errorKind: "rate_limit"`). */
+export class AcpQuotaError extends Error {
+	readonly info: AcpRateLimitInfo;
+
+	constructor(info: AcpRateLimitInfo, message?: string) {
+		super(message ?? "quota reached");
+		this.name = "AcpQuotaError";
+		this.info = info;
+	}
+}
+
+function parseQuota(raw: unknown): AcpQuotaSnapshot | undefined {
+	if (typeof raw !== "object" || raw === null) return undefined;
+	const pools = (raw as { pools?: unknown }).pools;
+	if (!Array.isArray(pools)) return undefined;
+	const out: AcpQuotaPool[] = [];
+	for (const entry of pools) {
+		if (typeof entry !== "object" || entry === null) continue;
+		const pool = entry as Record<string, unknown>;
+		if (typeof pool.poolId !== "string") continue;
+		const meters: AcpQuotaMeter[] = [];
+		for (const meterRaw of Array.isArray(pool.meters) ? pool.meters : []) {
+			if (typeof meterRaw !== "object" || meterRaw === null) continue;
+			const m = meterRaw as Record<string, unknown>;
+			if (typeof m.meterId !== "string") continue;
+			meters.push({
+				meterId: m.meterId,
+				...(typeof m.label === "string" ? { label: m.label } : {}),
+				...(typeof m.usedPercent === "number" ? { usedPercent: m.usedPercent } : {}),
+				...(typeof m.used === "number" ? { used: m.used } : {}),
+				...(typeof m.limit === "number" ? { limit: m.limit } : {}),
+				...(typeof m.remaining === "number" ? { remaining: m.remaining } : {}),
+				...(typeof m.window === "string" ? { window: m.window } : {}),
+				...(typeof m.resetsAt === "string" ? { resetsAt: m.resetsAt } : {}),
+				...(typeof m.status === "string" ? { status: m.status } : {}),
+			});
+		}
+		out.push({
+			poolId: pool.poolId,
+			...(typeof pool.label === "string" ? { label: pool.label } : {}),
+			...(typeof pool.state === "string" ? { state: pool.state } : {}),
+			meters,
+		});
+	}
+	return { pools: out };
+}
+
+function quotaErrorOf(error: unknown): AcpQuotaError | undefined {
+	if (!(error instanceof JsonRpcError)) return undefined;
+	const data =
+		typeof error.data === "object" && error.data !== null ? (error.data as Record<string, unknown>) : undefined;
+	const rateLimit =
+		typeof data?.rateLimit === "object" && data.rateLimit !== null
+			? (data.rateLimit as Record<string, unknown>)
+			: undefined;
+	if (error.code !== -32003 && data?.errorKind !== "rate_limit") return undefined;
+	const seconds = typeof rateLimit?.resetsAt === "number" ? rateLimit.resetsAt : undefined;
+	const resetsAt =
+		typeof data?.resetsAt === "string"
+			? data.resetsAt
+			: seconds !== undefined
+				? new Date(seconds * 1000).toISOString()
+				: undefined;
+	return new AcpQuotaError(
+		{
+			...(typeof rateLimit?.rateLimitType === "string" ? { rateLimitType: rateLimit.rateLimitType } : {}),
+			...(resetsAt !== undefined ? { resetsAt } : {}),
+			...(typeof data?.meterId === "string" ? { meterId: data.meterId } : {}),
+			...(typeof data?.poolId === "string" ? { poolId: data.poolId } : {}),
+			message: error.message,
+		},
+		error.message,
+	);
+}
+
 type PermissionOutcome = { outcome: { outcome: "selected"; optionId: string } | { outcome: "cancelled" } };
 
 function rejectPermissionOutcome(params: unknown): PermissionOutcome {
@@ -76,7 +182,9 @@ function rejectPermissionOutcome(params: unknown): PermissionOutcome {
 		opt !== null &&
 		typeof (opt as { optionId?: unknown }).optionId === "string" &&
 		typeof (opt as { kind?: unknown }).kind === "string";
-	const rejectOnce = options.find((opt) => isValid(opt) && opt.kind === "reject_once") as AcpPermissionOption | undefined;
+	const rejectOnce = options.find((opt) => isValid(opt) && opt.kind === "reject_once") as
+		| AcpPermissionOption
+		| undefined;
 	const rejectAlways = options.find((opt) => isValid(opt) && opt.kind === "reject_always") as
 		| AcpPermissionOption
 		| undefined;
@@ -84,7 +192,9 @@ function rejectPermissionOutcome(params: unknown): PermissionOutcome {
 		| AcpPermissionOption
 		| undefined;
 	const picked = rejectOnce ?? rejectAlways ?? anyReject;
-	return picked ? { outcome: { outcome: "selected", optionId: picked.optionId } } : { outcome: { outcome: "cancelled" } };
+	return picked
+		? { outcome: { outcome: "selected", optionId: picked.optionId } }
+		: { outcome: { outcome: "cancelled" } };
 }
 
 /** Reads an ACP `configOptions` list (its selects, with their current values and choices). */
@@ -125,6 +235,7 @@ export class AcpClient {
 	#closed = false;
 	#exited = false;
 	#cancelTimer: ReturnType<typeof setTimeout> | undefined;
+	#quota: AcpQuotaSnapshot | undefined;
 
 	constructor(opts: AcpClientOptions) {
 		this.#opts = opts;
@@ -142,6 +253,11 @@ export class AcpClient {
 				this.#child.stdin.write(`${frame}\n`);
 			},
 			onNotification: (method, params) => {
+				if (method === "quota/status_update") {
+					const quota = parseQuota(params);
+					if (quota !== undefined) this.#quota = quota;
+					return;
+				}
 				if (method !== "session/update") return;
 				if (typeof params !== "object" || params === null) return;
 				const p = params as { sessionId?: unknown; update?: unknown };
@@ -228,6 +344,23 @@ export class AcpClient {
 		};
 	}
 
+	/** Resumes an existing session without replaying its history (ACP `session/resume`), answering its config options. */
+	async resumeSession(sessionId: string, cwd: string, meta?: unknown): Promise<{ configOptions: AcpConfigOption[] }> {
+		const mcpServers = this.#opts.mcpServers?.() ?? [];
+		const params = meta === undefined ? { sessionId, cwd, mcpServers } : { sessionId, cwd, mcpServers, _meta: meta };
+		const result = await this.#rpc.request<{ configOptions?: unknown }>(
+			"session/resume",
+			params,
+			SESSION_OP_TIMEOUT_MS,
+		);
+		return { configOptions: parseConfigOptions(result?.configOptions) };
+	}
+
+	/** The account quota the agent last pushed (`quota/status_update`), until it pushes another. */
+	quota(): AcpQuotaSnapshot | undefined {
+		return this.#quota;
+	}
+
 	/** Sets a select config option; answers the session's config options after the change when the adapter lists them. */
 	async setConfigOption(sessionId: string, configId: string, value: string): Promise<AcpConfigOption[] | undefined> {
 		const result = await this.#rpc.request<{ configOptions?: unknown }>(
@@ -249,6 +382,8 @@ export class AcpClient {
 				stopReason: typeof result?.stopReason === "string" ? result.stopReason : "end_turn",
 				usage: extractPromptUsage(result),
 			};
+		} catch (error) {
+			throw quotaErrorOf(error) ?? error;
 		} finally {
 			this.#clearCancelTimer();
 		}

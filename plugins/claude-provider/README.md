@@ -16,6 +16,9 @@ pi-roam plugin install npm:@estebanforge/pi-roam-claude-provider
 - Only the bridged MCP tools (`mcp__pi_roam__*`) are permitted. Claude's own native file and shell tools are refused, so every action goes through Pi Roam's tools and approval gates.
 - Thinking levels map to the adapter's `effort` option (low, medium, high, xhigh, max).
 - Plain chat and compaction calls without tools use a text-only path that flattens the transcript into one prompt.
+- Only sessions where nobody but an owner of this Pi can write are answered with your Claude plan; other sessions are refused with a note in the chat.
+- Models carry Anthropic's list prices from pi.dev's model list (refreshed every four hours). A plan isn't billed for them, but they count toward its limits; when a limit is reached the chat says which window it is and when it ends.
+- The Claude Code session is resumed after a Stop or a restart of Pi (`session/resume`) instead of sending the whole transcript again, so its prompt cache stays warm; when it can't be resumed, the conversation is sent anew.
 
 ## Set it up
 

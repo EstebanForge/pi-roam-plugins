@@ -13,6 +13,7 @@ export const messages = claudePlugin.messages({
 		loggedOut: "Run `claude auth login` in a terminal to sign in",
 		unknown: (detail: string) => (detail ? `Could not check Claude: ${detail}` : "Could not check Claude"),
 		noSignIn: "Sign in by running `claude auth login` in a terminal on the Pi's machine.",
+		othersHere: "Only an owner can use Claude in a session where others can write.",
 		noModels: "Claude: the adapter did not list its models.",
 		details: "Details",
 		checked: "Last checked",

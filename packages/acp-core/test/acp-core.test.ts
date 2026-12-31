@@ -4,27 +4,45 @@ import os from "node:os";
 import path from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
+import { participant, sessionOf, BACKGROUND_CONTEXT as testContext } from "@earendil-works/pi-roam/v1";
+import { Project } from "@earendil-works/pi-roam/v1/coding";
+import { makeWorkspace, Things } from "@earendil-works/pi-roam/v1/server";
+import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
+import {
+	ids,
+	owner as machineOwner,
+	person,
+	TEST_MODEL_PROVIDER,
+	type TestServer,
+	testModelProvider,
+	testServer,
+} from "@earendil-works/pi-roam/v1/testing";
 import {
 	type AcpAdapter,
 	AcpClient,
+	AcpQuotaError,
 	applyModelOptions,
 	applySessionOptions,
 	bridgePermissionOutcome,
 	buildPromptText,
+	CURRENT_TOOL_RESULT_CAP_BYTES,
 	clipPromptText,
 	createAcpProvider,
-	CURRENT_TOOL_RESULT_CAP_BYTES,
 	HISTORY_MESSAGE_CAP_BYTES,
 	isKnownNoiseLine,
 	JsonRpcSession,
 	mapUpdate,
 	PROMPT_BUDGET_BYTES,
+	quotaMessage,
 	redactText,
 	stripGluedNoise,
 	supportsChoice,
 	synthesizeUsage,
 	TOOL_RESULT_CAP_BYTES,
 } from "../index.ts";
+import { ownersAlone } from "../owner.ts";
+import { matchListed, withListedCost } from "../provider-server.ts";
+import { forgetSaved, pruneSaved, readSaved, sessionCwd, sessionKey, writeSaved } from "../session-store.ts";
 
 const FAKE = path.join(path.dirname(fileURLToPath(import.meta.url)), "fake-acp.mjs");
 
@@ -134,7 +152,10 @@ describe("AcpClient with the fake peer", () => {
 			assert.equal(session.sessionId, "fake-session-1");
 			assert.equal(session.configOptions.length, 3);
 			const updated = await client.setConfigOption(session.sessionId, "model", "haiku");
-			assert.equal(updated?.some((option) => option.id === "effort"), false);
+			assert.equal(
+				updated?.some((option) => option.id === "effort"),
+				false,
+			);
 			const result = await client.prompt(session.sessionId, [{ type: "text", text: "ping" }]);
 			assert.equal(result.stopReason, "end_turn");
 			assert.deepEqual(updates[0], { kind: "text", delta: "ok model=haiku mcp=0 meta=yes" });
@@ -227,10 +248,16 @@ describe("applyModelOptions", () => {
 			{ id: "model", currentValue: "sonnet", options: [{ value: "sonnet" }, { value: "opus" }] },
 			{ id: "effort", currentValue: "medium", options: [{ value: "low" }, { value: "high" }] },
 		];
-		await applySessionOptions({ setConfigOption: async (_s, id, value) => (calls.push([id, value]), []) }, "s", options, "opus", {
-			id: "effort",
-			value: "high",
-		});
+		await applySessionOptions(
+			{ setConfigOption: async (_s, id, value) => (calls.push([id, value]), []) },
+			"s",
+			options,
+			"opus",
+			{
+				id: "effort",
+				value: "high",
+			},
+		);
 		assert.deepEqual(calls, [
 			["model", "opus"],
 			["effort", "high"],
@@ -255,12 +282,19 @@ describe("bridged stream over the ACP core", () => {
 		};
 	}
 
-	async function runStream(adapter: AcpAdapter, env: Record<string, string>, sessionId: string, context = toolsContext) {
+	async function runStream(
+		adapter: AcpAdapter,
+		env: Record<string, string>,
+		sessionId: string,
+		context = toolsContext,
+		stateDir?: string,
+	) {
 		const provider = createAcpProvider(adapter);
 		const stream = provider.stream(model, context, {
 			sessionId,
 			env: { PATH: process.env.PATH ?? "", ...env },
 			cwd: os.tmpdir(),
+			...(stateDir === undefined ? {} : { stateDir }),
 		});
 		const events: unknown[] = [];
 		for await (const event of stream) events.push(event);
@@ -278,7 +312,11 @@ describe("bridged stream over the ACP core", () => {
 
 	it("continues a prompt that ended with only thoughts and sums usage", async () => {
 		const log = promptLog();
-		const events = await runStream(testAdapter(), { FAKE_ACP_EMPTY_FIRST: "1", FAKE_ACP_PROMPT_LOG: log.path }, "core-empty-1");
+		const events = await runStream(
+			testAdapter(),
+			{ FAKE_ACP_EMPTY_FIRST: "1", FAKE_ACP_PROMPT_LOG: log.path },
+			"core-empty-1",
+		);
 		const done = events.find((event) => event.type === "done");
 		assert.ok(done?.message, "expected a done event");
 		assert.match(done.message.content.map((block) => block.text ?? "").join(""), /answer after nudge/);
@@ -292,7 +330,11 @@ describe("bridged stream over the ACP core", () => {
 
 	it("fails after two nudges when every prompt ends with only thoughts", async () => {
 		const log = promptLog();
-		const events = await runStream(testAdapter(), { FAKE_ACP_EMPTY_ALWAYS: "1", FAKE_ACP_PROMPT_LOG: log.path }, "core-empty-2");
+		const events = await runStream(
+			testAdapter(),
+			{ FAKE_ACP_EMPTY_ALWAYS: "1", FAKE_ACP_PROMPT_LOG: log.path },
+			"core-empty-2",
+		);
 		const error = events.find((event) => event.type === "error");
 		assert.equal(error?.error?.errorMessage, "Test ended the turn without an answer.");
 		assert.equal(log.read().length, 3);
@@ -300,7 +342,11 @@ describe("bridged stream over the ACP core", () => {
 
 	it("refuses a native tool with the reject option and nudges after the empty turn", async () => {
 		const log = promptLog();
-		const events = await runStream(testAdapter(), { FAKE_ACP_EMPTY_AFTER_REFUSAL: "1", FAKE_ACP_PROMPT_LOG: log.path }, "core-empty-3");
+		const events = await runStream(
+			testAdapter(),
+			{ FAKE_ACP_EMPTY_AFTER_REFUSAL: "1", FAKE_ACP_PROMPT_LOG: log.path },
+			"core-empty-3",
+		);
 		const done = events.find((event) => event.type === "done");
 		const text = done?.message?.content.map((block) => block.text ?? block.thinking ?? "").join("") ?? "";
 		assert.match(text, /continued with mcp/);
@@ -312,7 +358,11 @@ describe("bridged stream over the ACP core", () => {
 
 	it("nudges after a native permission refusal that cancels the turn (Codex-style, no tool name)", async () => {
 		const log = promptLog();
-		const events = await runStream(testAdapter(), { FAKE_ACP_CANCEL_AFTER_REFUSAL: "1", FAKE_ACP_PROMPT_LOG: log.path }, "core-empty-4");
+		const events = await runStream(
+			testAdapter(),
+			{ FAKE_ACP_CANCEL_AFTER_REFUSAL: "1", FAKE_ACP_PROMPT_LOG: log.path },
+			"core-empty-4",
+		);
 		const done = events.find((event) => event.type === "done");
 		assert.ok(done?.message, "expected a done event");
 		assert.match(done.message.content.map((block) => block.text ?? "").join(""), /continued with mcp/);
@@ -324,7 +374,12 @@ describe("bridged stream over the ACP core", () => {
 	it("retries a transient startup error on a fresh session", async () => {
 		const log = promptLog();
 		const adapter = testAdapter({
-			transient: { detect: (text) => text.includes("plan model not specified"), maxRetries: 2, pauseMs: 1, errorText: "Test could not load its catalog." },
+			transient: {
+				detect: (text) => text.includes("plan model not specified"),
+				maxRetries: 2,
+				pauseMs: 1,
+				errorText: "Test could not load its catalog.",
+			},
 		});
 		const countFile = path.join(path.dirname(log.path), "count");
 		const events = await runStream(
@@ -340,7 +395,12 @@ describe("bridged stream over the ACP core", () => {
 	it("reports a transient startup error that persists instead of nudging", async () => {
 		const log = promptLog();
 		const adapter = testAdapter({
-			transient: { detect: (text) => text.includes("plan model not specified"), maxRetries: 2, pauseMs: 1, errorText: "Test could not load its catalog." },
+			transient: {
+				detect: (text) => text.includes("plan model not specified"),
+				maxRetries: 2,
+				pauseMs: 1,
+				errorText: "Test could not load its catalog.",
+			},
 		});
 		const countFile = path.join(path.dirname(log.path), "count");
 		const events = await runStream(
@@ -358,7 +418,10 @@ describe("bridged stream over the ACP core", () => {
 	it("uses the text-only path when no tools are declared", async () => {
 		const events = await runStream(testAdapter(), {}, "core-text-1", plainContext);
 		const done = events.find((event) => event.type === "done");
-		assert.match(done?.message?.content.map((block) => block.text ?? "").join("") ?? "", /ok model=sonnet mcp=0 meta=none/);
+		assert.match(
+			done?.message?.content.map((block) => block.text ?? "").join("") ?? "",
+			/ok model=sonnet mcp=0 meta=none/,
+		);
 	});
 });
 
@@ -386,8 +449,15 @@ describe("bridged stream over a live session", () => {
 		}
 		const { dropAllSessions } = await import("../bridge.ts");
 		dropAllSessions();
-		const configs = fs.readFileSync(configLog, "utf8").trim().split("\n").map((line) => JSON.parse(line) as { configId: string; value: string });
-		assert.equal(configs.some((entry) => entry.configId === "model" && entry.value === "haiku"), true);
+		const configs = fs
+			.readFileSync(configLog, "utf8")
+			.trim()
+			.split("\n")
+			.map((line) => JSON.parse(line) as { configId: string; value: string });
+		assert.equal(
+			configs.some((entry) => entry.configId === "model" && entry.value === "haiku"),
+			true,
+		);
 		assert.equal(fs.readFileSync(sessionLog, "utf8").trim().split("\n").length, 1);
 	});
 
@@ -407,10 +477,18 @@ describe("bridged stream over a live session", () => {
 				{ role: "user", content: "hello two", timestamp: 2000 },
 			],
 		} as never;
-		for await (const _event of provider.stream(model, firstContext, { sessionId: "core-live-2", env, cwd: os.tmpdir() })) {
+		for await (const _event of provider.stream(model, firstContext, {
+			sessionId: "core-live-2",
+			env,
+			cwd: os.tmpdir(),
+		})) {
 			// drain
 		}
-		for await (const _event of provider.stream(model, secondContext, { sessionId: "core-live-2", env, cwd: os.tmpdir() })) {
+		for await (const _event of provider.stream(model, secondContext, {
+			sessionId: "core-live-2",
+			env,
+			cwd: os.tmpdir(),
+		})) {
 			// drain
 		}
 		const { dropAllSessions } = await import("../bridge.ts");
@@ -423,7 +501,11 @@ describe("bridged stream over a live session", () => {
 		const promptLog = logFile("acp-core-prompts-");
 		const env = { FAKE_ACP_SESSION_LOG: sessionLog, FAKE_ACP_PROMPT_LOG: promptLog };
 		const provider = createAcpProvider(testAdapter());
-		const system = { role: "system", content: "sys", toolsAdded: [{ name: "read", description: "", parameters: {} }] };
+		const system = {
+			role: "system",
+			content: "sys",
+			toolsAdded: [{ name: "read", description: "", parameters: {} }],
+		};
 		const firstContext = {
 			messages: [system, { role: "user", content: "hello one", timestamp: 1000 }],
 		} as never;
@@ -442,10 +524,18 @@ describe("bridged stream over a live session", () => {
 				{ role: "user", content: "hello two", timestamp: 2000 },
 			],
 		} as never;
-		for await (const _event of provider.stream(model, firstContext, { sessionId: "core-live-3", env, cwd: os.tmpdir() })) {
+		for await (const _event of provider.stream(model, firstContext, {
+			sessionId: "core-live-3",
+			env,
+			cwd: os.tmpdir(),
+		})) {
 			// drain
 		}
-		for await (const _event of provider.stream(model, switchedContext, { sessionId: "core-live-3", env, cwd: os.tmpdir() })) {
+		for await (const _event of provider.stream(model, switchedContext, {
+			sessionId: "core-live-3",
+			env,
+			cwd: os.tmpdir(),
+		})) {
 			// drain
 		}
 		const { dropAllSessions } = await import("../bridge.ts");
@@ -466,12 +556,20 @@ describe("bridged stream over a live session", () => {
 		const promptLog = logFile("acp-core-prompts-");
 		const env = { FAKE_ACP_SESSION_LOG: sessionLog, FAKE_ACP_PROMPT_LOG: promptLog, FAKE_ACP_TOOL_CALL: "1" };
 		const provider = createAcpProvider(testAdapter());
-		const system = { role: "system", content: "sys", toolsAdded: [{ name: "read", description: "", parameters: {} }] };
+		const system = {
+			role: "system",
+			content: "sys",
+			toolsAdded: [{ name: "read", description: "", parameters: {} }],
+		};
 		const firstContext = {
 			messages: [system, { role: "user", content: "hello one", timestamp: 1000 }],
 		} as never;
 		const parked: Array<{ type: string; message?: { content: Array<{ type: string; id?: string }> } }> = [];
-		for await (const event of provider.stream(model, firstContext, { sessionId: "core-live-5", env, cwd: os.tmpdir() })) {
+		for await (const event of provider.stream(model, firstContext, {
+			sessionId: "core-live-5",
+			env,
+			cwd: os.tmpdir(),
+		})) {
 			parked.push(event as never);
 		}
 		const done = parked.find((event) => event.type === "done");
@@ -515,7 +613,11 @@ describe("bridged stream over a live session", () => {
 				},
 			],
 		} as never;
-		for await (const _event of provider.stream(model, secondContext, { sessionId: "core-live-5", env, cwd: os.tmpdir() })) {
+		for await (const _event of provider.stream(model, secondContext, {
+			sessionId: "core-live-5",
+			env,
+			cwd: os.tmpdir(),
+		})) {
 			// drain
 		}
 		const { dropAllSessions } = await import("../bridge.ts");
@@ -535,7 +637,11 @@ describe("bridged stream over a live session", () => {
 		const promptLog = logFile("acp-core-prompts-");
 		const env = { FAKE_ACP_SESSION_LOG: sessionLog, FAKE_ACP_PROMPT_LOG: promptLog };
 		const provider = createAcpProvider(testAdapter());
-		const system = { role: "system", content: "sys", toolsAdded: [{ name: "read", description: "", parameters: {} }] };
+		const system = {
+			role: "system",
+			content: "sys",
+			toolsAdded: [{ name: "read", description: "", parameters: {} }],
+		};
 		const firstContext = {
 			messages: [system, { role: "user", content: "hello one", timestamp: 1000 }],
 		} as never;
@@ -554,10 +660,18 @@ describe("bridged stream over a live session", () => {
 				{ role: "user", content: "hello two", timestamp: 2000 },
 			],
 		} as never;
-		for await (const _event of provider.stream(model, firstContext, { sessionId: "core-live-4", env, cwd: os.tmpdir() })) {
+		for await (const _event of provider.stream(model, firstContext, {
+			sessionId: "core-live-4",
+			env,
+			cwd: os.tmpdir(),
+		})) {
 			// drain
 		}
-		for await (const _event of provider.stream(model, nextContext, { sessionId: "core-live-4", env, cwd: os.tmpdir() })) {
+		for await (const _event of provider.stream(model, nextContext, {
+			sessionId: "core-live-4",
+			env,
+			cwd: os.tmpdir(),
+		})) {
 			// drain
 		}
 		const { dropAllSessions } = await import("../bridge.ts");
@@ -615,7 +729,10 @@ describe("buildPromptText", () => {
 		messages.push({ role: "user", content: "current" });
 		const reserveBytes = 500;
 		const text = buildPromptText({ messages } as never, { reserveBytes });
-		assert.ok(bytes(text) + reserveBytes <= PROMPT_BUDGET_BYTES, `${bytes(text) + reserveBytes} > ${PROMPT_BUDGET_BYTES}`);
+		assert.ok(
+			bytes(text) + reserveBytes <= PROMPT_BUDGET_BYTES,
+			`${bytes(text) + reserveBytes} > ${PROMPT_BUDGET_BYTES}`,
+		);
 	});
 
 	it("counts non-ASCII text in UTF-8 bytes, not UTF-16 code units", () => {
@@ -638,7 +755,13 @@ describe("buildPromptText", () => {
 				system,
 				{ role: "user", content: "run it" },
 				{ role: "assistant", content: [{ type: "toolCall", id: "c1", name: "bash", arguments: {} }] },
-				{ role: "toolResult", toolCallId: "c1", toolName: "bash", content: [{ type: "text", text: huge }], isError: false },
+				{
+					role: "toolResult",
+					toolCallId: "c1",
+					toolName: "bash",
+					content: [{ type: "text", text: huge }],
+					isError: false,
+				},
 				{ role: "user", content: "next step" },
 			],
 		} as never);
@@ -650,7 +773,13 @@ describe("buildPromptText", () => {
 			messages: [
 				system,
 				{ role: "user", content: "start" },
-				{ role: "toolResult", toolCallId: "c2", toolName: "bash", content: [{ type: "text", text: huge }], isError: false },
+				{
+					role: "toolResult",
+					toolCallId: "c2",
+					toolName: "bash",
+					content: [{ type: "text", text: huge }],
+					isError: false,
+				},
 			],
 		} as never);
 		assert.match(tailText, /HEAD-/);
@@ -665,7 +794,13 @@ describe("buildPromptText", () => {
 		}
 		messages.push({ role: "user", content: "the request I must not lose" });
 		messages.push({ role: "assistant", content: [{ type: "toolCall", id: "c9", name: "bash", arguments: {} }] });
-		messages.push({ role: "toolResult", toolCallId: "c9", toolName: "bash", content: [{ type: "text", text: "latest output" }], isError: false });
+		messages.push({
+			role: "toolResult",
+			toolCallId: "c9",
+			toolName: "bash",
+			content: [{ type: "text", text: "latest output" }],
+			isError: false,
+		});
 		const text = buildPromptText({ messages } as never);
 		assert.ok(bytes(text) <= PROMPT_BUDGET_BYTES);
 		assert.match(text, /the request I must not lose/);
@@ -701,7 +836,10 @@ describe("buildPromptText", () => {
 		const messages: unknown[] = [system];
 		messages.push({ role: "user", content: "current request" });
 		for (let i = 0; i < 30; i++) {
-			messages.push({ role: "assistant", content: [{ type: "toolCall", id: `c${i}`, name: "bash", arguments: {} }] });
+			messages.push({
+				role: "assistant",
+				content: [{ type: "toolCall", id: `c${i}`, name: "bash", arguments: {} }],
+			});
 			messages.push({
 				role: "toolResult",
 				toolCallId: `c${i}`,
@@ -722,7 +860,10 @@ describe("buildPromptText", () => {
 		const messages: unknown[] = [system];
 		messages.push({ role: "user", content: request });
 		for (let i = 0; i < 30; i++) {
-			messages.push({ role: "assistant", content: [{ type: "toolCall", id: `c${i}`, name: "bash", arguments: {} }] });
+			messages.push({
+				role: "assistant",
+				content: [{ type: "toolCall", id: `c${i}`, name: "bash", arguments: {} }],
+			});
 			messages.push({
 				role: "toolResult",
 				toolCallId: `c${i}`,
@@ -753,11 +894,19 @@ describe("fresh-session prompt budget", () => {
 		const promptLog = path.join(dir, "prompts");
 		const env = { FAKE_ACP_PROMPT_LOG: promptLog };
 		const provider = createAcpProvider(testAdapter());
-		const system = { role: "system", content: "sys", toolsAdded: [{ name: "read", description: "", parameters: {} }] };
+		const system = {
+			role: "system",
+			content: "sys",
+			toolsAdded: [{ name: "read", description: "", parameters: {} }],
+		};
 		const messages: unknown[] = [system];
 		for (let i = 0; i < 80; i++) {
 			messages.push({ role: "user", content: `old user ${i} ${"x".repeat(3000)}`, timestamp: i * 3 + 1 });
-			messages.push({ role: "assistant", content: [{ type: "text", text: `old answer ${i} ${"y".repeat(3000)}` }], timestamp: i * 3 + 2 });
+			messages.push({
+				role: "assistant",
+				content: [{ type: "text", text: `old answer ${i} ${"y".repeat(3000)}` }],
+				timestamp: i * 3 + 2,
+			});
 		}
 		messages.push({ role: "user", content: "the current request", timestamp: 9999 });
 		for await (const _event of provider.stream(model, { messages } as never, {
@@ -775,7 +924,10 @@ describe("fresh-session prompt budget", () => {
 			.split("\n")
 			.map((line) => JSON.parse(line) as string);
 		const prompt = prompts[0]!;
-		assert.ok(Buffer.byteLength(prompt, "utf8") <= PROMPT_BUDGET_BYTES, `prompt is ${Buffer.byteLength(prompt, "utf8")} bytes`);
+		assert.ok(
+			Buffer.byteLength(prompt, "utf8") <= PROMPT_BUDGET_BYTES,
+			`prompt is ${Buffer.byteLength(prompt, "utf8")} bytes`,
+		);
 		assert.match(prompt, /the current request/);
 		assert.ok(prompt.endsWith("\n\nTools: use MCP."));
 	});
@@ -790,19 +942,35 @@ describe("prompt budget wiring and live-session continuity", () => {
 		const promptLog = logFile("acp-core-adapter-budget-");
 		const env = { FAKE_ACP_PROMPT_LOG: promptLog };
 		const provider = createAcpProvider(testAdapter({ promptBudgetBytes: 20_000 }));
-		const system = { role: "system", content: "sys", toolsAdded: [{ name: "read", description: "", parameters: {} }] };
+		const system = {
+			role: "system",
+			content: "sys",
+			toolsAdded: [{ name: "read", description: "", parameters: {} }],
+		};
 		const messages: unknown[] = [system];
 		for (let i = 0; i < 40; i++) {
 			messages.push({ role: "user", content: `old ${i} ${"x".repeat(3000)}`, timestamp: i * 2 + 1 });
-			messages.push({ role: "assistant", content: [{ type: "text", text: `answer ${i} ${"y".repeat(3000)}` }], timestamp: i * 2 + 2 });
+			messages.push({
+				role: "assistant",
+				content: [{ type: "text", text: `answer ${i} ${"y".repeat(3000)}` }],
+				timestamp: i * 2 + 2,
+			});
 		}
 		messages.push({ role: "user", content: "latest request", timestamp: 9999 });
-		for await (const _event of provider.stream(model, { messages } as never, { sessionId: "core-adapter-budget", env, cwd: os.tmpdir() })) {
+		for await (const _event of provider.stream(model, { messages } as never, {
+			sessionId: "core-adapter-budget",
+			env,
+			cwd: os.tmpdir(),
+		})) {
 			// drain
 		}
 		const { dropAllSessions } = await import("../bridge.ts");
 		dropAllSessions();
-		const prompt = (fs.readFileSync(promptLog, "utf8").trim().split("\n").map((line) => JSON.parse(line) as string))[0]!;
+		const prompt = fs
+			.readFileSync(promptLog, "utf8")
+			.trim()
+			.split("\n")
+			.map((line) => JSON.parse(line) as string)[0]!;
 		assert.ok(Buffer.byteLength(prompt, "utf8") <= 20_000, `prompt is ${Buffer.byteLength(prompt, "utf8")} bytes`);
 		assert.match(prompt, /latest request/);
 	});
@@ -812,7 +980,11 @@ describe("prompt budget wiring and live-session continuity", () => {
 		const promptLog = logFile("acp-core-prompts-");
 		const env = { FAKE_ACP_SESSION_LOG: sessionLog, FAKE_ACP_PROMPT_LOG: promptLog };
 		const provider = createAcpProvider(testAdapter());
-		const system = { role: "system", content: "sys", toolsAdded: [{ name: "read", description: "", parameters: {} }] };
+		const system = {
+			role: "system",
+			content: "sys",
+			toolsAdded: [{ name: "read", description: "", parameters: {} }],
+		};
 		const firstContext = {
 			messages: [
 				system,
@@ -836,10 +1008,18 @@ describe("prompt budget wiring and live-session continuity", () => {
 				{ role: "user", content: "hello two", timestamp: 2000 },
 			],
 		} as never;
-		for await (const _event of provider.stream(model, firstContext, { sessionId: "core-live-recall", env, cwd: os.tmpdir() })) {
+		for await (const _event of provider.stream(model, firstContext, {
+			sessionId: "core-live-recall",
+			env,
+			cwd: os.tmpdir(),
+		})) {
 			// drain
 		}
-		for await (const _event of provider.stream(model, secondContext, { sessionId: "core-live-recall", env, cwd: os.tmpdir() })) {
+		for await (const _event of provider.stream(model, secondContext, {
+			sessionId: "core-live-recall",
+			env,
+			cwd: os.tmpdir(),
+		})) {
 			// drain
 		}
 		const { dropAllSessions } = await import("../bridge.ts");
@@ -860,21 +1040,40 @@ describe("prompt budget wiring and live-session continuity", () => {
 		const promptLog = logFile("acp-core-prompts-");
 		const env = { FAKE_ACP_SESSION_LOG: sessionLog, FAKE_ACP_PROMPT_LOG: promptLog };
 		const provider = createAcpProvider(testAdapter());
-		const system = { role: "system", content: "sys", toolsAdded: [{ name: "read", description: "", parameters: {} }] };
+		const system = {
+			role: "system",
+			content: "sys",
+			toolsAdded: [{ name: "read", description: "", parameters: {} }],
+		};
 		const firstContext = { messages: [system, { role: "user", content: "hello one", timestamp: 1000 }] } as never;
 		const huge = `HEAD-${"h".repeat(PROMPT_BUDGET_BYTES * 2)}-TAIL-INSTRUCTIONS`;
 		const secondContext = {
 			messages: [
 				system,
 				{ role: "user", content: "hello one", timestamp: 1000 },
-				{ role: "assistant", content: [{ type: "text", text: "ok" }], api: "acp-test", provider: "test", model: "sonnet", timestamp: 1500 },
+				{
+					role: "assistant",
+					content: [{ type: "text", text: "ok" }],
+					api: "acp-test",
+					provider: "test",
+					model: "sonnet",
+					timestamp: 1500,
+				},
 				{ role: "user", content: huge, timestamp: 2000 },
 			],
 		} as never;
-		for await (const _event of provider.stream(model, firstContext, { sessionId: "core-live-huge", env, cwd: os.tmpdir() })) {
+		for await (const _event of provider.stream(model, firstContext, {
+			sessionId: "core-live-huge",
+			env,
+			cwd: os.tmpdir(),
+		})) {
 			// drain
 		}
-		for await (const _event of provider.stream(model, secondContext, { sessionId: "core-live-huge", env, cwd: os.tmpdir() })) {
+		for await (const _event of provider.stream(model, secondContext, {
+			sessionId: "core-live-huge",
+			env,
+			cwd: os.tmpdir(),
+		})) {
 			// drain
 		}
 		const { dropAllSessions } = await import("../bridge.ts");
@@ -886,7 +1085,294 @@ describe("prompt budget wiring and live-session continuity", () => {
 			.split("\n")
 			.map((line) => JSON.parse(line) as string);
 		const second = prompts[1]!;
-		assert.ok(Buffer.byteLength(second, "utf8") <= PROMPT_BUDGET_BYTES, `prompt is ${Buffer.byteLength(second, "utf8")} bytes`);
+		assert.ok(
+			Buffer.byteLength(second, "utf8") <= PROMPT_BUDGET_BYTES,
+			`prompt is ${Buffer.byteLength(second, "utf8")} bytes`,
+		);
 		assert.match(second, /-TAIL-INSTRUCTIONS/);
+	});
+});
+
+describe("quota, limits and list prices", () => {
+	it("keeps the account quota the agent pushes and turns a reached limit into a readable error", async () => {
+		const client = new AcpClient({
+			spawn: fakeSpawn({ FAKE_ACP_QUOTA: "1", FAKE_ACP_QUOTA_UPDATE: "1" }),
+			cwd: process.cwd(),
+		});
+		try {
+			await client.initialize();
+			const session = await client.newSession(process.cwd());
+			await assert.rejects(
+				() => client.prompt(session.sessionId, [{ type: "text", text: "ping" }]),
+				(error: unknown) =>
+					error instanceof AcpQuotaError &&
+					error.info.rateLimitType === "five_hour" &&
+					error.info.resetsAt === "2026-12-25T17:30:00.000Z",
+			);
+			const quota = client.quota();
+			assert.equal(quota?.pools[0]?.poolId, "plan");
+			assert.equal(quota?.pools[0]?.meters[0]?.usedPercent, 42);
+		} finally {
+			await client.close();
+		}
+	});
+
+	it("says when a plan's limit ends, with the provider's words or the core's own", async () => {
+		const error = new AcpQuotaError({
+			rateLimitType: "five_hour",
+			resetsAt: "2026-12-25T17:30:00.000Z",
+			message: "Quota exceeded",
+		});
+		assert.equal(quotaMessage({ name: "Test" }, error), "Test limit reached. It resets at 2026-12-25T17:30:00.000Z.");
+		assert.equal(
+			quotaMessage({ name: "Test", rateLimitText: (info) => `plan ${info.rateLimitType} done` }, error),
+			"plan five_hour done",
+		);
+		assert.equal(quotaMessage({ name: "Test" }, new Error("other")), undefined);
+	});
+
+	it("reports a reached limit in the bridged stream, and retries nothing", async () => {
+		const adapter = testAdapter({ rateLimitText: () => "Your plan's 5-hour limit is reached." });
+		const provider = createAcpProvider(adapter);
+		const events: Array<{ type: string; error?: { errorMessage?: string } }> = [];
+		for await (const event of provider.stream(model, toolsContext, {
+			sessionId: "core-quota-1",
+			env: { PATH: process.env.PATH ?? "", FAKE_ACP_QUOTA: "1" },
+			cwd: os.tmpdir(),
+		}))
+			events.push(event as never);
+		const { dropAllSessions } = await import("../bridge.ts");
+		dropAllSessions();
+		const error = events.find((event) => event.type === "error");
+		assert.equal(error?.error?.errorMessage, "Your plan's 5-hour limit is reached.");
+	});
+
+	it("matches discovered models to pi.dev's list by id or by name, and applies its prices", () => {
+		const listed = [
+			{
+				id: "claude-opus-5-6",
+				name: "Claude Opus 5.6",
+				cost: { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5 },
+			},
+			{
+				id: "claude-sonnet-5-6",
+				name: "Claude Sonnet 5.6",
+				cost: { input: 2, output: 10, cacheRead: 0.1, cacheWrite: 2.5 },
+			},
+		];
+		const alias = { ...(model as object), id: "opus", name: "Opus 5.6" } as never;
+		assert.equal(matchListed(alias, listed)?.id, "claude-opus-5-6");
+		assert.deepEqual(withListedCost(alias, listed).cost, { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5 });
+		const exact = { ...(model as object), id: "claude-sonnet-5-6", name: "Sonnet 5.6" } as never;
+		assert.equal(withListedCost(exact, listed).cost.input, 2);
+		const unknown = { ...(model as object), id: "opus", name: "Opus 9.0" } as never;
+		assert.deepEqual(withListedCost(unknown, listed).cost, { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 });
+	});
+});
+
+describe("session resume across restarts", () => {
+	const system = { role: "system", content: "sys", toolsAdded: [{ name: "read", description: "", parameters: {} }] };
+
+	function logFile(prefix: string): string {
+		return path.join(fs.mkdtempSync(path.join(os.tmpdir(), prefix)), "log");
+	}
+
+	function lines(file: string): string[] {
+		return fs.existsSync(file) ? fs.readFileSync(file, "utf8").trim().split("\n") : [];
+	}
+
+	async function turn(
+		provider: ReturnType<typeof createAcpProvider>,
+		context: unknown,
+		sessionId: string,
+		env: Record<string, string>,
+		stateDir: string,
+	) {
+		const events: Array<{
+			type: string;
+			message?: { timestamp: number; content: Array<{ type: string; text?: string }> };
+		}> = [];
+		for await (const event of provider.stream(model, context as never, {
+			sessionId,
+			env: { PATH: process.env.PATH ?? "", ...env },
+			cwd: os.tmpdir(),
+			stateDir,
+		}))
+			events.push(event as never);
+		return events;
+	}
+
+	it("remembers a finished session and resumes it after a restart with only the new message", async () => {
+		const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), "acp-core-state-"));
+		const sessionLog = logFile("acp-core-resume-session-");
+		const promptLog = logFile("acp-core-resume-prompts-");
+		const env = { FAKE_ACP_SESSION_LOG: sessionLog, FAKE_ACP_PROMPT_LOG: promptLog };
+		const provider = createAcpProvider(testAdapter());
+		const firstContext = { messages: [system, { role: "user", content: "first message", timestamp: 1000 }] };
+		const first = await turn(provider, firstContext, "core-resume-1", env, stateDir);
+		const done = first.find((event) => event.type === "done");
+		assert.ok(done?.message);
+		const saved = readSaved(stateDir, sessionKey("Test", "core-resume-1"));
+		assert.equal(saved?.acpSessionId, "fake-session-1");
+		assert.equal(saved?.messageCount, 3);
+		assert.equal(saved?.lastTimestamp, done.message.timestamp);
+		// The worker restarts: its in-memory sessions are gone, the record on disk stays.
+		const { dropAllSessions } = await import("../bridge.ts");
+		dropAllSessions();
+		const assistant = {
+			role: "assistant",
+			api: "acp-test",
+			provider: "test",
+			model: "sonnet",
+			content: [{ type: "text", text: "ok" }],
+			timestamp: done.message.timestamp,
+		};
+		const secondContext = {
+			messages: [
+				system,
+				{ role: "user", content: "first message", timestamp: 1000 },
+				assistant,
+				{ role: "user", content: "second message", timestamp: 6000 },
+			],
+		};
+		await turn(provider, secondContext, "core-resume-1", env, stateDir);
+		dropAllSessions();
+		assert.deepEqual(lines(sessionLog), ["new", "resume"]);
+		const prompts = lines(promptLog).map((line) => JSON.parse(line) as string);
+		assert.equal(prompts.length, 2);
+		assert.match(prompts[1]!, /^second message/);
+		assert.doesNotMatch(prompts[1]!, /first message/);
+	});
+
+	it("begins anew with the whole transcript when the saved session can't be resumed", async () => {
+		const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), "acp-core-state-"));
+		const sessionLog = logFile("acp-core-fail-session-");
+		const promptLog = logFile("acp-core-fail-prompts-");
+		const env = { FAKE_ACP_SESSION_LOG: sessionLog, FAKE_ACP_PROMPT_LOG: promptLog };
+		const provider = createAcpProvider(testAdapter());
+		const firstContext = { messages: [system, { role: "user", content: "first message", timestamp: 1000 }] };
+		const first = await turn(provider, firstContext, "core-resume-2", env, stateDir);
+		const done = first.find((event) => event.type === "done");
+		const { dropAllSessions } = await import("../bridge.ts");
+		dropAllSessions();
+		const assistant = {
+			role: "assistant",
+			api: "acp-test",
+			provider: "test",
+			model: "sonnet",
+			content: [{ type: "text", text: "ok" }],
+			timestamp: done?.message?.timestamp ?? 0,
+		};
+		const secondContext = {
+			messages: [
+				system,
+				{ role: "user", content: "first message", timestamp: 1000 },
+				assistant,
+				{ role: "user", content: "second message", timestamp: 6000 },
+			],
+		};
+		await turn(provider, secondContext, "core-resume-2", { ...env, FAKE_ACP_RESUME_FAIL: "1" }, stateDir);
+		dropAllSessions();
+		assert.deepEqual(lines(sessionLog), ["new", "resume", "new"]);
+		const prompts = lines(promptLog).map((line) => JSON.parse(line) as string);
+		assert.match(prompts[1]!, /first message/);
+		assert.match(prompts[1]!, /second message/);
+	});
+
+	it("does not resume a session when another provider answered since, or the transcript changed", async () => {
+		const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), "acp-core-state-"));
+		const sessionLog = logFile("acp-core-diverge-session-");
+		const env = { FAKE_ACP_SESSION_LOG: sessionLog };
+		const provider = createAcpProvider(testAdapter());
+		const firstContext = { messages: [system, { role: "user", content: "first message", timestamp: 1000 }] };
+		const first = await turn(provider, firstContext, "core-resume-3", env, stateDir);
+		const done = first.find((event) => event.type === "done");
+		const { dropAllSessions } = await import("../bridge.ts");
+		dropAllSessions();
+		const own = {
+			role: "assistant",
+			api: "acp-test",
+			provider: "test",
+			model: "sonnet",
+			content: [{ type: "text", text: "ok" }],
+			timestamp: done?.message?.timestamp ?? 0,
+		};
+		const foreign = {
+			role: "assistant",
+			api: "anthropic-messages",
+			provider: "anthropic",
+			model: "claude-sonnet-5-6",
+			content: [{ type: "text", text: "another model" }],
+			timestamp: (done?.message?.timestamp ?? 0) + 1000,
+		};
+		const secondContext = {
+			messages: [
+				system,
+				{ role: "user", content: "first message", timestamp: 1000 },
+				own,
+				{ role: "user", content: "another question", timestamp: 2000 },
+				foreign,
+				{ role: "user", content: "second message", timestamp: 6000 },
+			],
+		};
+		await turn(provider, secondContext, "core-resume-3", env, stateDir);
+		dropAllSessions();
+		assert.deepEqual(lines(sessionLog), ["new", "new"]);
+	});
+
+	it("keeps records in the state directory and forgets old ones with their folders", async () => {
+		const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), "acp-core-state-"));
+		const key = sessionKey("Test", "core-store-1");
+		const cwd = sessionCwd(stateDir, key);
+		assert.equal(fs.existsSync(cwd), true);
+		await writeSaved(stateDir, key, {
+			acpSessionId: "saved-1",
+			cwd,
+			messageCount: 4,
+			lastTimestamp: 1234,
+			updatedAt: Date.now() - 8 * 24 * 60 * 60 * 1000,
+		});
+		assert.equal(readSaved(stateDir, key)?.acpSessionId, "saved-1");
+		await pruneSaved(stateDir);
+		assert.equal(readSaved(stateDir, key), undefined);
+		assert.equal(fs.existsSync(cwd), false);
+		await writeSaved(stateDir, key, {
+			acpSessionId: "saved-2",
+			cwd,
+			messageCount: 1,
+			lastTimestamp: 1,
+			updatedAt: Date.now(),
+		});
+		await forgetSaved(stateDir, key);
+		assert.equal(readSaved(stateDir, key), undefined);
+	});
+});
+
+describe("owner-only sessions", () => {
+	it("allows a personal sign-in only where nobody but an owner can write", async (t) => {
+		const server: TestServer = await testServer({ plugins: [TEST_MODEL_PROVIDER] }, testContext);
+		t.after(() => server.close(testContext));
+		const ann = await machineOwner(server, testContext);
+		const workspace = await server.host.root(async (ctx) => {
+			const things = await ctx.get(Things, {});
+			const pi = await things.pi({}, ctx);
+			const provider = await testModelProvider(server, { workspace: pi, by: ann, script: ["Done."] }, testContext);
+			const model = { provider, model: ids.model("faux-1"), thinking: "off" } as const;
+			const by = { kind: "person", person: ann.person } as const;
+			const input = { folder: "/tmp", model } as never;
+			const project = await makeWorkspace(things, Project, { workspace: pi, name: "Shop", input, by }, ctx);
+			const session = await makeWorkspace(
+				things,
+				SessionWorkspace,
+				{ workspace: project.workspace, name: "Cart", input: {}, by },
+				ctx,
+			);
+			return session.workspace;
+		}, testContext);
+		const session = sessionOf(workspace);
+		const alone = () => server.host.root((ctx) => ownersAlone(session, ctx), testContext);
+		assert.equal(await alone(), true, "only the owner is here");
+		await person(server, { name: "Ben", in: [workspace], role: participant }, testContext);
+		assert.equal(await alone(), false, "a guest can write in the session");
 	});
 });

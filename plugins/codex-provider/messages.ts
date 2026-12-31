@@ -13,6 +13,7 @@ export const messages = codexPlugin.messages({
 		loggedOut: "Run `codex login` in a terminal to sign in",
 		unknown: (detail: string) => (detail ? `Could not check Codex: ${detail}` : "Could not check Codex"),
 		noSignIn: "Sign in by running `codex login` in a terminal on the Pi's machine.",
+		othersHere: "Only an owner can use Codex in a session where others can write.",
 		noModels: "Codex: the adapter did not list its models.",
 		details: "Details",
 		checked: "Last checked",

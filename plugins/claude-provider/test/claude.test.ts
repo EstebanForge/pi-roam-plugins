@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { BACKGROUND_CONTEXT } from "@earendil-works/pi-roam/v1";
 import { pluginFacet } from "@earendil-works/pi-roam/v1/testing";
 import type { AcpConfigOption } from "@estebanforge/pi-roam-acp-core/client";
-import { claudeAdapter, permissionOutcome, resolveAdapter } from "../acp/adapter.ts";
+import { claudeAdapter, permissionOutcome, rateLimitMessage, resolveAdapter } from "../acp/adapter.ts";
 import { contextWindowOf, modelIdOf, parseClaudeCatalog, toClaudeEffort } from "../acp/models.ts";
 
 const configOptions: AcpConfigOption[] = [
@@ -105,6 +105,30 @@ describe("Claude provider adapter", () => {
 		assert.equal(spec.command, "/opt/claude-agent-acp");
 		assert.deepEqual(spec.args, []);
 		assert.equal(spec.env.PATH, "/bin");
+	});
+});
+
+describe("reached limits", () => {
+	const now = new Date(2026, 11, 25, 14, 0).getTime();
+	const at = (hours: number) => new Date(now + hours * 3_600_000).toISOString();
+
+	it("says which Claude plan limit is reached and when it ends", () => {
+		assert.equal(
+			rateLimitMessage({ rateLimitType: "five_hour", resetsAt: at(2.5) }, now),
+			"Your Claude plan's 5-hour limit is reached. It ends 4:30 PM (in 3 h). Another model goes on until then.",
+		);
+		assert.equal(
+			rateLimitMessage({ rateLimitType: "seven_day", resetsAt: at(72) }, now),
+			"Your Claude plan's weekly limit is reached. It ends Monday, December 28, 2:00 PM. Another model goes on until then.",
+		);
+		assert.equal(
+			rateLimitMessage({ rateLimitType: "seven_day_opus", resetsAt: at(0.5) }, now),
+			"Your Claude plan's weekly Opus limit is reached. It ends 2:30 PM (in 30 min). Another model goes on until then.",
+		);
+		assert.equal(
+			rateLimitMessage({}, now),
+			"Your Claude plan's limit is reached. Another model goes on until it ends.",
+		);
 	});
 });
 

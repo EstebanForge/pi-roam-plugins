@@ -9,7 +9,13 @@ import type {
 	SimpleStreamOptions,
 	TranscriptContext,
 } from "@earendil-works/pi-roam/v1/worker";
-import type { AcpClientInfo, AcpMcpServer, AcpSpawnSpec } from "./client.ts";
+import {
+	type AcpClientInfo,
+	type AcpMcpServer,
+	AcpQuotaError,
+	type AcpRateLimitInfo,
+	type AcpSpawnSpec,
+} from "./client.ts";
 
 export type { AcpSpawnSpec } from "./client.ts";
 
@@ -27,6 +33,11 @@ export interface AcpStreamOptions<D = unknown> extends SimpleStreamOptions {
 	discovered?: D;
 	env?: Record<string, string>;
 	cwd?: string;
+	/**
+	 * The worker's own directory, where an ACP session is remembered between turns so a restarted worker can resume it
+	 * instead of starting anew with the whole transcript. Without one, sessions live only in this process.
+	 */
+	stateDir?: string;
 	/** MCP servers for the text-only path; the bridged path adds the loopback bridge itself. */
 	mcpServers?: () => AcpMcpServer[];
 }
@@ -78,6 +89,17 @@ export interface AcpAdapter<D = unknown> {
 	readonly transient?: AcpTransientPolicy;
 	/** Empty-answer continuation policy. */
 	readonly emptyAnswer: AcpEmptyAnswerPolicy;
+	/** What to tell the person when a plan's limit is reached; the core's own words when absent. */
+	rateLimitText?(info: AcpRateLimitInfo): string | undefined;
+}
+
+/** What a person reads when a provider reached a limit; `undefined` for any other error. */
+export function quotaMessage(adapter: Pick<AcpAdapter, "name" | "rateLimitText">, error: unknown): string | undefined {
+	if (!(error instanceof AcpQuotaError)) return undefined;
+	const own = adapter.rateLimitText?.(error.info);
+	if (own !== undefined) return own;
+	const ends = error.info.resetsAt === undefined ? "" : ` It resets at ${error.info.resetsAt}.`;
+	return `${adapter.name} limit reached.${ends}`;
 }
 
 /** One provider's streams over the ACP core. */
@@ -100,18 +122,23 @@ export function permissionAllowed(params: unknown, outcome: AcpPermissionOutcome
 	if (!Array.isArray(p?.options)) return false;
 	for (const option of p.options) {
 		const o = option as { optionId?: unknown; kind?: unknown } | null;
-		if (typeof o?.optionId === "string" && o.optionId === selected) return typeof o.kind === "string" && o.kind.startsWith("allow");
+		if (typeof o?.optionId === "string" && o.optionId === selected)
+			return typeof o.kind === "string" && o.kind.startsWith("allow");
 	}
 	return false;
 }
 
 /** Whether `params` offers a permission option whose kind starts with `prefix` (an allow, a reject). */
-export function permissionOption(params: unknown, test: (kind: string) => boolean): { optionId: string; kind: string } | undefined {
+export function permissionOption(
+	params: unknown,
+	test: (kind: string) => boolean,
+): { optionId: string; kind: string } | undefined {
 	const p = params as { options?: unknown } | null;
 	if (!Array.isArray(p?.options)) return undefined;
 	for (const option of p.options) {
 		const o = option as { optionId?: unknown; kind?: unknown } | null;
-		if (typeof o?.optionId === "string" && typeof o?.kind === "string" && test(o.kind)) return { optionId: o.optionId, kind: o.kind };
+		if (typeof o?.optionId === "string" && typeof o?.kind === "string" && test(o.kind))
+			return { optionId: o.optionId, kind: o.kind };
 	}
 	return undefined;
 }

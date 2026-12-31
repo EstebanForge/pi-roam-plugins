@@ -1,5 +1,19 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- Personal sign-ins answer only sessions where nobody but an owner of this Pi can write: `owner.ts` (`ownersAlone`) backs the shared provider facet's `authorize` check, which refuses a session worker's request otherwise with the plugin's `messages.othersHere` wording. Applies to Claude, Antigravity and Codex alike.
+- Bridged ACP sessions are remembered across worker restarts in the worker's private directory (`stateDir` in the stream options): a finished turn is saved with the adapter's session id, its folder and the transcript position, and the next call resumes it with ACP `session/resume` (`AcpClient.resumeSession`) sending only the new user message. Falls back to a fresh session with the whole transcript when the adapter can't resume it, the transcript was rewound or compacted, or another provider answered in between. Records older than a week are pruned; Stop and session cleanup forget them.
+- List prices for discovered models: `catalog` on the shared provider facet (pi.dev's provider id), `matchListed` (by id, else by name: "Opus 5.6" is "claude-opus-5-6") and `withListedCost`; the list is cached in the server's cache directory for four hours, with the bundled provider list as fallback. Costs are now Anthropic's/OpenAI's/Google's list prices rather than zero.
+- Reached limits are readable: a prompt error `-32003` or `errorKind: "rate_limit"` becomes `AcpQuotaError` carrying the window and reset time; `quotaMessage` and the adapter's optional `rateLimitText` word it for the chat; `quota/status_update` snapshots are kept on `AcpClient.quota()`.
+- `JsonRpcError` keeps a peer error's `code` and `data`.
+
+### Changed
+
+- `AcpProviderFacetOptions.messages.othersHere` is required, and the Claude, Antigravity and Codex plugins pass it. `AcpProviderFacetOptions.catalog` is optional.
+
 ## [0.2.0] - 2026-12-30
 
 ### Added

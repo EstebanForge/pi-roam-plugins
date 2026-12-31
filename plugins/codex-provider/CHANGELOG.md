@@ -1,5 +1,13 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- Personal sign-in answers only sessions where nobody but an owner can write; other sessions are refused with a note in the chat.
+- Models carry OpenAI's list prices from pi.dev's model list where ids or names match, refreshed every four hours and cached.
+- Sessions resume after a restart where the Codex adapter supports ACP `session/resume`; otherwise the whole transcript is sent again.
+
 ## [0.1.4] - 2026-12-30
 
 ### Changed

@@ -6,7 +6,11 @@ import readline from "node:readline";
 
 const send = (obj) => process.stdout.write(`${JSON.stringify(obj)}\n`);
 const baseOptions = [
-	{ id: "model", currentValue: "sonnet", options: [{ value: "sonnet" }, { value: "haiku" }, { value: "gemini-helium" }] },
+	{
+		id: "model",
+		currentValue: "sonnet",
+		options: [{ value: "sonnet" }, { value: "haiku" }, { value: "gemini-helium" }],
+	},
 	{ id: "effort", currentValue: "medium", options: [{ value: "low" }, { value: "medium" }, { value: "high" }] },
 	{ id: "thought_level", currentValue: "medium", options: [{ value: "low" }, { value: "medium" }, { value: "high" }] },
 ];
@@ -20,10 +24,23 @@ let pendingPermission = null;
 const rl = readline.createInterface({ input: process.stdin, crlfDelay: Number.POSITIVE_INFINITY });
 
 const thought = (sid, text) =>
-	send({ jsonrpc: "2.0", method: "session/update", params: { sessionId: sid, update: { sessionUpdate: "agent_thought_chunk", content: { type: "text", text } } } });
+	send({
+		jsonrpc: "2.0",
+		method: "session/update",
+		params: { sessionId: sid, update: { sessionUpdate: "agent_thought_chunk", content: { type: "text", text } } },
+	});
 const message = (sid, text) =>
-	send({ jsonrpc: "2.0", method: "session/update", params: { sessionId: sid, update: { sessionUpdate: "agent_message_chunk", content: { type: "text", text } } } });
-const finish = (id, usage) => send({ jsonrpc: "2.0", id, result: usage === undefined ? { stopReason: "end_turn" } : { stopReason: "end_turn", usage } });
+	send({
+		jsonrpc: "2.0",
+		method: "session/update",
+		params: { sessionId: sid, update: { sessionUpdate: "agent_message_chunk", content: { type: "text", text } } },
+	});
+const finish = (id, usage) =>
+	send({
+		jsonrpc: "2.0",
+		id,
+		result: usage === undefined ? { stopReason: "end_turn" } : { stopReason: "end_turn", usage },
+	});
 const usage = { inputTokens: 10, outputTokens: 5, totalTokens: 15 };
 
 rl.on("line", (line) => {
@@ -44,9 +61,26 @@ rl.on("line", (line) => {
 		send({ jsonrpc: "2.0", id: msg.id, result: { sessionId: "fake-session-1", configOptions } });
 		return;
 	}
+	if (msg.method === "session/resume") {
+		const sessionLog = process.env.FAKE_ACP_SESSION_LOG;
+		if (sessionLog) fs.appendFileSync(sessionLog, "resume\n");
+		if (process.env.FAKE_ACP_RESUME_FAIL === "1") {
+			send({ jsonrpc: "2.0", id: msg.id, error: { code: -32602, message: "no such session" } });
+			return;
+		}
+		meta = msg.params?._meta;
+		mcpCount = Array.isArray(msg.params?.mcpServers) ? msg.params.mcpServers.length : 0;
+		mcpServers = Array.isArray(msg.params?.mcpServers) ? msg.params.mcpServers : [];
+		send({ jsonrpc: "2.0", id: msg.id, result: { configOptions } });
+		return;
+	}
 	if (msg.method === "session/set_config_option") {
 		const configLog = process.env.FAKE_ACP_CONFIG_LOG;
-		if (configLog) fs.appendFileSync(configLog, `${JSON.stringify({ configId: msg.params.configId, value: msg.params.value })}\n`);
+		if (configLog)
+			fs.appendFileSync(
+				configLog,
+				`${JSON.stringify({ configId: msg.params.configId, value: msg.params.value })}\n`,
+			);
 		if (msg.params.configId === "model") {
 			model = msg.params.value;
 			// A model without effort (haiku) drops the effort option, as the real Claude adapter does.
@@ -61,6 +95,48 @@ rl.on("line", (line) => {
 	}
 	if (msg.method === "session/prompt") {
 		if (process.env.FAKE_ACP_CRASH_MID_TURN === "1") process.exit(2);
+		if (process.env.FAKE_ACP_QUOTA_UPDATE === "1") {
+			send({
+				jsonrpc: "2.0",
+				method: "quota/status_update",
+				params: {
+					pools: [
+						{
+							poolId: "plan",
+							label: "Plan usage",
+							meters: [
+								{
+									meterId: "five_hour",
+									label: "5-hour limit",
+									usedPercent: 42,
+									status: "ok",
+									resetsAt: "2026-12-25T17:30:00.000Z",
+								},
+							],
+						},
+					],
+				},
+			});
+		}
+		if (process.env.FAKE_ACP_QUOTA === "1") {
+			const seconds = Math.floor(Date.parse("2026-12-25T17:30:00Z") / 1000);
+			send({
+				jsonrpc: "2.0",
+				id: msg.id,
+				error: {
+					code: -32003,
+					message: "Quota exceeded",
+					data: {
+						poolId: "plan",
+						meterId: "five_hour",
+						resetsAt: "2026-12-25T17:30:00.000Z",
+						errorKind: "rate_limit",
+						rateLimit: { rateLimitType: "five_hour", resetsAt: seconds },
+					},
+				},
+			});
+			return;
+		}
 		const sid = msg.params.sessionId;
 		const text = msg.params?.prompt?.[0]?.text ?? "";
 		const log = process.env.FAKE_ACP_PROMPT_LOG;
@@ -81,7 +157,12 @@ rl.on("line", (line) => {
 			void fetch(server.url, {
 				method: "POST",
 				headers,
-				body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "read", arguments: { path: "x" } } }),
+				body: JSON.stringify({
+					jsonrpc: "2.0",
+					id: 1,
+					method: "tools/call",
+					params: { name: "read", arguments: { path: "x" } },
+				}),
 			})
 				.then((response) => response.json())
 				.then((json) => {
@@ -182,7 +263,12 @@ rl.on("line", (line) => {
 							{ optionId: "allow-once", kind: "allow_once", name: "Allow" },
 							{ optionId: "reject-once", kind: "reject_once", name: "Reject" },
 						];
-			send({ jsonrpc: "2.0", id: 99, method: "session/request_permission", params: { toolCall: { name: toolName }, options } });
+			send({
+				jsonrpc: "2.0",
+				id: 99,
+				method: "session/request_permission",
+				params: { toolCall: { name: toolName }, options },
+			});
 			pendingPermission = (result) => {
 				const outcome = result?.outcome?.optionId ?? result?.outcome?.outcome ?? "none";
 				message(sid, `model=${model} perm=${outcome} mcp=${mcpCount} meta=${meta === undefined ? "none" : "yes"}`);

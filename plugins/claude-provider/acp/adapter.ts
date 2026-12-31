@@ -5,9 +5,18 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { type AcpAdapter, type AcpPermissionOutcome, bridgePermissionOutcome } from "@estebanforge/pi-roam-acp-core/adapter";
-import { AcpClient, type AcpConfigOption, parseConfigOptions } from "@estebanforge/pi-roam-acp-core/client";
-import { parseClaudeCatalog, type DiscoveredClaudeModel, toClaudeEffort } from "./models.ts";
+import {
+	type AcpAdapter,
+	type AcpPermissionOutcome,
+	bridgePermissionOutcome,
+} from "@estebanforge/pi-roam-acp-core/adapter";
+import {
+	AcpClient,
+	type AcpConfigOption,
+	type AcpRateLimitInfo,
+	parseConfigOptions,
+} from "@estebanforge/pi-roam-acp-core/client";
+import { type DiscoveredClaudeModel, parseClaudeCatalog, toClaudeEffort } from "./models.ts";
 
 export const ADAPTER_PACKAGE = "@agentclientprotocol/claude-agent-acp";
 export const ADAPTER_VERSION = "0.120.1";
@@ -52,6 +61,32 @@ export function permissionOutcome(params: unknown): AcpPermissionOutcome {
 	return bridgePermissionOutcome(params, isBridgeTool);
 }
 
+const LIMIT_NAMES: Readonly<Record<string, string>> = {
+	five_hour: "5-hour",
+	seven_day: "weekly",
+	seven_day_opus: "weekly Opus",
+	seven_day_sonnet: "weekly Sonnet",
+};
+
+/** When a limit ends: a time today, or the day too, and how far off that is. */
+function endingAt(at: number, now: number): string {
+	const time = new Date(at).toLocaleTimeString("en", { hour: "numeric", minute: "2-digit" });
+	const day = new Date(at).toLocaleDateString("en", { weekday: "long", month: "long", day: "numeric" });
+	const sameDay = new Date(at).toDateString() === new Date(now).toDateString();
+	const minutes = Math.max(1, Math.round((at - now) / 60_000));
+	const span = minutes < 60 ? `in ${minutes} min` : minutes < 24 * 60 ? `in ${Math.round(minutes / 60)} h` : undefined;
+	return `${sameDay ? time : `${day}, ${time}`}${span === undefined ? "" : ` (${span})`}`;
+}
+
+/** What the person reads when their Claude plan's limit is reached, and when it ends. */
+export function rateLimitMessage(info: AcpRateLimitInfo, now: number = Date.now()): string {
+	const which = LIMIT_NAMES[info.rateLimitType ?? ""];
+	const what = `Your Claude plan's ${which === undefined ? "" : `${which} `}limit is reached.`;
+	const at = info.resetsAt === undefined ? Number.NaN : Date.parse(info.resetsAt);
+	if (!Number.isFinite(at)) return `${what} Another model goes on until it ends.`;
+	return `${what} It ends ${endingAt(at, now)}. Another model goes on until then.`;
+}
+
 /** Told to the agent when tools are bridged: use the MCP tools, not its native ones. */
 const TOOLS_NOTE =
 	"\n\nTools: use only the MCP tools listed by the pi_roam server (your own native file and shell tools are disabled; calls to them are refused). Call the tools you need, wait for their results, then continue.";
@@ -74,9 +109,14 @@ export const claudeAdapter: AcpAdapter<DiscoveredClaudeModel> = {
 	permissionOutcome,
 	modelOption: (model, options) => ({ id: "model", value: options.discovered?.configValue ?? model.id }),
 	effortOption: (options) => {
-		const effort = toClaudeEffort(options.reasoning, options.discovered?.efforts ?? [], options.discovered?.defaultEffort);
+		const effort = toClaudeEffort(
+			options.reasoning,
+			options.discovered?.efforts ?? [],
+			options.discovered?.defaultEffort,
+		);
 		return effort === undefined ? undefined : { id: "effort", value: effort };
 	},
+	rateLimitText: (info) => rateLimitMessage(info),
 	emptyAnswer: {
 		maxRetries: 2,
 		nudge: (refusedNative) =>

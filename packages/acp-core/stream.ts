@@ -9,13 +9,13 @@ import {
 	type Api,
 	type AssistantMessage,
 	type AssistantMessageEventStream,
-	type Model,
-	type TranscriptContext,
 	calculateCost,
 	createAssistantMessageEventStream,
 	getCurrentTools,
+	type Model,
+	type TranscriptContext,
 } from "@earendil-works/pi-roam/v1/worker";
-import type { AcpAdapter, AcpProvider, AcpStreamOptions } from "./adapter.ts";
+import { type AcpAdapter, type AcpProvider, type AcpStreamOptions, quotaMessage } from "./adapter.ts";
 import { streamAcpBridged } from "./bridged-stream.ts";
 import { AcpClient } from "./client.ts";
 import { applyModelOptions } from "./options.ts";
@@ -209,7 +209,7 @@ export function streamAcpText<D>(
 			stream.end(output);
 		} catch (err) {
 			closeActiveBlock();
-			const message = err instanceof Error ? err.message : String(err);
+			const message = quotaMessage(adapter, err) ?? (err instanceof Error ? err.message : String(err));
 			output.stopReason = options?.signal?.aborted ? "aborted" : "error";
 			output.errorMessage = redactText(message);
 			stream.push({ type: "error", reason: output.stopReason, error: output });

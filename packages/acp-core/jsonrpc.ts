@@ -6,6 +6,19 @@ export interface JsonRpcErrorShape {
 	data?: unknown;
 }
 
+/** An error the peer answered: its code and data kept, for callers that act on them. */
+export class JsonRpcError extends Error {
+	readonly code: number;
+	readonly data: unknown;
+
+	constructor(message: string, code: number, data?: unknown) {
+		super(message);
+		this.name = "JsonRpcError";
+		this.code = code;
+		this.data = data;
+	}
+}
+
 export interface JsonRpcIncoming {
 	id?: number | string | null;
 	method?: string;
@@ -160,7 +173,13 @@ export class JsonRpcSession {
 			this.#pending.delete(msg.id);
 			if (pending.timer) clearTimeout(pending.timer);
 			if (msg.error) {
-				pending.reject(new Error(`${pending.method}: ${msg.error.message} (${msg.error.code})`));
+				pending.reject(
+					new JsonRpcError(
+						`${pending.method}: ${msg.error.message} (${msg.error.code})`,
+						msg.error.code,
+						msg.error.data,
+					),
+				);
 				return;
 			}
 			pending.resolve(msg.result);

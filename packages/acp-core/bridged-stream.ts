@@ -11,29 +11,26 @@ import {
 	type Api,
 	type AssistantMessage,
 	type AssistantMessageEventStream,
+	calculateCost,
+	createAssistantMessageEventStream,
+	getCurrentTools,
 	type Model,
+	registerSessionResourceCleanup,
 	type Tool,
 	type ToolCall,
 	type ToolResultMessage,
 	type TranscriptContext,
-	calculateCost,
-	createAssistantMessageEventStream,
-	getCurrentTools,
-	registerSessionResourceCleanup,
 } from "@earendil-works/pi-roam/v1/worker";
-import {
-	type AcpAdapter,
-	type AcpStreamOptions,
-	permissionAllowed,
-} from "./adapter.ts";
+import { type AcpAdapter, type AcpStreamOptions, permissionAllowed, quotaMessage } from "./adapter.ts";
 import {
 	type AgentSession,
-	type McpContent,
-	type McpToolResult,
+	allSessions,
 	dropAllSessions,
 	dropSession,
 	ensureMcpServer,
 	getSession,
+	type McpContent,
+	type McpToolResult,
 	mcpServerEntry,
 	newSessionRecord,
 	rejectCall,
@@ -41,8 +38,24 @@ import {
 } from "./bridge.ts";
 import { AcpClient, type AcpPromptResult } from "./client.ts";
 import { applyModelOptions } from "./options.ts";
-import { buildPromptText, clipPromptText, emptyUsage, lastUserText, mapStopReason, PROMPT_BUDGET_BYTES } from "./prompt-text.ts";
+import {
+	buildPromptText,
+	clipPromptText,
+	emptyUsage,
+	lastUserText,
+	mapStopReason,
+	PROMPT_BUDGET_BYTES,
+} from "./prompt-text.ts";
 import { redactText } from "./redact.ts";
+import {
+	forgetSaved,
+	pruneSaved,
+	readSaved,
+	type SavedSession,
+	sessionCwd,
+	sessionKey,
+	writeSaved,
+} from "./session-store.ts";
 import { synthesizeUsage } from "./usage-estimate.ts";
 
 /** How long a parked session waits for Pi Roam's tool result before the agent is closed. */
@@ -63,11 +76,20 @@ function emittedOf(session: AgentSession): Set<string> {
 	return set;
 }
 
+/** Forgets what was kept of `session` across restarts (the Pi session is over). */
+function forgetSessionFiles(session: AgentSession): void {
+	if (session.stateDir !== undefined && session.stateKey !== undefined)
+		void forgetSaved(session.stateDir, session.stateKey).catch(() => {});
+}
+
 registerSessionResourceCleanup((sessionId) => {
 	if (sessionId === undefined) {
+		for (const session of allSessions()) forgetSessionFiles(session);
 		dropAllSessions();
 		return;
 	}
+	const session = getSession(sessionId);
+	if (session !== undefined) forgetSessionFiles(session);
 	void closeSession(sessionId);
 });
 
@@ -97,12 +119,20 @@ async function openSession<D>(
 	model: Model<Api>,
 	options: AcpStreamOptions<D>,
 	tools: readonly Tool[],
+	resume?: SavedSession,
 ): Promise<AgentSession> {
 	const env = options.env ?? {};
 	const spec = adapter.spawn(env);
 	const port = await ensureMcpServer();
-	const tempCwd = fs.mkdtempSync(path.join(os.tmpdir(), "acp-"));
-	const cwd = options.cwd ?? tempCwd;
+	const stateDir = options.stateDir;
+	const stateKey = stateDir === undefined ? undefined : sessionKey(adapter.name, sessionId);
+	const persistent = stateDir !== undefined && stateKey !== undefined ? sessionCwd(stateDir, stateKey) : undefined;
+	// A throwaway folder only when nothing is kept across restarts.
+	const tempCwd = persistent === undefined ? fs.mkdtempSync(path.join(os.tmpdir(), "acp-")) : undefined;
+	const cwd =
+		resume !== undefined && fs.existsSync(resume.cwd)
+			? resume.cwd
+			: (options.cwd ?? persistent ?? tempCwd ?? os.tmpdir());
 	let created: AgentSession | undefined;
 	const client = new AcpClient({
 		spawn: spec,
@@ -123,22 +153,78 @@ async function openSession<D>(
 		// Registered before session/new: the agent may list the tools as soon as the session opens.
 		session = newSessionRecord(sessionId, client, tempCwd);
 		session.tools = [...tools];
+		session.cwd = cwd;
+		if (stateDir !== undefined && stateKey !== undefined) {
+			session.stateDir = stateDir;
+			session.stateKey = stateKey;
+		}
 		created = session;
+		if (resume !== undefined) {
+			try {
+				// Resume the conversation where the agent left it: no transcript is sent again, and its cache stays warm.
+				const resumed = await client.resumeSession(resume.acpSessionId, cwd, adapter.newSessionMeta?.());
+				session.acpSessionId = resume.acpSessionId;
+				session.configOptions = resumed.configOptions;
+				session.started = true;
+				session.messageCount = resume.messageCount;
+				session.lastTimestamp = resume.lastTimestamp;
+				session.appliedOptions = undefined;
+				return session;
+			} catch {
+				// Gone, or this adapter can't resume it: begin anew with the whole transcript.
+				dropSession(session);
+				await client.close().catch(() => {});
+				if (tempCwd !== undefined) {
+					try {
+						fs.rmSync(tempCwd, { recursive: true, force: true });
+					} catch {
+						// Best-effort temp directory cleanup.
+					}
+				}
+				return openSession(adapter, sessionId, model, options, tools);
+			}
+		}
 		const newSession = await client.newSession(cwd, adapter.newSessionMeta?.());
 		session.acpSessionId = newSession.sessionId;
-		session.configOptions = await applyModelOptions(adapter, client, newSession.sessionId, newSession.configOptions, model, options);
+		session.configOptions = await applyModelOptions(
+			adapter,
+			client,
+			newSession.sessionId,
+			newSession.configOptions,
+			model,
+			options,
+		);
 		session.appliedOptions = optionKey(adapter, model, options);
+		if (stateDir !== undefined) void pruneSaved(stateDir).catch(() => {});
 		return session;
 	} catch (error) {
 		if (session !== undefined) dropSession(session);
 		await client.close().catch(() => {});
-		try {
-			fs.rmSync(tempCwd, { recursive: true, force: true });
-		} catch {
-			// Best-effort temp directory cleanup.
+		if (tempCwd !== undefined) {
+			try {
+				fs.rmSync(tempCwd, { recursive: true, force: true });
+			} catch {
+				// Best-effort temp directory cleanup.
+			}
 		}
 		throw error;
 	}
+}
+
+/** Whether `context` no longer holds the turn a saved session ends at: rewound, compacted, or another provider answered. */
+function divergedFromSaved(record: SavedSession, context: TranscriptContext, model: Model<Api>): boolean {
+	const boundary = context.messages.findIndex(
+		(msg) => (msg as { readonly timestamp?: number }).timestamp === record.lastTimestamp,
+	);
+	if (boundary < 0 || boundary > record.messageCount - 1) return true;
+	for (let index = boundary + 1; index < context.messages.length; index++) {
+		const msg = context.messages[index] as
+			| { readonly role?: unknown; readonly api?: unknown; readonly provider?: unknown }
+			| undefined;
+		if (msg?.role !== "assistant") continue;
+		if (msg.api !== model.api || msg.provider !== model.provider) return true;
+	}
+	return false;
 }
 
 function mcpResultOf(msg: ToolResultMessage): McpToolResult {
@@ -178,7 +264,12 @@ function abortablePause(ms: number, signal: AbortSignal | undefined): Promise<vo
 function optionKey<D>(adapter: AcpAdapter<D>, model: Model<Api>, options: AcpStreamOptions<D>): string {
 	const modelChoice = adapter.modelOption(model, options);
 	const effortChoice = adapter.effortOption(options);
-	return JSON.stringify([modelChoice?.id ?? "", modelChoice?.value ?? "", effortChoice?.id ?? "", effortChoice?.value ?? ""]);
+	return JSON.stringify([
+		modelChoice?.id ?? "",
+		modelChoice?.value ?? "",
+		effortChoice?.id ?? "",
+		effortChoice?.value ?? "",
+	]);
 }
 
 /** Reapplies the model and effort options when they changed since the session last had them (a live conversation). */
@@ -216,7 +307,9 @@ function transcriptDiverged(session: AgentSession, context: TranscriptContext, m
 	// The live session only knows the turns it was sent. An assistant message from another provider or API means a
 	// different model answered in between (a mid-conversation model switch), which this session never saw.
 	for (let index = boundary + 1; index < context.messages.length; index++) {
-		const msg = context.messages[index] as { readonly role?: unknown; readonly api?: unknown; readonly provider?: unknown } | undefined;
+		const msg = context.messages[index] as
+			| { readonly role?: unknown; readonly api?: unknown; readonly provider?: unknown }
+			| undefined;
 		if (msg?.role !== "assistant") continue;
 		if (msg.api !== model.api || msg.provider !== model.provider) return true;
 	}
@@ -318,6 +411,8 @@ export function streamAcpBridged<D>(
 			const session = getSession(sessionId);
 			if (session === undefined) return;
 			session.turn = undefined;
+			// A turn cut short: the next call starts fresh rather than resume a half-answered one.
+			forgetSessionFiles(session);
 			void closeSession(sessionId);
 		};
 		options.signal?.addEventListener("abort", onAbort, { once: true });
@@ -338,7 +433,12 @@ export function streamAcpBridged<D>(
 				};
 				output.content.push(toolCall);
 				stream.push({ type: "toolcall_start", contentIndex: index, partial: output });
-				stream.push({ type: "toolcall_delta", contentIndex: index, delta: JSON.stringify(call.args), partial: output });
+				stream.push({
+					type: "toolcall_delta",
+					contentIndex: index,
+					delta: JSON.stringify(call.args),
+					partial: output,
+				});
 				stream.push({ type: "toolcall_end", contentIndex: index, toolCall, partial: output });
 			}
 			const est = synthesizeUsage("", textBuf, thoughtBuf);
@@ -444,7 +544,15 @@ export function streamAcpBridged<D>(
 				}
 			}
 
-			if (session === undefined) session = await openSession(adapter, sessionId, model, options, tools);
+			let saved: SavedSession | undefined;
+			if (session === undefined && options.stateDir !== undefined) {
+				const record = readSaved(options.stateDir, sessionKey(adapter.name, sessionId));
+				const last = context.messages[context.messages.length - 1] as { readonly role?: unknown } | undefined;
+				// Only a new user turn goes on from a saved session: a parked tool loop keeps its session in memory.
+				if (record !== undefined && last?.role === "user" && !divergedFromSaved(record, context, model))
+					saved = record;
+			}
+			if (session === undefined) session = await openSession(adapter, sessionId, model, options, tools, saved);
 			let active: AgentSession = session;
 			active.tools = tools;
 
@@ -482,7 +590,9 @@ export function streamAcpBridged<D>(
 					thoughtBuf = "";
 					active.refusedNative = false;
 					active.started = true;
-					const last = context.messages[context.messages.length - 1] as { readonly timestamp?: number } | undefined;
+					const last = context.messages[context.messages.length - 1] as
+						| { readonly timestamp?: number }
+						| undefined;
 					active.messageCount = context.messages.length;
 					active.lastTimestamp = last?.timestamp;
 					const turn: { promise: Promise<AcpPromptResult>; done: boolean } = {
@@ -550,7 +660,7 @@ export function streamAcpBridged<D>(
 				try {
 					result = await turn.promise;
 				} catch (error) {
-					const message = error instanceof Error ? error.message : String(error);
+					const message = quotaMessage(adapter, error) ?? (error instanceof Error ? error.message : String(error));
 					await closeSession(sessionId);
 					finishError(redactText(message));
 					return;
@@ -616,7 +726,8 @@ export function streamAcpBridged<D>(
 				);
 				// A refused native tool can leave the prompt cancelled (Codex answers the only reject option with cancel) or
 				// with only thoughts (Antigravity's cascade): continue the same session with a corrective prompt.
-				const nativeCancelled = result.stopReason === "cancelled" && active.refusedNative === true && options.signal?.aborted !== true;
+				const nativeCancelled =
+					result.stopReason === "cancelled" && active.refusedNative === true && options.signal?.aborted !== true;
 				if ((mapped.stopReason === "stop" && !answered) || (nativeCancelled && !answered)) {
 					// The agent ended the prompt with only thoughts (for example after a refused native tool cancelled its
 					// cascade): continue the same session with a corrective prompt before reporting a failure.
@@ -635,6 +746,16 @@ export function streamAcpBridged<D>(
 				if (mapped.stopReason === "aborted" || mapped.stopReason === "error") {
 					stream.push({ type: "error", reason: mapped.stopReason, error: output });
 				} else {
+					// Remembered for a restarted worker: the next turn resumes this session instead of sending it all again.
+					if (active.stateDir !== undefined && active.stateKey !== undefined && active.acpSessionId !== "") {
+						await writeSaved(active.stateDir, active.stateKey, {
+							acpSessionId: active.acpSessionId,
+							cwd: active.cwd ?? "",
+							messageCount: context.messages.length + 1,
+							lastTimestamp: output.timestamp,
+							updatedAt: Date.now(),
+						}).catch(() => {});
+					}
 					stream.push({ type: "done", reason: mapped.stopReason, message: output });
 					armTtl(active);
 				}
@@ -642,7 +763,7 @@ export function streamAcpBridged<D>(
 				return;
 			}
 		} catch (error) {
-			const message = error instanceof Error ? error.message : String(error);
+			const message = quotaMessage(adapter, error) ?? (error instanceof Error ? error.message : String(error));
 			finishError(redactText(message));
 		} finally {
 			options.signal?.removeEventListener("abort", onAbort);

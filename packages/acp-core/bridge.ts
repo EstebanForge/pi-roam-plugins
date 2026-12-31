@@ -37,7 +37,13 @@ export type AgentSession = {
 	/** Whether the full transcript went to the agent already (later turns send only the new user message). */
 	started: boolean;
 	closed: boolean;
+	/** The folder the agent runs in (stable across restarts when a state directory was given). */
+	cwd?: string;
+	/** A throwaway folder, removed when the session closes. */
 	tempCwd?: string;
+	/** Where the session is remembered between turns, and its key there (a worker's own directory). */
+	stateDir?: string;
+	stateKey?: string;
 	ttl?: NodeJS.Timeout;
 	/** The in-flight the agent prompt, kept across parked stream calls. */
 	turn?: { promise: Promise<AcpPromptResult>; done: boolean };
@@ -102,7 +108,7 @@ export function mcpServerEntry(session: AgentSession, port: number) {
 }
 
 /** A new session record for `sessionId`, registered on the MCP server's routes. */
-export function newSessionRecord(sessionId: string, client: AcpClient, tempCwd: string): AgentSession {
+export function newSessionRecord(sessionId: string, client: AcpClient, tempCwd?: string): AgentSession {
 	const session: AgentSession = {
 		sessionId,
 		token: crypto.randomBytes(16).toString("hex"),
@@ -112,7 +118,7 @@ export function newSessionRecord(sessionId: string, client: AcpClient, tempCwd: 
 		pending: new Map(),
 		started: false,
 		closed: false,
-		tempCwd,
+		...(tempCwd === undefined ? {} : { tempCwd }),
 	};
 	sessions.set(sessionId, session);
 	routes.set(session.token, session);
@@ -124,6 +130,11 @@ export function getSession(sessionId: string): AgentSession | undefined {
 	return session?.closed === true ? undefined : session;
 }
 
+/** Every live session (worker cleanup). */
+export function allSessions(): AgentSession[] {
+	return [...sessions.values()];
+}
+
 /** Forgets `session`, answering its parked calls with an error. Does not close the the agent client. */
 export function dropSession(session: AgentSession): void {
 	if (session.closed) return;
@@ -132,7 +143,10 @@ export function dropSession(session: AgentSession): void {
 	sessions.delete(session.sessionId);
 	routes.delete(session.token);
 	for (const call of session.pending.values()) {
-		call.respond({ content: [{ type: "text", text: "The tool call was cancelled: the session closed." }], isError: true });
+		call.respond({
+			content: [{ type: "text", text: "The tool call was cancelled: the session closed." }],
+			isError: true,
+		});
 	}
 	session.pending.clear();
 }
@@ -258,10 +272,9 @@ function handleMessage(raw: unknown, session: AgentSession, res: http.ServerResp
 			return;
 		case "tools/call": {
 			const name = typeof params.name === "string" ? params.name : "";
-			const args = (typeof params.arguments === "object" && params.arguments !== null ? params.arguments : {}) as Record<
-				string,
-				unknown
-			>;
+			const args = (
+				typeof params.arguments === "object" && params.arguments !== null ? params.arguments : {}
+			) as Record<string, unknown>;
 			const toolCallId = `pi_roam_${crypto.randomUUID()}`;
 			const call: PendingCall = {
 				toolCallId,
