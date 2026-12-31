@@ -25,11 +25,13 @@ Plugins for [Pi Roam](https://github.com/earendil-works/pi/tree/main/apps/roam).
 | [Observational Memory](plugins/observational-memory/README.md) | Background observations and reflections; compaction summarizes from them |
 | [Quotas](plugins/quotas/README.md) | Provider quota cards (Claude, Codex, GitHub Copilot, Antigravity, Zai GLM, MiniMax, Fireworks Nexus) with a CPU/RAM System card, plus server-saved provider toggles and ordering |
 | [Redact Secrets](plugins/redact-secrets/README.md) | Redacts secrets, certificates, PII and connection strings from tool output before the model sees them |
+| [Replies](plugins/replies/README.md) | Suggests replies and actions above the message box, and marks the words that matter most in an answer |
 | [RTK Optimizer](plugins/rtk-optimizer/README.md) | Rewrites bash commands to their rtk equivalents and compacts noisy tool output |
 | [Session Auto Name](plugins/session-auto-name/README.md) | Names a session from its first message with a small model call |
 | [Slack](plugins/slack-me/README.md) | Slack tools that act as you |
 | [Theme: Catppuccin Mocha](plugins/theme-catppuccin-mocha/README.md) | Applies the Catppuccin Mocha palette to Pi Roam dark mode |
 | [Todos](plugins/todos/README.md) | Session-owned task lists with open-task reinjection |
+| [Visual Answers](plugins/visuals/README.md) | Tables, charts, drawings, forms and small tools in agent answers, plus pictures and short films |
 | [Voice Input](plugins/voice-input/README.md) | Dictate into the composer with the plugin's own Parakeet speech server on this machine, a given address, or the browser's recognizer |
 | [Web Providers](plugins/web-providers/README.md) | Web search, contents, grounded answers and research routed per tool through Exa and Brave |
 | [Zendesk](plugins/zendesk-me/README.md) | Zendesk Support read tools |

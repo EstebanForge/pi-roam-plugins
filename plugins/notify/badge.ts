@@ -1,0 +1,3 @@
+// Pi's mark in white on nothing (96 by 96), for the status bar of an Android phone, which draws only a picture's shape.
+export const BADGE_PNG =
+	"iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAQAAABIkb+zAAAAeUlEQVR42u3bwQkAIAwDwOy/tK6gYBXptQOEexbSjPy9AQAAAAAAAACoANwcAAAAAAAAAAAAAAAAgF3ASgQAAAAAAAAAAAAAAADAq5OyGAkAAAAAAAAAAAAAANAUcKo8CQAAAAAAAAAAAAAAAOCTDwAAAAAAAKAXYAI/JnopogYXnAAAAABJRU5ErkJggg==";

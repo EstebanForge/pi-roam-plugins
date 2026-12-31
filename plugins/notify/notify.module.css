@@ -1,0 +1,86 @@
+/* The offer: one quiet line under the message box. */
+.offer {
+	/* After what others put in the same place: suggested replies stay the first row there. */
+	order: 1;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	inline-size: 100%;
+	min-block-size: 36px;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.offer > svg {
+	flex: none;
+	inline-size: 16px;
+	block-size: 16px;
+}
+
+/* What can be pressed is ink, 16 from the words that only say. */
+.offer > .on[class] {
+	padding-inline: 8px;
+	color: var(--semantic-color-text-primary);
+	font: var(--semantic-typography-ui-secondary);
+	font-weight: 500;
+}
+
+/* A finger's room around what is as small as the line. */
+.offer > button {
+	position: relative;
+	flex: none;
+}
+
+.offer > button::after {
+	content: "";
+	position: absolute;
+	inset: -10px;
+}
+
+.said {
+	flex: 1;
+	min-inline-size: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+/* What went wrong is said whole. */
+.said[data-failed] {
+	white-space: normal;
+}
+
+/* The iPhone's steps: rows as every sheet of Pi's has, a number for the icon. */
+.steps {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+	padding-block-end: 16px;
+}
+
+.number {
+	display: grid;
+	place-items: center;
+	inline-size: 20px;
+	block-size: 20px;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-label);
+}
+
+.wide {
+	inline-size: 100%;
+	min-block-size: 44px;
+}
+
+/* A time reads as the row's value. */
+.time {
+	border: 0;
+	background: none;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-primary);
+	text-align: end;
+}
+
+.failure {
+	list-style: none;
+}
