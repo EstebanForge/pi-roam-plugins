@@ -119,6 +119,10 @@
 	background: var(--semantic-color-background-fill-ghost-hover);
 }
 
+.optionRowSelected:hover:not(:disabled) {
+	background: var(--semantic-color-background-fill-selected-hover);
+}
+
 .optionRow:focus-visible {
 	outline: var(--semantic-dimension-border-width-focus-ring) solid var(--semantic-color-focus-ring);
 	outline-offset: -1px;
@@ -131,6 +135,27 @@
 
 .optionRowSelected {
 	border-color: var(--semantic-color-border-primary);
+	background: var(--semantic-color-background-fill-selected);
+	color: var(--semantic-color-text-on-primary-fill);
+}
+
+/* On the filled selected row, the secondary text (description, shortcut) must use the on-fill color too, or it turns
+   illegible against the blue fill (the graphite secondary text is meant for the page background). */
+.optionRowSelected .optionLabel,
+.optionRowSelected .optionDescription,
+.optionRowSelected .shortcut {
+	color: var(--semantic-color-text-on-primary-fill);
+}
+
+/* The indicator flips on the filled row: a white disc with the fill color as the dot/check. */
+.optionRowSelected .indicatorRadio,
+.optionRowSelected .indicatorCheck {
+	border-color: var(--semantic-color-icon-on-primary-fill);
+	background: var(--semantic-color-icon-on-primary-fill);
+	color: var(--semantic-color-background-fill-selected);
+}
+
+.optionRowSelected .radioDot {
 	background: var(--semantic-color-background-fill-selected);
 }
 

@@ -53,9 +53,8 @@ export const AskUserQuestion = askUserQuestionPlugin.request("question", {
 	workerRaise: true,
 	notice: false,
 	title: "Answer the agent's questions",
-	describe: ({ questions }) => {
-		const first = questions[0]?.question ?? "";
-		return questions.length === 1 ? first : `${first} (+${questions.length - 1} more)`;
-	},
+	// The card heading under the title: a count, not the first question, because the questionnaire form below already
+	// shows each question (repeating the first one read twice on every single-question card).
+	describe: ({ questions }) => (questions.length === 1 ? "1 question" : `${questions.length} questions`),
 	waiting: "Waiting for a person to answer the agent's questions",
 });

@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- the selected option row uses the on-fill text color for its label, description and shortcut (the secondary text was illegible against the blue selected fill), hovers with the selected hover fill, and flips its radio/check indicator to a white disc with a fill-colored dot or check.
+- the card heading is a question count ("1 question", "3 questions") instead of the first question's text, which the questionnaire form below already shows (every card read the first question twice).
+
 ## [0.2.0] - 2026-12-28
 
 ### Changed

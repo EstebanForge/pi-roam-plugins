@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { buildEnvelope, declineEnvelope, formatAnswerScalar, validateQuestionnaire } from "../lib/questionnaire.ts";
-import type { QuestionnaireInput } from "../contract.ts";
+import { AskUserQuestion, type QuestionnaireInput } from "../contract.ts";
 
 const input: QuestionnaireInput = {
 	questions: [
@@ -17,6 +17,15 @@ const input: QuestionnaireInput = {
 };
 
 describe("ask-user-question", () => {
+	it("describes the request by question count, not by repeating the first question", () => {
+		assert.equal(AskUserQuestion.describeInput(input), "1 question");
+		assert.equal(
+			AskUserQuestion.describeInput({ questions: [input.questions[0]!, { ...input.questions[0]!, question: "Which runtime?", header: "Runtime" }] }),
+			"2 questions",
+		);
+		assert.equal(AskUserQuestion.describeInput(input).includes("Which library?"), false);
+	});
+
 	it("validates the upstream limits", () => {
 		assert.equal(validateQuestionnaire(input).ok, true);
 		assert.deepEqual(validateQuestionnaire({ questions: [] }), { ok: false, error: "no_questions", message: "Error: At least one question is required" });
