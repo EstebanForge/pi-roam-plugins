@@ -122,6 +122,8 @@
 	align-items: baseline;
 	justify-content: space-between;
 	gap: var(--semantic-dimension-space-gap-small);
+	/* Align the label and the hint with the text inside the text area below, not with its border. */
+	padding-inline: calc(var(--semantic-dimension-space-control-padding-inline-small) - var(--semantic-dimension-border-width-default));
 }
 
 .draftLabel {

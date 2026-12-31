@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- the draft header ("Commit message" / "Editable") is padded inline to line up with the text inside the text area below instead of sitting flush on its border.
+- the result card's Open link is a borderless, row-height action: its own border no longer clashes with the file card's border or overflows the row's height.
+
 ## [0.3.0] - 2026-12-30
 
 ### Added
