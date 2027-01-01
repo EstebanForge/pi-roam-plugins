@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- The dictation button sits 8px clear of Send in the composer, so a tap between them misses both.
+
 ## [0.2.0] - 2026-12-31
 
 - Adds Maui's layout and icons (from https://github.com/tanishqkancharla/pi-roam-maui, MIT) over the Catppuccin Mocha palette: `maui.module.css`, `controls.module.css`, `shell.module.css`, `tabs.module.css`, `surfaces.module.css`, `details.module.css`, `icons.module.css`, and the icon masks.

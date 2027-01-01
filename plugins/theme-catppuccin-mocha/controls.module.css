@@ -209,6 +209,10 @@
 			block-size: var(--maui-composer-icon, 16px);
 		}
 	}
+	/* Keep the dictation button clear of Send: a tap between them should miss both. */
+	[data-composer-field] [data-voice-input="button"] {
+		margin-inline-end: 8px;
+	}
 	[data-composer-field] [data-icon-button][data-composer-attach] {
 		background-color: color-mix(in srgb, var(--maui-gray12) 7%, transparent);
 		color: var(--maui-gray11);
