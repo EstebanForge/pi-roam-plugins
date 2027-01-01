@@ -61,7 +61,7 @@ function ArchiveRailLink(_props: { readonly root: WorkspaceId }) {
 
 const ARCHIVE_RAIL_SECTION: CodingRailSection = {
 	slot: "body",
-	part: "estebanforge.archive.rail",
+	part: "estebanforge.betterarchive.rail",
 	order: 90,
 	component: ArchiveRailLink,
 };

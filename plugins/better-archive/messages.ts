@@ -1,6 +1,6 @@
-import { archivePlugin } from "./plugin.ts";
+import { betterArchivePlugin } from "./plugin.ts";
 
-export const messages = archivePlugin.messages({
+export const messages = betterArchivePlugin.messages({
 	en: {
 		app: "Archive",
 		railLink: "Archive",

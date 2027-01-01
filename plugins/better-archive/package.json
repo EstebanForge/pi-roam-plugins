@@ -1,12 +1,12 @@
 {
-	"name": "@estebanforge/pi-roam-archive",
+	"name": "@estebanforge/pi-roam-better-archive",
 	"version": "0.1.0",
-	"description": "An Archive link in the Coding sidebar that opens a card list of archived chats, with Restore and Delete.",
+	"description": "A Better archive link in the Coding sidebar that opens a card list of archived chats, with Restore and Delete.",
 	"license": "MIT",
 	"repository": {
 		"type": "git",
 		"url": "git+https://github.com/EstebanForge/pi-roam-plugins.git",
-		"directory": "plugins/archive"
+		"directory": "plugins/better-archive"
 	},
 	"type": "module",
 	"exports": {

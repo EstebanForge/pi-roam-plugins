@@ -15,14 +15,14 @@ import {
 import { OneThing } from "@earendil-works/pi-roam/v1/server";
 import { type KindServer, kindServer, within } from "@earendil-works/pi-roam/v1/testing";
 import { ArchiveBoard } from "../contract.ts";
-import { archivePlugin } from "../plugin.ts";
+import { betterArchivePlugin } from "../plugin.ts";
 import archiveServer from "../server.ts";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 
 let k: KindServer<typeof ArchiveBoard>;
 beforeEach(async () => {
-	k = await kindServer({ name: archivePlugin.name, root: ROOT, server: archiveServer }, ArchiveBoard, context);
+	k = await kindServer({ name: betterArchivePlugin.name, root: ROOT, server: archiveServer }, ArchiveBoard, context);
 });
 afterEach(() => k.close());
 

@@ -1,12 +1,12 @@
 import { obj, viewer } from "@earendil-works/pi-roam/v1";
 import { messages } from "./messages.ts";
-import { archivePlugin } from "./plugin.ts";
+import { betterArchivePlugin } from "./plugin.ts";
 
 /**
  * The archive board: one fixed thing seeded in Pi. The rail link opens it inside Coding, whose frame owns the real
  * rail and draws the board in its main area.
  */
-export const ArchiveBoard = archivePlugin.thing("board", {
+export const ArchiveBoard = betterArchivePlugin.thing("board", {
 	version: 1,
 	input: obj({}),
 	seed: { name: "Archive", input: {} },
@@ -17,4 +17,4 @@ export const ArchiveBoard = archivePlugin.thing("board", {
 });
 
 /** The board's one view: the archived chats page, hosted by Coding's main area. */
-export const ArchiveBoardView = archivePlugin.view("board");
+export const ArchiveBoardView = betterArchivePlugin.view("board");

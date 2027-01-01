@@ -1,9 +1,0 @@
-{
-	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
-	"name": "estebanforge.archive",
-	"version": "0.1.0",
-	"title": "Archive",
-	"description": "An Archive link in the Coding sidebar that opens a card list of archived chats, with Restore and Delete.",
-	"icon": "archive",
-	"requires": ["pi.sessions", "pi.coding"]
-}
