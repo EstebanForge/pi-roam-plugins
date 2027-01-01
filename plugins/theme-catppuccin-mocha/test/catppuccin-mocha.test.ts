@@ -179,37 +179,37 @@ describe("catppuccin-mocha head script", () => {
 	});
 });
 
-describe("maui palette bridge", () => {
-	it("defines Maui's color names from Mocha in dark mode", () => {
+describe("eforge palette bridge", () => {
+	it("defines Eforge's color names from Mocha in dark mode", () => {
 		for (const token of [
-			"--maui-bg-app",
-			"--maui-bg-element",
-			"--maui-bg-panel",
-			"--maui-gray12",
-			"--maui-gray11",
-			"--maui-gray9",
-			"--maui-gray8",
-			"--maui-gray7",
-			"--maui-gray6",
-			"--maui-gray3",
-			"--maui-gray2",
-			"--maui-accent9",
-			"--maui-accent10",
-			"--maui-accent11",
-			"--maui-accent12",
-			"--maui-color-on-accent",
-			"--maui-border",
-			"--maui-outline",
-			"--maui-code-keyword",
+			"--eforge-bg-app",
+			"--eforge-bg-element",
+			"--eforge-bg-panel",
+			"--eforge-gray12",
+			"--eforge-gray11",
+			"--eforge-gray9",
+			"--eforge-gray8",
+			"--eforge-gray7",
+			"--eforge-gray6",
+			"--eforge-gray3",
+			"--eforge-gray2",
+			"--eforge-accent9",
+			"--eforge-accent10",
+			"--eforge-accent11",
+			"--eforge-accent12",
+			"--eforge-color-on-accent",
+			"--eforge-border",
+			"--eforge-outline",
+			"--eforge-code-keyword",
 		]) {
 			assert.match(CATPPUCCIN_MOCHA_CSS, new RegExp(`${token}:`), `missing ${token}`);
 		}
-		assert.match(CATPPUCCIN_MOCHA_CSS, new RegExp(`--maui-bg-app: ${MOCHA.base}`));
-		assert.match(CATPPUCCIN_MOCHA_CSS, new RegExp(`--maui-accent9: ${MOCHA.blue}`));
+		assert.match(CATPPUCCIN_MOCHA_CSS, new RegExp(`--eforge-bg-app: ${MOCHA.base}`));
+		assert.match(CATPPUCCIN_MOCHA_CSS, new RegExp(`--eforge-accent9: ${MOCHA.blue}`));
 	});
 
 	it("beats the light bridge whatever order the stylesheets load in", () => {
-		// maui-colors.module.css sets the light values on :root:root; the dark bridge needs more.
+		// eforge-colors.module.css sets the light values on :root:root; the dark bridge needs more.
 		assert.match(CATPPUCCIN_MOCHA_CSS, /:root:root\[data-color-scheme="dark"\]/);
 		assert.match(CATPPUCCIN_MOCHA_CSS, /:root:root:not\(\[data-color-scheme="light"\]\)/);
 	});

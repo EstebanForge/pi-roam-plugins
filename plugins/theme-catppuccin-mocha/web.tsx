@@ -1,11 +1,11 @@
-// Maui's shapes and icons over Catppuccin's palette, keeping Pi Roam's default
+// Eforge's shapes and icons over Catppuccin's palette, keeping Pi Roam's default
 // typography. The colors come from the head script (server facet) and from
-// maui-colors.module.css; the Maui stylesheets here carry no palette of their own.
+// eforge-colors.module.css; the Eforge stylesheets here carry no palette of their own.
 import { contribute, defineFacet, untilAborted } from "@earendil-works/pi-roam/v1";
 import { masks } from "./icons.ts";
 import { catppuccinMochaPlugin } from "./plugin.ts";
-import "./maui-colors.module.css";
-import "./maui.module.css";
+import "./eforge-colors.module.css";
+import "./eforge.module.css";
 import "./controls.module.css";
 import "./shell.module.css";
 import "./tabs.module.css";
@@ -17,11 +17,11 @@ import "./surfaces.module.css";
 // the SVG masks as data URLs. One install for the whole document.
 function installIcons() {
 	const root = document.documentElement.style;
-	for (const [icon, url] of Object.entries(masks)) root.setProperty(`--tk-maui-${icon}`, `url("${url}")`);
-	document.documentElement.dataset.tkMauiIcons = "";
+	for (const [icon, url] of Object.entries(masks)) root.setProperty(`--tk-eforge-${icon}`, `url("${url}")`);
+	document.documentElement.dataset.tkEforgeIcons = "";
 	return () => {
-		delete document.documentElement.dataset.tkMauiIcons;
-		for (const icon of Object.keys(masks)) root.removeProperty(`--tk-maui-${icon}`);
+		delete document.documentElement.dataset.tkEforgeIcons;
+		for (const icon of Object.keys(masks)) root.removeProperty(`--tk-eforge-${icon}`);
 	};
 }
 

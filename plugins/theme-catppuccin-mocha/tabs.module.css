@@ -1,11 +1,11 @@
-/* Maui TabBar, adapted to Pi's pane strip. Keep the original tab list, hit
+/* Eforge TabBar, adapted to Pi's pane strip. Keep the original tab list, hit
    targets, scroll viewport, tab insertion marker and title-bar safe areas. */
 [data-pane-tabs] {
 	--mt-y: 6px;
 	--mt-x: 9px;
 	--mt-close: 24px;
 	--mt-shadow: 0 0.5px 1px #00000018, 0 0 4px -1px #0001, 0 0 0 0.5px #00000026;
-	--tab-height: calc(var(--maui-control) + 2 * var(--mt-y));
+	--tab-height: calc(var(--eforge-control) + 2 * var(--mt-y));
 	min-block-size: var(--tab-height);
 	box-sizing: border-box;
 	align-items: center;
@@ -44,7 +44,7 @@
 	inline-size: 140px;
 	min-inline-size: 56px;
 	max-inline-size: 140px;
-	block-size: var(--maui-control);
+	block-size: var(--eforge-control);
 	box-sizing: border-box;
 	border-radius: var(--semantic-dimension-radius-small);
 	transition: none;
@@ -57,7 +57,7 @@
 	padding-inline: 12px 4px;
 	margin: 0;
 	color: inherit;
-	font: 500 var(--maui-xs) / var(--maui-xs-line) var(--maui-sans);
+	font: 500 var(--eforge-xs) / var(--eforge-xs-line) var(--eforge-sans);
 	border-radius: inherit;
 }
 [data-pane-tabs] [data-pane-tab] > [role="tab"]:last-child {
@@ -67,8 +67,8 @@
 	content: none;
 }
 [data-pane-tabs] [data-pane-tab] > [role="tab"] svg {
-	inline-size: var(--maui-chevron);
-	block-size: var(--maui-chevron);
+	inline-size: var(--eforge-chevron);
+	block-size: var(--eforge-chevron);
 }
 [data-pane-tabs] [data-pane-tab] > span:has([data-pane-close]) {
 	margin-inline-end: 2px;
@@ -86,14 +86,14 @@
 	margin-inline-start: 2px;
 }
 [data-pane-tabs] [data-pane-group-end] button {
-	inline-size: var(--maui-control);
-	block-size: var(--maui-control);
+	inline-size: var(--eforge-control);
+	block-size: var(--eforge-control);
 }
 @media not (forced-colors: active) {
 	[data-pane-tabs][data-pane-tabs] {
-		background: var(--maui-gray2);
-		--tab-edge: var(--maui-border);
-		--semantic-color-background-surface: var(--maui-gray2);
+		background: var(--eforge-gray2);
+		--tab-edge: var(--eforge-border);
+		--semantic-color-background-surface: var(--eforge-gray2);
 	}
 	[data-pane-tabs] [data-pane-tab]::before {
 		border: 0;
@@ -107,25 +107,25 @@
 	}
 	[data-pane-tabs]
 		[data-pane-tab]:not([data-active], :hover):has(+ [data-pane-tab]:not([data-active], :hover))::before {
-		background-color: var(--maui-gray6);
+		background-color: var(--eforge-gray6);
 	}
 	[data-pane-tabs] [data-pane-tab]:not([data-active]) {
-		color: var(--maui-gray11);
+		color: var(--eforge-gray11);
 	}
 	[data-pane-tabs] [data-pane-tab][data-active] {
-		background: var(--maui-bg-element);
-		color: var(--maui-gray12);
+		background: var(--eforge-bg-element);
+		color: var(--eforge-gray12);
 		box-shadow: var(--mt-shadow);
 		z-index: 1;
 	}
 	[data-pane-tabs] [data-pane-tab]:has(> [role="tab"]:focus-visible) {
-		outline: 2px solid var(--maui-accent11);
+		outline: 2px solid var(--eforge-accent11);
 		outline-offset: 0;
 	}
 	@media (hover: hover) {
 		[data-pane-tabs] [data-pane-tab]:not([data-active]):hover {
-			background-image: var(--maui-layer);
-			color: var(--maui-gray12);
+			background-image: var(--eforge-layer);
+			color: var(--eforge-gray12);
 		}
 	}
 }

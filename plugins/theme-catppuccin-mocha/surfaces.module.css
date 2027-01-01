@@ -44,29 +44,29 @@
      drawer's own corners, safe area, chip wrapping and touch targets. */
 	[data-command-menu][class*="search-dialog-module_popup__"],
 	[data-suggestions] {
-		background: var(--maui-bg-element);
+		background: var(--eforge-bg-element);
 		border-color: transparent;
 		border-radius: var(--semantic-dimension-radius-large);
 		box-shadow:
-			var(--maui-shadow-subtle),
+			var(--eforge-shadow-subtle),
 			0 8px 28px -8px #0002;
 	}
 	[data-command-menu] {
 		& form[role="search"] {
 			padding: 8px 10px 8px 16px;
 			gap: 8px;
-			border-block-end-color: var(--maui-outline);
+			border-block-end-color: var(--eforge-outline);
 		}
 		& input {
-			font: 400 var(--maui-font-size-md) / var(--maui-line-height-md) var(--maui-sans);
+			font: 400 var(--eforge-font-size-md) / var(--eforge-line-height-md) var(--eforge-sans);
 			letter-spacing: normal;
-			caret-color: var(--maui-accent11);
+			caret-color: var(--eforge-accent11);
 			&::placeholder {
-				color: var(--maui-gray11);
+				color: var(--eforge-gray11);
 			}
 		}
 		& form:focus-within [class*="search-dialog-module_icon__"] {
-			color: var(--maui-accent11);
+			color: var(--eforge-accent11);
 		}
 		& [class*="search-dialog-module_list__"] {
 			padding: 6px;
@@ -77,42 +77,42 @@
 		}
 		& [data-command-group] > :first-child {
 			padding: 6px 10px 4px;
-			color: var(--maui-gray11);
-			font: 500 var(--maui-xs) / var(--maui-xs-line) var(--maui-sans);
+			color: var(--eforge-gray11);
+			font: 500 var(--eforge-xs) / var(--eforge-xs-line) var(--eforge-sans);
 		}
 		& [data-command-row] {
 			padding-block: 6px;
 			/* Pi reserves the end of the row for a separate overflow button. */
 			padding-inline-start: 10px;
 			border-radius: var(--semantic-dimension-radius-medium);
-			font: 400 var(--maui-font-size-sm) / var(--maui-line-height-sm) var(--maui-sans);
+			font: 400 var(--eforge-font-size-sm) / var(--eforge-line-height-sm) var(--eforge-sans);
 		}
 		& [data-key-caps] kbd {
-			color: var(--maui-gray11);
-			border: 1px solid var(--maui-outline);
-			background: var(--maui-bg-element);
-			font: 500 var(--maui-xs) / var(--maui-xs-line) var(--maui-sans);
+			color: var(--eforge-gray11);
+			border: 1px solid var(--eforge-outline);
+			background: var(--eforge-bg-element);
+			font: 500 var(--eforge-xs) / var(--eforge-xs-line) var(--eforge-sans);
 		}
 	}
 	@media (width >= 48rem) {
 		[data-command-menu] {
 			max-inline-size: 40rem;
 			& [data-command-row] {
-				min-block-size: max(34px, var(--maui-control));
+				min-block-size: max(34px, var(--eforge-control));
 			}
 		}
 	}
 	[data-command-row][data-highlighted],
 	[data-suggestions] [data-suggestion][data-highlighted]:not(:active, [data-disabled], [data-stale]) {
-		background: color-mix(in srgb, var(--maui-gray12) 7%, transparent);
+		background: color-mix(in srgb, var(--eforge-gray12) 7%, transparent);
 	}
 
 	/* People and agents use Elanor Mention, whose secondary information
      tokens are independent of link colors. Files and tools use soft Chips
-     (already Maui neutrals); leave their warning states alone. */
+     (already Eforge neutrals); leave their warning states alone. */
 	[data-mention][data-chip-kind="mention"] {
-		color: var(--maui-accent12);
-		background: color-mix(in srgb, var(--maui-accent9) 14%, transparent);
+		color: var(--eforge-accent12);
+		background: color-mix(in srgb, var(--eforge-accent9) 14%, transparent);
 	}
 
 	/* Global and individual settings faces. Group rows as a single inset,
@@ -122,12 +122,12 @@
 		& > ul:not(:empty),
 		& > div > ul[class*="rows-module_list__"]:not(:empty) {
 			box-sizing: border-box;
-			border: 1px solid var(--maui-outline);
+			border: 1px solid var(--eforge-outline);
 			border-radius: var(--semantic-dimension-radius-large);
-			background: var(--maui-bg-element);
+			background: var(--eforge-bg-element);
 			padding: 3px;
 			& > li {
-				border-block-end-color: var(--maui-border);
+				border-block-end-color: var(--eforge-border);
 			}
 		}
 		& > [data-things-head]:not([data-settings-drawer-head]) {
@@ -135,18 +135,18 @@
 		}
 		& > h3 {
 			padding: 16px 10px 2px;
-			font: 500 var(--maui-xs) / var(--maui-xs-line) var(--maui-sans);
-			color: var(--maui-gray11);
+			font: 500 var(--eforge-xs) / var(--eforge-xs-line) var(--eforge-sans);
+			color: var(--eforge-gray11);
 		}
 	}
 
-	/* Agents' Admin elevated popover: Maui surface, generous row rhythm, unclipped focus. */
+	/* Agents' Admin elevated popover: Eforge surface, generous row rhythm, unclipped focus. */
 	[data-coding-elevated-popup] {
-		background: var(--maui-bg-element);
-		border: 1px solid var(--maui-border);
+		background: var(--eforge-bg-element);
+		border: 1px solid var(--eforge-border);
 		border-radius: 12px;
 		box-shadow:
-			var(--maui-shadow-subtle),
+			var(--eforge-shadow-subtle),
 			0 10px 30px -8px rgb(0 0 0 / 0.14);
 		padding: 8px 12px;
 		inline-size: max-content;
@@ -165,12 +165,12 @@
 			overflow: visible;
 		}
 		& [class*="_rows_label"] {
-			font: 500 var(--maui-font-size-sm) / var(--maui-line-height-sm) var(--maui-sans);
-			color: var(--maui-gray12);
+			font: 500 var(--eforge-font-size-sm) / var(--eforge-line-height-sm) var(--eforge-sans);
+			color: var(--eforge-gray12);
 		}
 		& [class*="_rows_description"] {
-			font: 400 var(--maui-xs) / var(--maui-xs-line) var(--maui-sans);
-			color: var(--maui-gray11);
+			font: 400 var(--eforge-xs) / var(--eforge-xs-line) var(--eforge-sans);
+			color: var(--eforge-gray11);
 			white-space: nowrap;
 		}
 		& [data-coding-elevated-take-back] {
@@ -178,30 +178,30 @@
 			min-block-size: 28px;
 			padding-inline: 10px;
 			border-radius: 8px;
-			border: 1px solid var(--maui-outline) !important;
-			background: var(--maui-bg-element) !important;
-			color: var(--maui-gray12);
-			font: 500 var(--maui-xs) / var(--maui-xs-line) var(--maui-sans);
+			border: 1px solid var(--eforge-outline) !important;
+			background: var(--eforge-bg-element) !important;
+			color: var(--eforge-gray12);
+			font: 500 var(--eforge-xs) / var(--eforge-xs-line) var(--eforge-sans);
 			white-space: nowrap;
 			&:hover {
-				background: var(--maui-gray3) !important;
+				background: var(--eforge-gray3) !important;
 			}
 		}
 	}
 
-	/* Modal dialogs (Share, etc.): Maui surface, crisp typography, subtle hairlines. */
+	/* Modal dialogs (Share, etc.): Eforge surface, crisp typography, subtle hairlines. */
 	[data-sheet-frame="modal"] {
-		background: var(--maui-bg-element);
-		border: 1px solid var(--maui-border);
+		background: var(--eforge-bg-element);
+		border: 1px solid var(--eforge-border);
 		border-radius: 16px;
 		box-shadow:
-			var(--maui-shadow-subtle),
+			var(--eforge-shadow-subtle),
 			0 20px 56px -12px rgb(0 0 0 / 0.22);
 		padding: 20px;
 		& [class*="modal-module_title__"] {
-			font: 600 1rem / 1.375rem var(--maui-sans);
+			font: 600 1rem / 1.375rem var(--eforge-sans);
 			letter-spacing: -0.01em;
-			color: var(--maui-gray12);
+			color: var(--eforge-gray12);
 		}
 		& [data-sheet-close] {
 			inline-size: 28px;
@@ -209,29 +209,29 @@
 			min-inline-size: 28px;
 			min-block-size: 28px;
 			border-radius: 8px;
-			color: var(--maui-gray11);
+			color: var(--eforge-gray11);
 			&:focus:not(:focus-visible) {
 				outline: none;
 				box-shadow: none;
 			}
 			&:hover {
-				background: var(--maui-gray3);
-				color: var(--maui-gray12);
+				background: var(--eforge-gray3);
+				color: var(--eforge-gray12);
 			}
 		}
 		& [data-things-share-actions] {
 			gap: 16px;
 			& p {
-				font: 400 var(--maui-font-size-sm) / var(--maui-line-height-sm) var(--maui-sans);
-				color: var(--maui-gray11);
+				font: 400 var(--eforge-font-size-sm) / var(--eforge-line-height-sm) var(--eforge-sans);
+				color: var(--eforge-gray11);
 			}
 			& h3 {
-				font: 500 var(--maui-font-size-sm) / var(--maui-line-height-sm) var(--maui-sans);
-				color: var(--maui-gray12);
+				font: 500 var(--eforge-font-size-sm) / var(--eforge-line-height-sm) var(--eforge-sans);
+				color: var(--eforge-gray12);
 			}
 			& li,
 			& [class*="separator-module_root__"] {
-				border-color: var(--maui-border);
+				border-color: var(--eforge-border);
 			}
 		}
 	}

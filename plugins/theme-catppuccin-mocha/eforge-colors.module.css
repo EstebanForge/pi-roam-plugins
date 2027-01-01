@@ -1,0 +1,34 @@
+/* Eforge's color names, mapped onto Pi's own light palette. Dark mode gets the
+   Catppuccin Mocha values from the head script (palette.ts). The shapes, type
+   and spacing in the Eforge stylesheets read these names, so light mode keeps
+   Pi's colors while taking Eforge's layout. */
+:root:root {
+	--eforge-bg-app: var(--semantic-color-background-canvas);
+	--eforge-bg-element: var(--semantic-color-background-surface);
+	--eforge-bg-panel: var(--semantic-color-background-surface);
+	--eforge-gray12: var(--semantic-color-text-primary);
+	--eforge-gray11: var(--semantic-color-text-secondary);
+	--eforge-gray9: var(--primitive-color-graphite-420);
+	--eforge-gray8: var(--primitive-color-graphite-300);
+	--eforge-gray7: var(--primitive-color-graphite-180);
+	--eforge-gray6: var(--primitive-color-graphite-140);
+	--eforge-gray3: var(--primitive-color-graphite-60);
+	--eforge-gray2: var(--primitive-color-graphite-25);
+	--eforge-accent9: var(--semantic-color-background-fill-primary);
+	--eforge-accent10: var(--semantic-color-background-fill-primary-hover);
+	--eforge-accent11: var(--semantic-color-text-link);
+	--eforge-accent12: var(--semantic-color-text-primary);
+	--eforge-color-on-accent: var(--semantic-color-text-on-primary-fill);
+	--eforge-border: var(--semantic-color-border-edge);
+	--eforge-outline: var(--semantic-color-border-secondary);
+	--eforge-elevation-subtle: #0000000f 0px 1px 1px -0.5px, #0000000f 0px 3px 3px -1.5px;
+	--eforge-shadow-subtle: #00000014 0px 0px 0px 1px, var(--eforge-elevation-subtle);
+	--eforge-code-comment: var(--semantic-color-text-code-comment);
+	--eforge-code-punctuation: var(--semantic-color-text-code-punctuation);
+	--eforge-code-keyword: var(--semantic-color-text-code-keyword);
+	--eforge-code-function: var(--semantic-color-text-code-function);
+	--eforge-code-variable: var(--semantic-color-text-code-variable);
+	--eforge-code-string: var(--semantic-color-text-code-string);
+	--eforge-code-number: var(--semantic-color-text-code-number);
+	--eforge-code-type: var(--semantic-color-text-code-type);
+}

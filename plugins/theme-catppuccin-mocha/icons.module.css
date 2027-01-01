@@ -1,1395 +1,1395 @@
 /* Each selector is unique across the installed Elanor icon set. No JS DOM scanning. */
 @media not (forced-colors: active) {
 	/* Add */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M444-444H240v-72h204v-204h72v2"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M444-444H240v-72h204v-204h72v2"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-Plus);
+		mask-image: var(--tk-eforge-Plus);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* Remove */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M232-444v-72h496v72H232Z"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M232-444v-72h496v72H232Z"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-Minus);
+		mask-image: var(--tk-eforge-Minus);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* Close */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="m291-240-51-51 189-189-189-189"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="m291-240-51-51 189-189-189-189"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-Close);
+		mask-image: var(--tk-eforge-Close);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* Cancel */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="m339-288 141-141 141 141 51-51"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="m339-288 141-141 141 141 51-51"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-CloseCircle);
+		mask-image: var(--tk-eforge-CloseCircle);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* Search */
-	:root[data-tk-maui-icons]
+	:root[data-tk-eforge-icons]
 		svg[viewBox="0 -960 960 960"]:has(
 			> path[d^="M765-144 526-383q-30 22-65.79 34.5-35.79 12.5-76.18 12.5Q284-336 214-406t-70-170q0-100 70-170t170-70q100 0 170 70t70 170.03q0 40.39-12.5 76.18Q599-464 577-434l239 239-51 51ZM384-408q70 0 119-49t49-119q0-70-49-119t-119-49q-70 0-119 49t-49 119q0 70 49 119t119 49Z"]:only-child
 		) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-Search);
+		mask-image: var(--tk-eforge-Search);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* ManageSearch */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M96-216v-72h384v72H96Zm0-180v-"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M96-216v-72h384v72H96Zm0-180v-"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-SearchField);
+		mask-image: var(--tk-eforge-SearchField);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* ChevronRight */
-	:root[data-tk-maui-icons]
+	:root[data-tk-eforge-icons]
 		svg[viewBox="0 -960 960 960"]:has(> path[d^="M522-480 333-669l51-51 240 240-240 240-51-51 189-189Z"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-ChevronRight);
+		mask-image: var(--tk-eforge-ChevronRight);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* ChevronLeft */
-	:root[data-tk-maui-icons]
+	:root[data-tk-eforge-icons]
 		svg[viewBox="0 -960 960 960"]:has(> path[d^="M576-240 336-480l240-240 51 51-189 189 189 189-51 51Z"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-ChevronLeft);
+		mask-image: var(--tk-eforge-ChevronLeft);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* KeyboardArrowRight */
-	:root[data-tk-maui-icons]
+	:root[data-tk-eforge-icons]
 		svg[viewBox="0 -960 960 960"]:has(> path[d^="M522-480 333-669l51-51 240 240-240 240-51-51 189-189Z"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-ChevronRight);
+		mask-image: var(--tk-eforge-ChevronRight);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* KeyboardArrowLeft */
-	:root[data-tk-maui-icons]
+	:root[data-tk-eforge-icons]
 		svg[viewBox="0 -960 960 960"]:has(> path[d^="M576-240 336-480l240-240 51 51-189 189 189 189-51 51Z"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-ChevronLeft);
+		mask-image: var(--tk-eforge-ChevronLeft);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* KeyboardArrowDown */
-	:root[data-tk-maui-icons]
+	:root[data-tk-eforge-icons]
 		svg[viewBox="0 -960 960 960"]:has(> path[d^="M480-333 240-573l51-51 189 189 189-189 51 51-240 240Z"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-ChevronDown);
+		mask-image: var(--tk-eforge-ChevronDown);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* KeyboardArrowUp */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M480-525 291-336l-51-51 240-24"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M480-525 291-336l-51-51 240-24"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-ChevronUp);
+		mask-image: var(--tk-eforge-ChevronUp);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* KeyboardDoubleArrowLeft */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M432-240 192-480l240-240 51 51"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M432-240 192-480l240-240 51 51"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-DoubleChevronLeft);
+		mask-image: var(--tk-eforge-DoubleChevronLeft);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* KeyboardDoubleArrowRight */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M381-480 192-669l51-51 240 240"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M381-480 192-669l51-51 240 240"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-DoubleChevronRight);
+		mask-image: var(--tk-eforge-DoubleChevronRight);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* ExpandMore */
-	:root[data-tk-maui-icons]
+	:root[data-tk-eforge-icons]
 		svg[viewBox="0 -960 960 960"]:has(> path[d^="M480-333 240-573l51-51 189 189 189-189 51 51-240 240Z"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-ChevronDown);
+		mask-image: var(--tk-eforge-ChevronDown);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* ExpandLess */
-	:root[data-tk-maui-icons]
+	:root[data-tk-eforge-icons]
 		svg[viewBox="0 -960 960 960"]:has(> path[d^="m291-336-51-51 240-240 240 240-51 51-189-189-189 189Z"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-ChevronUp);
+		mask-image: var(--tk-eforge-ChevronUp);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* UnfoldMore */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M480-144 318-306l51-51 111 111"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M480-144 318-306l51-51 111 111"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-DoubleChevronUpDown);
+		mask-image: var(--tk-eforge-DoubleChevronUpDown);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* ArrowDropDown */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M480-384 288-576h384L480-384Z"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M480-384 288-576h384L480-384Z"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-ChevronDown);
+		mask-image: var(--tk-eforge-ChevronDown);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* ArrowDropUp */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="m288-384 192-192 192 192H288Z"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="m288-384 192-192 192 192H288Z"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-ChevronUp);
+		mask-image: var(--tk-eforge-ChevronUp);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* ArrowForward */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M630-444H192v-72h438L429-717l5"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M630-444H192v-72h438L429-717l5"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-ArrowRight);
+		mask-image: var(--tk-eforge-ArrowRight);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* ArrowBack */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="m330-444 201 201-51 51-288-288"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="m330-444 201 201-51 51-288-288"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-ArrowLeft);
+		mask-image: var(--tk-eforge-ArrowLeft);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* ArrowUpward */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M444-192v-438L243-429l-51-51 2"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M444-192v-438L243-429l-51-51 2"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-ArrowUp);
+		mask-image: var(--tk-eforge-ArrowUp);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* ArrowDownward */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M444-768v438L243-531l-51 51 28"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M444-768v438L243-531l-51 51 28"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-ArrowDown);
+		mask-image: var(--tk-eforge-ArrowDown);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* ArrowUpwardAlt */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M444-240v-294L339-429l-51-51 1"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M444-240v-294L339-429l-51-51 1"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-ArrowUp);
+		mask-image: var(--tk-eforge-ArrowUp);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* ArrowDownwardAlt */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M480-288 288-480l51-51 105 105"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M480-288 288-480l51-51 105 105"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-ArrowDown);
+		mask-image: var(--tk-eforge-ArrowDown);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* ArrowForwardIos */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="m288-96-68-68 316-316-316-316 "]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="m288-96-68-68 316-316-316-316 "]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-ChevronRight);
+		mask-image: var(--tk-eforge-ChevronRight);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* ArrowBackIosNew */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M624-96 240-480l384-384 68 68-"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M624-96 240-480l384-384 68 68-"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-ChevronLeft);
+		mask-image: var(--tk-eforge-ChevronLeft);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* ArrowOutward */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="m243-240-51-51 405-405H240v-72"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="m243-240-51-51 405-405H240v-72"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-ArrowUpRight);
+		mask-image: var(--tk-eforge-ArrowUpRight);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* ArrowCircleUp */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M444-336h72v-150l57 57 51-51-1"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M444-336h72v-150l57 57 51-51-1"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-ArrowUpCircle);
+		mask-image: var(--tk-eforge-ArrowUpCircle);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* ArrowCircleDown */
-	:root[data-tk-maui-icons]
+	:root[data-tk-eforge-icons]
 		svg[viewBox="0 -960 960 960"]:has(
 			> path[d^="m480-336 144-144-51-51-57 57v-150h-72v150l-57-57-51 51 144 144Zm0 240q-79 0-149-30t-122.5-82.5Q156-261 126-331T96-480q0-80 30-149.5t82.5-122Q261-804 331-834t149-30q80 0 149.5 30t122 82.5Q804-699 834-629.5T864-480q0 79-30 149t-82.5 122.5Q699-156 629.5-126T480-96Zm0-72q130 0 221-91t91-221q0-130-91-221t-221-91q-130 0-221 91t-91 221q0 130 91 221t221 91Zm0-312Z"]:only-child
 		) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-ArrowDownCircle);
+		mask-image: var(--tk-eforge-ArrowDownCircle);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* MoreHoriz */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M263.79-408Q234-408 213-429.21"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M263.79-408Q234-408 213-429.21"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-DotsHorizontal);
+		mask-image: var(--tk-eforge-DotsHorizontal);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* MoreVert */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M479.79-192Q450-192 429-213.21"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M479.79-192Q450-192 429-213.21"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-DotsVertical);
+		mask-image: var(--tk-eforge-DotsVertical);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* Menu */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M144-264v-72h672v72H144Zm0-180"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M144-264v-72h672v72H144Zm0-180"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-Menu);
+		mask-image: var(--tk-eforge-Menu);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* MenuOpen */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M144-264v-72h480v72H144Zm621-2"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M144-264v-72h480v72H144Zm621-2"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-SlideMenu);
+		mask-image: var(--tk-eforge-SlideMenu);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* Check */
-	:root[data-tk-maui-icons]
+	:root[data-tk-eforge-icons]
 		svg[viewBox="0 -960 960 960"]:has(> path[d^="M389-267 195-460l51-52 143 143 325-324 51 51-376 375Z"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-Check);
+		mask-image: var(--tk-eforge-Check);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* Done */
-	:root[data-tk-maui-icons]
+	:root[data-tk-eforge-icons]
 		svg[viewBox="0 -960 960 960"]:has(> path[d^="M389-267 195-460l51-52 143 143 325-324 51 51-376 375Z"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-Check);
+		mask-image: var(--tk-eforge-Check);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* DoneAll */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M293-288 100-482l50-50 143 142"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M293-288 100-482l50-50 143 142"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-TwoCheckmarks);
+		mask-image: var(--tk-eforge-TwoCheckmarks);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* CheckCircle */
-	:root[data-tk-maui-icons]
+	:root[data-tk-eforge-icons]
 		svg[viewBox="0 -960 960 960"]:has(
 			> path[d^="m429-336 238-237-51-51-187 186-85-84-51 51 136 135Zm51 240q-79 0-149-30t-122.5-82.5Q156-261 126-331T96-480q0-80 30-149.5t82.5-122Q261-804 331-834t149-30q80 0 149.5 30t122 82.5Q804-699 834-629.5T864-480q0 79-30 149t-82.5 122.5Q699-156 629.5-126T480-96Zm0-72q130 0 221-91t91-221q0-130-91-221t-221-91q-130 0-221 91t-91 221q0 130 91 221t221 91Zm0-312Z"]:only-child
 		) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-CheckCircle);
+		mask-image: var(--tk-eforge-CheckCircle);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* TaskAlt */
-	:root[data-tk-maui-icons]
+	:root[data-tk-eforge-icons]
 		svg[viewBox="0 -960 960 960"]:has(
 			> path[d^="M480-96q-79 0-149-30t-122.5-82.5Q156-261 126-331T96-480q0-80 30-149.5t82.5-122Q261-804 331-834t149-30q63 0 120 19t105 54l-52 52q-37-26-81-39.5T480-792q-130 0-221 91t-91 221q0 130 91 221t221 91q130 0 221-91t91-221q0-21-3-41.5t-8-40.5l57-57q13 32 19.5 67t6.5 72q0 79-30 149t-82.5 122.5Q699-156 629.5-126T480-96Zm-55-211L264-468l52-52 110 110 387-387 51 51-439 439Z"]:only-child
 		) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-CheckCircle2);
+		mask-image: var(--tk-eforge-CheckCircle2);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* Settings */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="m403-96-22-114q-23-9-44.5-21T2"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="m403-96-22-114q-23-9-44.5-21T2"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-Settings);
+		mask-image: var(--tk-eforge-Settings);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* Tune */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M456-144v-240h72v84h288v72H528"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M456-144v-240h72v84h288v72H528"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-SettingsSliders);
+		mask-image: var(--tk-eforge-SettingsSliders);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* Folder */
-	:root[data-tk-maui-icons]
+	:root[data-tk-eforge-icons]
 		svg[viewBox="0 -960 960 960"]:has(
 			> path[d^="M168-192q-29 0-50.5-21.5T96-264v-432q0-29.7 21.5-50.85Q139-768 168-768h216l96 96h312q29.7 0 50.85 21.15Q864-629.7 864-600v336q0 29-21.15 50.5T792-192H168Zm0-72h624v-336H450l-96-96H168v432Zm0 0v-432 432Z"]:only-child
 		) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-Folder);
+		mask-image: var(--tk-eforge-Folder);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* FolderOpen */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M168-192q-32 0-52-21.16t-20-50"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M168-192q-32 0-52-21.16t-20-50"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-FolderOpen);
+		mask-image: var(--tk-eforge-FolderOpen);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* CreateNewFolder */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M576-324h72v-72h72v-72h-72v-72"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M576-324h72v-72h72v-72h-72v-72"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-FolderPlus);
+		mask-image: var(--tk-eforge-FolderPlus);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* Description */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M336-240h288v-72H336v72Zm0-144"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M336-240h288v-72H336v72Zm0-144"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-FileText);
+		mask-image: var(--tk-eforge-FileText);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* Draft */
-	:root[data-tk-maui-icons]
+	:root[data-tk-eforge-icons]
 		svg[viewBox="0 -960 960 960"]:has(
 			> path[d^="M263.72-96Q234-96 213-117.15T192-168v-624q0-29.7 21.15-50.85Q234.3-864 264-864h312l192 192v504q0 29.7-21.16 50.85Q725.68-96 695.96-96H263.72ZM528-624v-168H264v624h432v-456H528ZM264-792v189-189 624-624Z"]:only-child
 		) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-File);
+		mask-image: var(--tk-eforge-File);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* UploadFile */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M444-240h72v-150l57 57 51-51-1"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M444-240h72v-150l57 57 51-51-1"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-Upload);
+		mask-image: var(--tk-eforge-Upload);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* FileUpload */
-	:root[data-tk-maui-icons]
+	:root[data-tk-eforge-icons]
 		svg[viewBox="0 0 20 20"]:has(
 			> path[d^="M5.5 16q-.625 0-1.062-.438Q4 15.125 4 14.5V13h1.5v1.5h9V13H16v1.5q0 .625-.438 1.062Q15.125 16 14.5 16Zm3.75-3V5.875L7.062 8.062 6 7l4-4 4 4-1.062 1.062-2.188-2.187V13Z"]:only-child
 		) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-Upload);
+		mask-image: var(--tk-eforge-Upload);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* Download */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M480-336 288-528l51-51 105 105"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M480-336 288-528l51-51 105 105"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-Download);
+		mask-image: var(--tk-eforge-Download);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* FileDownload */
-	:root[data-tk-maui-icons]
+	:root[data-tk-eforge-icons]
 		svg[viewBox="0 0 20 20"]:has(
 			> path[d^="M5.5 16q-.625 0-1.062-.438Q4 15.125 4 14.5V13h1.5v1.5h9V13H16v1.5q0 .625-.438 1.062Q15.125 16 14.5 16Zm4.5-3L6 9l1.062-1.062 2.188 2.187V3h1.5v7.125l2.188-2.187L14 9Z"]:only-child
 		) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-Download);
+		mask-image: var(--tk-eforge-Download);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* OpenInNew */
-	:root[data-tk-maui-icons]
+	:root[data-tk-eforge-icons]
 		svg[viewBox="0 -960 960 960"]:has(
 			> path[d^="M216-144q-29.7 0-50.85-21.15Q144-186.3 144-216v-528q0-29.7 21.15-50.85Q186.3-816 216-816h264v72H216v528h528v-264h72v264q0 29.7-21.15 50.85Q773.7-144 744-144H216Zm171-192-51-51 357-357H576v-72h240v240h-72v-117L387-336Z"]:only-child
 		) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-ArrowUpRight);
+		mask-image: var(--tk-eforge-ArrowUpRight);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* OpenInFull */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M144-144v-288h72v165l477-477H5"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M144-144v-288h72v165l477-477H5"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-Fullscreen);
+		mask-image: var(--tk-eforge-Fullscreen);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* CloseFullscreen */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="m147-96-51-51 261-261H192v-72h"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="m147-96-51-51 261-261H192v-72h"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-Contract);
+		mask-image: var(--tk-eforge-Contract);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* Compress */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M192-384v-72h576v72H192Zm0-120"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M192-384v-72h576v72H192Zm0-120"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-Minimize2);
+		mask-image: var(--tk-eforge-Minimize2);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* Fullscreen */
-	:root[data-tk-maui-icons]
+	:root[data-tk-eforge-icons]
 		svg[viewBox="0 -960 960 960"]:has(
 			> path[d^="M144-144v-192h72v120h120v72H144Zm480 0v-72h120v-120h72v192H624ZM144-624v-192h192v72H216v120h-72Zm600 0v-120H624v-72h192v192h-72Z"]:only-child
 		) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-Fullscreen);
+		mask-image: var(--tk-eforge-Fullscreen);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* FullscreenExit */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M264-144v-120H144v-72h192v192h"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M264-144v-120H144v-72h192v192h"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-Contract);
+		mask-image: var(--tk-eforge-Contract);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* AttachFile */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M696-312q0 89.86-63.07 152.93Q"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M696-312q0 89.86-63.07 152.93Q"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-Paperclip);
+		mask-image: var(--tk-eforge-Paperclip);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* ContentCopy */
-	:root[data-tk-maui-icons]
+	:root[data-tk-eforge-icons]
 		svg[viewBox="0 -960 960 960"]:has(
 			> path[d^="M360-240q-29.7 0-50.85-21.15Q288-282.3 288-312v-480q0-29.7 21.15-50.85Q330.3-864 360-864h384q29.7 0 50.85 21.15Q816-821.7 816-792v480q0 29.7-21.15 50.85Q773.7-240 744-240H360Zm0-72h384v-480H360v480ZM216-96q-29.7 0-50.85-21.15Q144-138.3 144-168v-552h72v552h456v72H216Zm144-216v-480 480Z"]:only-child
 		) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-Copy);
+		mask-image: var(--tk-eforge-Copy);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* FileCopy */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M744-192H312q-29 0-50.5-21.5T2"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M744-192H312q-29 0-50.5-21.5T2"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-Copy);
+		mask-image: var(--tk-eforge-Copy);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* ContentPaste */
-	:root[data-tk-maui-icons]
+	:root[data-tk-eforge-icons]
 		svg[viewBox="0 -960 960 960"]:has(
 			> path[d^="M216-144q-29.7 0-50.85-21.15Q144-186.3 144-216v-528q0-29.7 21.15-50.85Q186.3-816 216-816h171q8-31 33.5-51.5T480-888q34 0 59.5 20.5T573-816h171q29.7 0 50.85 21.15Q816-773.7 816-744v528q0 29.7-21.15 50.85Q773.7-144 744-144H216Zm0-72h528v-528h-72v120H288v-120h-72v528Zm263.79-528q15.21 0 25.71-10.29t10.5-25.5q0-15.21-10.29-25.71t-25.5-10.5q-15.21 0-25.71 10.29t-10.5 25.5q0 15.21 10.29 25.71t25.5 10.5Z"]:only-child
 		) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-Clipboard);
+		mask-image: var(--tk-eforge-Clipboard);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* Link */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M432-288H288q-79.68 0-135.84-5"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M432-288H288q-79.68 0-135.84-5"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-Link);
+		mask-image: var(--tk-eforge-Link);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* LinkOff */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="m754-308-56-55q41.78-11.3 67.8"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="m754-308-56-55q41.78-11.3 67.8"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-LinkBreak);
+		mask-image: var(--tk-eforge-LinkBreak);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* Share */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M696-96q-50 0-85-35t-35-85q0-8"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M696-96q-50 0-85-35t-35-85q0-8"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-Share);
+		mask-image: var(--tk-eforge-Share);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* Edit */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M216-216h51l375-375-51-51-375 "]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M216-216h51l375-375-51-51-375 "]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-Edit);
+		mask-image: var(--tk-eforge-Edit);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* EditSquare */
-	:root[data-tk-maui-icons]
+	:root[data-tk-eforge-icons]
 		svg[viewBox="0 -960 960 960"]:has(
 			> path[d^="M216-144q-29.7 0-50.85-21.15Q144-186.3 144-216v-528q0-30.11 21-51.56Q186-817 216-816h346l-72 72H216v528h528v-274l72-72v346q0 29.7-21.15 50.85Q773.7-144 744-144H216Zm264-336Zm-96 96v-153l354-354q11-11 24-16t26.5-5q14.4 0 27.45 5 13.05 5 23.99 15.78L891-840q11 11 16 24.18t5 26.82q0 13.66-5.02 26.87-5.02 13.2-15.98 24.13L537-384H384Zm456-405-51-51 51 51ZM456-456h51l231-231-25-26-26-25-231 231v51Zm257-257-26-25 26 25 25 26-25-26Z"]:only-child
 		) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-WriteNote);
+		mask-image: var(--tk-eforge-WriteNote);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* Delete */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M312-144q-29.7 0-50.85-21.15Q2"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M312-144q-29.7 0-50.85-21.15Q2"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-Trash);
+		mask-image: var(--tk-eforge-Trash);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* DeleteForever */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="m400-325 80-80 80 80 51-51-80-"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="m400-325 80-80 80 80 51-51-80-"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-TrashCan);
+		mask-image: var(--tk-eforge-TrashCan);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* Archive */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="m480-276 144-144-51-51-57 57v-"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="m480-276 144-144-51-51-57 57v-"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-Archive);
+		mask-image: var(--tk-eforge-Archive);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* Unarchive */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M480-564 336-420l51 51 57-57v1"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M480-564 336-420l51 51 57-57v1"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-ArchiveArrowUp);
+		mask-image: var(--tk-eforge-ArchiveArrowUp);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* Inbox */
-	:root[data-tk-maui-icons]
+	:root[data-tk-eforge-icons]
 		svg[viewBox="0 -960 960 960"]:has(
 			> path[d^="M216-144q-29 0-50.5-21.5T144-216v-528q0-29.7 21.5-50.85Q187-816 216-816h528q29.7 0 50.85 21.15Q816-773.7 816-744v528q0 29-21.15 50.5T744-144H216Zm0-72h528v-144H632q-23 43-63.5 69.5T480-264q-49 0-89.5-26T328-360H216v144Zm264-120q40 0 68-28t28-68h168v-312H216v312h168q0 40 28 68t68 28ZM216-216h528-528Z"]:only-child
 		) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-Inbox);
+		mask-image: var(--tk-eforge-Inbox);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* Home */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M264-216h96v-240h240v240h96v-3"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M264-216h96v-240h240v240h96v-3"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-Home);
+		mask-image: var(--tk-eforge-Home);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* Keep */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="m624-480 96 96v72H516v228l-36 "]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="m624-480 96 96v72H516v228l-36 "]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-PinTack);
+		mask-image: var(--tk-eforge-PinTack);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* KeepOff */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M672-816v72h-48v307l-72-72v-23"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M672-816v72h-48v307l-72-72v-23"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-Unpin);
+		mask-image: var(--tk-eforge-Unpin);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* Person */
-	:root[data-tk-maui-icons]
+	:root[data-tk-eforge-icons]
 		svg[viewBox="0 -960 960 960"]:has(
 			> path[d^="M480-480q-60 0-102-42t-42-102q0-60 42-102t102-42q60 0 102 42t42 102q0 60-42 102t-102 42ZM192-192v-96q0-23 12.5-43.5T239-366q55-32 116.29-49 61.29-17 124.5-17t124.71 17Q666-398 721-366q22 13 34.5 34t12.5 44v96H192Zm72-72h432v-24q0-5.18-3.03-9.41-3.02-4.24-7.97-6.59-46-28-98-42t-107-14q-55 0-107 14t-98 42q-5 4-8 7.72-3 3.73-3 8.28v24Zm216.21-288Q510-552 531-573.21t21-51Q552-654 530.79-675t-51-21Q450-696 429-674.79t-21 51Q408-594 429.21-573t51 21Zm-.21-72Zm0 360Z"]:only-child
 		) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-User);
+		mask-image: var(--tk-eforge-User);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* PersonAdd */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M708-432v-84h-84v-72h84v-84h72"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M708-432v-84h-84v-72h84v-84h72"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-UserPlus);
+		mask-image: var(--tk-eforge-UserPlus);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* PersonRemove */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M624-504v-72h240v72H624Zm-240 "]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M624-504v-72h240v72H624Zm-240 "]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-UserMinus);
+		mask-image: var(--tk-eforge-UserMinus);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* AccountCircle */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M237-285q54-38 115.5-56.5T480-"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M237-285q54-38 115.5-56.5T480-"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-UserCircle);
+		mask-image: var(--tk-eforge-UserCircle);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* Group */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M96-192v-92q0-25.78 12.5-47.39"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M96-192v-92q0-25.78 12.5-47.39"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-Users);
+		mask-image: var(--tk-eforge-Users);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* Lock */
-	:root[data-tk-maui-icons]
+	:root[data-tk-eforge-icons]
 		svg[viewBox="0 -960 960 960"]:has(
 			> path[d^="M263.72-96Q234-96 213-117.15T192-168v-384q0-29.7 21.15-50.85Q234.3-624 264-624h24v-96q0-79.68 56.23-135.84 56.22-56.16 136-56.16Q560-912 616-855.84q56 56.16 56 135.84v96h24q29.7 0 50.85 21.15Q768-581.7 768-552v384q0 29.7-21.16 50.85Q725.68-96 695.96-96H263.72Zm.28-72h432v-384H264v384Zm216.21-120Q510-288 531-309.21t21-51Q552-390 530.79-411t-51-21Q450-432 429-410.79t-21 51Q408-330 429.21-309t51 21ZM360-624h240v-96q0-50-35-85t-85-35q-50 0-85 35t-35 85v96Zm-96 456v-384 384Z"]:only-child
 		) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-Lock);
+		mask-image: var(--tk-eforge-Lock);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* LockOpen */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M264-624h336v-96q0-50-35-85t-8"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M264-624h336v-96q0-50-35-85t-8"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-LockUnlocked);
+		mask-image: var(--tk-eforge-LockUnlocked);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* Key */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M288-384q-40 0-68-28t-28-68q0-"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M288-384q-40 0-68-28t-28-68q0-"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-Key);
+		mask-image: var(--tk-eforge-Key);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* Visibility */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M480-312q70 0 119-49t49-119q0-"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M480-312q70 0 119-49t49-119q0-"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-Eye);
+		mask-image: var(--tk-eforge-Eye);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* VisibilityOff */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="m637-425-62-62q4-38-23-65.5T48"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="m637-425-62-62q4-38-23-65.5T48"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-EyeOff);
+		mask-image: var(--tk-eforge-EyeOff);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* Public */
-	:root[data-tk-maui-icons]
+	:root[data-tk-eforge-icons]
 		svg[viewBox="0 -960 960 960"]:has(
 			> path[d^="M480.28-96Q401-96 331-126t-122.5-82.5Q156-261 126-330.96t-30-149.5Q96-560 126-629.5q30-69.5 82.5-122T330.96-834q69.96-30 149.5-30t149.04 30q69.5 30 122 82.5T834-629.28q30 69.73 30 149Q864-401 834-331t-82.5 122.5Q699-156 629.28-126q-69.73 30-149 30ZM432-172v-68q-20 0-34-14.1T384-288v-48L175-545q-4 19-5.5 35t-1.5 30q0 115 74.5 203T432-172Zm288-109q18-21 31.5-44t22.36-48.55q8.86-25.56 13.5-52.5Q792-453 792-480q0-94.61-52-172.8Q688-731 600-768v24q0 29.7-21.15 50.85Q557.7-672 528-672h-96v48q0 20.4-13.8 34.2Q404.4-576 384-576h-48v96h240q20.4 0 34.2 13.8Q624-452.4 624-432v96h41q23 0 39 16t16 39Z"]:only-child
 		) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-Globe);
+		mask-image: var(--tk-eforge-Globe);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* Computer */
-	:root[data-tk-maui-icons]
+	:root[data-tk-eforge-icons]
 		svg[viewBox="0 -960 960 960"]:has(
 			> path[d^="M48-144v-72h864v72H48Zm120-120q-29.7 0-50.85-21.15Q96-306.3 96-336v-408q0-29.7 21.15-50.85Q138.3-816 168-816h624q29.7 0 50.85 21.15Q864-773.7 864-744v408q0 29.7-21.15 50.85Q821.7-264 792-264H168Zm0-72h624v-408H168v408Zm0 0v-408 408Z"]:only-child
 		) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-Laptop);
+		mask-image: var(--tk-eforge-Laptop);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* DesktopWindows */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M336-145v-72h72v-72H168q-29.7 "]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M336-145v-72h72v-72H168q-29.7 "]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-Monitor);
+		mask-image: var(--tk-eforge-Monitor);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* Devices */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M96-192v-96h96v-408q0-29.7 21."]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M96-192v-96h96v-408q0-29.7 21."]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-Devices);
+		mask-image: var(--tk-eforge-Devices);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* DockToRight */
-	:root[data-tk-maui-icons]
+	:root[data-tk-eforge-icons]
 		svg[viewBox="0 -960 960 960"]:has(
 			> path[d^="M211-144q-27.64 0-47.32-19.68T144-211v-538q0-27.64 19.68-47.32T211-816h538q27.64 0 47.32 19.68T816-749v538q0 27.64-19.68 47.32T749-144H211Zm125-72v-528H216v528h120Zm72 0h336v-528H408v528Zm-72 0H216h120Z"]:only-child
 		) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-LayoutRight);
+		mask-image: var(--tk-eforge-LayoutRight);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* DockToLeft */
-	:root[data-tk-maui-icons]
+	:root[data-tk-eforge-icons]
 		svg[viewBox="0 -960 960 960"]:has(
 			> path[d^="M211-144q-27.64 0-47.32-19.68T144-211v-538q0-27.64 19.68-47.32T211-816h538q27.64 0 47.32 19.68T816-749v538q0 27.64-19.68 47.32T749-144H211Zm413-72h120v-528H624v528Zm-72 0v-528H216v528h336Zm72 0h120-120Z"]:only-child
 		) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-LayoutLeft);
+		mask-image: var(--tk-eforge-LayoutLeft);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* LeftPanelOpen */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M504-636v312l168-156-168-156ZM"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M504-636v312l168-156-168-156ZM"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-Sidebar);
+		mask-image: var(--tk-eforge-Sidebar);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* LeftPanelClose */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M648-324v-312L480-480l168 156Z"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M648-324v-312L480-480l168 156Z"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-Sidebar);
+		mask-image: var(--tk-eforge-Sidebar);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* RightPanelOpen */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M456-324v-312L288-480l168 156Z"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M456-324v-312L288-480l168 156Z"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-LayoutRight);
+		mask-image: var(--tk-eforge-LayoutRight);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* RightPanelClose */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M312-636v312l168-156-168-156ZM"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M312-636v312l168-156-168-156ZM"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-LayoutRight);
+		mask-image: var(--tk-eforge-LayoutRight);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* ViewSidebar */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M168-168q-29.7 0-50.85-20.5Q96"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M168-168q-29.7 0-50.85-20.5Q96"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-Sidebar);
+		mask-image: var(--tk-eforge-Sidebar);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* ViewColumn2 */
-	:root[data-tk-maui-icons]
+	:root[data-tk-eforge-icons]
 		svg[viewBox="0 -960 960 960"]:has(
 			> path[d^="M600-144q-29.7 0-50.85-21.15Q528-186.3 528-216v-528q0-29 21.15-50.5T600-816h144q29 0 50.5 21.5T816-744v528q0 29.7-21.5 50.85Q773-144 744-144H600Zm0-600v528h144v-528H600ZM216-144q-29.7 0-50.85-21.15Q144-186.3 144-216v-528q0-29 21.15-50.5T216-816h144q29 0 50.5 21.5T432-744v528q0 29.7-21.5 50.85Q389-144 360-144H216Zm0-600v528h144v-528H216Zm528 0H600h144Zm-384 0H216h144Z"]:only-child
 		) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-TableColumns);
+		mask-image: var(--tk-eforge-TableColumns);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* ViewAgenda */
-	:root[data-tk-maui-icons]
+	:root[data-tk-eforge-icons]
 		svg[viewBox="0 -960 960 960"]:has(
 			> path[d^="M216-528q-29 0-50.5-21.15T144-600v-144q0-29 21.5-50.5T216-816h528q29.7 0 50.85 21.5Q816-773 816-744v144q0 29.7-21.15 50.85Q773.7-528 744-528H216Zm0-72h528v-144H216v144Zm0 456q-29 0-50.5-21.15T144-216v-144q0-29 21.5-50.5T216-432h528q29.7 0 50.85 21.5Q816-389 816-360v144q0 29.7-21.15 50.85Q773.7-144 744-144H216Zm0-72h528v-144H216v144Zm0-528v144-144Zm0 384v144-144Z"]:only-child
 		) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-TableRows);
+		mask-image: var(--tk-eforge-TableRows);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* Apps */
-	:root[data-tk-maui-icons]
+	:root[data-tk-eforge-icons]
 		svg[viewBox="0 -960 960 960"]:has(
 			> path[d^="M263.79-192Q234-192 213-213.21t-21-51Q192-294 213.21-315t51-21Q294-336 315-314.79t21 51Q336-234 314.79-213t-51 21Zm216 0Q450-192 429-213.21t-21-51Q408-294 429.21-315t51-21Q510-336 531-314.79t21 51Q552-234 530.79-213t-51 21Zm216 0Q666-192 645-213.21t-21-51Q624-294 645.21-315t51-21Q726-336 747-314.79t21 51Q768-234 746.79-213t-51 21Zm-432-216Q234-408 213-429.21t-21-51Q192-510 213.21-531t51-21Q294-552 315-530.79t21 51Q336-450 314.79-429t-51 21Zm216 0Q450-408 429-429.21t-21-51Q408-510 429.21-531t51-21Q510-552 531-530.79t21 51Q552-450 530.79-429t-51 21Zm216 0Q666-408 645-429.21t-21-51Q624-510 645.21-531t51-21Q726-552 747-530.79t21 51Q768-450 746.79-429t-51 21Zm-432-216Q234-624 213-645.21t-21-51Q192-726 213.21-747t51-21Q294-768 315-746.79t21 51Q336-666 314.79-645t-51 21Zm216 0Q450-624 429-645.21t-21-51Q408-726 429.21-747t51-21Q510-768 531-746.79t21 51Q552-666 530.79-645t-51 21Zm216 0Q666-624 645-645.21t-21-51Q624-726 645.21-747t51-21Q726-768 747-746.79t21 51Q768-666 746.79-645t-51 21Z"]:only-child
 		) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-Grid);
+		mask-image: var(--tk-eforge-Grid);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* Layers */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M480-144 144-408l58-46 278 218"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M480-144 144-408l58-46 278 218"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-Layers);
+		mask-image: var(--tk-eforge-Layers);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* Widgets */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M636-432 432-636l204-204 203 2"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M636-432 432-636l204-204 203 2"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-Shapes);
+		mask-image: var(--tk-eforge-Shapes);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* Shapes */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M600-360Zm-264 75q6 1 12 1h12q"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M600-360Zm-264 75q6 1 12 1h12q"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-Shapes);
+		mask-image: var(--tk-eforge-Shapes);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* Window */
-	:root[data-tk-maui-icons]
+	:root[data-tk-eforge-icons]
 		svg[viewBox="0 -960 960 960"]:has(
 			> path[d^="M216-144q-29 0-50.5-21.5T144-216v-528q0-29.7 21.5-50.85Q187-816 216-816h528q29.7 0 50.85 21.15Q816-773.7 816-744v528q0 29-21.15 50.5T744-144H216Zm300-300v228h228v-228H516Zm0-72h228v-228H516v228Zm-72 0v-228H216v228h228Zm0 72H216v228h228v-228Z"]:only-child
 		) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-Windows);
+		mask-image: var(--tk-eforge-Windows);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* Terminal */
-	:root[data-tk-maui-icons]
+	:root[data-tk-eforge-icons]
 		svg[viewBox="0 -960 960 960"]:has(
 			> path[d^="M168-192q-29.7 0-50.85-21.16Q96-234.32 96-264.04v-432.24Q96-726 117.15-747T168-768h624q29.7 0 50.85 21.16Q864-725.68 864-695.96v432.24Q864-234 842.85-213T792-192H168Zm0-72h624v-360H168v360Zm132-48-51-51 81-81-81-81 51-51 132 132-132 132Zm180 0v-72h240v72H480Z"]:only-child
 		) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-Code2);
+		mask-image: var(--tk-eforge-Code2);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* Code */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M336-240 96-480l240-240 51 51-"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M336-240 96-480l240-240 51 51-"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-Code);
+		mask-image: var(--tk-eforge-Code);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* DataObject */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M576-192v-72h84q15.3 0 25.65-1"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M576-192v-72h84q15.3 0 25.65-1"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-Braces);
+		mask-image: var(--tk-eforge-Braces);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* Keyboard */
-	:root[data-tk-maui-icons]
+	:root[data-tk-eforge-icons]
 		svg[viewBox="0 -960 960 960"]:has(
 			> path[d^="M168-240q-29.7 0-50.85-21.15Q96-282.3 96-312v-336q0-29.7 21.15-50.85Q138.3-720 168-720h624q29.7 0 50.85 21.15Q864-677.7 864-648v336q0 29.7-21.15 50.85Q821.7-240 792-240H168Zm0-72h624v-336H168v336Zm168-24h288v-72H336v72Zm-96-120h72v-72h-72v72Zm102 0h72v-72h-72v72Zm102 0h72v-72h-72v72Zm102 0h72v-72h-72v72Zm102 0h72v-72h-72v72Zm-408-96h72v-72h-72v72Zm102 0h72v-72h-72v72Zm102 0h72v-72h-72v72Zm102 0h72v-72h-72v72Zm102 0h72v-72h-72v72ZM168-312v-336 336Z"]:only-child
 		) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-Keyboard);
+		mask-image: var(--tk-eforge-Keyboard);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* KeyboardCommandKey */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M275.78-144q-54.78 0-93.28-38."]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M275.78-144q-54.78 0-93.28-38."]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-Command);
+		mask-image: var(--tk-eforge-Command);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* CallSplit */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M444-192v-273.24L264-645v117h-"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M444-192v-273.24L264-645v117h-"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-GitBranch);
+		mask-image: var(--tk-eforge-GitBranch);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* Call */
-	:root[data-tk-maui-icons]
+	:root[data-tk-eforge-icons]
 		svg[viewBox="0 -960 960 960"]:has(
 			> path[d^="M763-145q-121-9-229.5-59.5T339-341q-86-86-135.5-194T144-764q-2-21 12.29-36.5Q170.57-816 192-816h136q17 0 29.5 10.5T374-779l24 106q2 13-1.5 25T385-628l-97 98q20 38 46 73t57.97 65.98Q422-361 456-335.5q34 25.5 72 45.5l99-96q8-8 20-11.5t25-1.5l107 23q17 5 27 17.5t10 29.5v136q0 21.43-16 35.71Q784-143 763-145ZM255-600l70-70-17.16-74H218q5 38 14 73.5t23 70.5Zm344 344q35.1 14.24 71.55 22.62Q707-225 744-220v-90l-75-16-70 70ZM255-600Zm344 344Z"]:only-child
 		) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-Phone);
+		mask-image: var(--tk-eforge-Phone);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* Memory */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M384-384v-192h192v192H384Zm72-"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M384-384v-192h192v192H384Zm72-"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-Cpu);
+		mask-image: var(--tk-eforge-Cpu);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* Lan */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M144-96v-240h108v-180h192v-108"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M144-96v-240h108v-180h192v-108"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-Network);
+		mask-image: var(--tk-eforge-Network);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* PlugConnect */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M288-192v-48h-24q-50 0-85-35t-"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M288-192v-48h-24q-50 0-85-35t-"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-Plug);
+		mask-image: var(--tk-eforge-Plug);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* Build */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M666-163 475-354q-20 8-43.5 12"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M666-163 475-354q-20 8-43.5 12"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-Wrench);
+		mask-image: var(--tk-eforge-Wrench);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* Policy */
-	:root[data-tk-maui-icons]
+	:root[data-tk-eforge-icons]
 		svg[viewBox="0 -960 960 960"]:has(
 			> path[d^="M480-96q-136-38-212-160t-76-259v-229l288-120 288 120v229q0 72-22 147t-71 134L553.14-356Q536-345 518-340.5t-38 4.5q-60 0-102-42t-42-102q0-60 42-102t102-42q60 0 102 42t42 102q0 20-5 38.11T604-407l55 55q17-39 27-80t10-83v-181l-216-90-216 90v181q0 105 56.5 203.5T480-171q28-9 51.5-25t44.5-36l51 52q-32 29-68.5 51T480-96Zm.21-312Q510-408 531-429.21t21-51Q552-510 530.79-531t-51-21Q450-552 429-530.79t-21 51Q408-450 429.21-429t51 21Zm-.21-72Z"]:only-child
 		) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-DocumentShield);
+		mask-image: var(--tk-eforge-DocumentShield);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* Shield */
-	:root[data-tk-maui-icons]
+	:root[data-tk-eforge-icons]
 		svg[viewBox="0 -960 960 960"]:has(
 			> path[d^="M480-96q-135-33-223.5-152.84Q168-368.69 168-515v-229l312-120 312 120v229q0 146.31-88.5 266.16Q615-129 480-96Zm0-75q104-32.25 172-129t68-215v-180l-240-92-240 92v180q0 118.25 68 215t172 129Zm0-308Z"]:only-child
 		) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-Shield);
+		mask-image: var(--tk-eforge-Shield);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* Cloud */
-	:root[data-tk-maui-icons]
+	:root[data-tk-eforge-icons]
 		svg[viewBox="0 -960 960 960"]:has(
 			> path[d^="M240-192q-80 0-136-56T48-384q0-76 52-131.5T227-576q23-85 92.5-138.5T480-768q103 0 179 69.5T744-528q70 0 119 49t49 119q0 70-49 119t-119 49H240Zm0-72h504q40 0 68-28t28-68q0-40-28-68t-68-28h-66l-6-65q-7-74-62-124.5T480-696q-64 0-115 38.5T297-556l-14 49-51 3q-48 3-80 37.5T120-384q0 50 35 85t85 35Zm240-216Z"]:only-child
 		) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-Cloud);
+		mask-image: var(--tk-eforge-Cloud);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* CloudOff */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M768-90 666-192H240q-80.29 0-1"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M768-90 666-192H240q-80.29 0-1"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-CloudOff);
+		mask-image: var(--tk-eforge-CloudOff);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* Logout */
-	:root[data-tk-maui-icons]
+	:root[data-tk-eforge-icons]
 		svg[viewBox="0 -960 960 960"]:has(
 			> path[d^="M216-144q-29.7 0-50.85-21.15Q144-186.3 144-216v-528q0-29.7 21.15-50.85Q186.3-816 216-816h264v72H216v528h264v72H216Zm432-168-51-51 81-81H384v-72h294l-81-81 51-51 168 168-168 168Z"]:only-child
 		) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-LogOut);
+		mask-image: var(--tk-eforge-LogOut);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* Login */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M480-144v-72h264v-528H480v-72h"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M480-144v-72h264v-528H480v-72h"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-LogIn);
+		mask-image: var(--tk-eforge-LogIn);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* ChatBubble */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M96-96v-696q0-29.7 21.15-50.85"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M96-96v-696q0-29.7 21.15-50.85"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-SpeechBubble);
+		mask-image: var(--tk-eforge-SpeechBubble);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* Chat */
-	:root[data-tk-maui-icons]
+	:root[data-tk-eforge-icons]
 		svg[viewBox="0 -960 960 960"]:has(
 			> path[d^="M240-384h336v-72H240v72Zm0-132h480v-72H240v72Zm0-132h480v-72H240v72ZM96-96v-696q0-29.7 21.15-50.85Q138.3-864 168-864h624q29.7 0 50.85 21.15Q864-821.7 864-792v480q0 29.7-21.15 50.85Q821.7-240 792-240H240L96-96Zm114-216h582v-480H168v522l42-42Zm-42 0v-480 480Z"]:only-child
 		) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-SpeechBubble);
+		mask-image: var(--tk-eforge-SpeechBubble);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* Forum */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M360-240q-30 0-51-21t-21-51v-4"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M360-240q-30 0-51-21t-21-51v-4"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-DoubleChatBubble);
+		mask-image: var(--tk-eforge-DoubleChatBubble);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* Send */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M144-192v-576l720 288-720 288Z"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M144-192v-576l720 288-720 288Z"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-Send);
+		mask-image: var(--tk-eforge-Send);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* Reply */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M744-210v-144q0-50-35-85t-85-3"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M744-210v-144q0-50-35-85t-85-3"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-Reply);
+		mask-image: var(--tk-eforge-Reply);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* SmartToy */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M192-384q-40 0-68-28t-28-68q0-"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M192-384q-40 0-68-28t-28-68q0-"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-AiBot);
+		mask-image: var(--tk-eforge-AiBot);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* Neurology */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M395-144q-47 0-80-31t-38-77q-5"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M395-144q-47 0-80-31t-38-77q-5"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-Brain);
+		mask-image: var(--tk-eforge-Brain);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* AutoAwesome */
-	:root[data-tk-maui-icons]
+	:root[data-tk-eforge-icons]
 		svg[viewBox="0 0 20 20"]:has(
 			> path[d^="m15.792 7.667-1.084-2.355-2.312-1.062 2.312-1.062L15.792.833l1.083 2.355 2.313 1.062-2.313 1.062Zm0 11.5-1.084-2.334-2.312-1.062 2.312-1.063 1.084-2.354 1.083 2.354 2.313 1.063-2.313 1.062Zm-8.167-2.334-2.104-4.687L.833 10l4.688-2.125 2.104-4.687L9.75 7.875 14.417 10 9.75 12.146Zm0-4.271.813-1.729L10.146 10l-1.708-.812-.813-1.73-.792 1.73L5.104 10l1.729.833Zm0-2.562Z"]:only-child
 		) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-Sparkles);
+		mask-image: var(--tk-eforge-Sparkles);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* Bolt */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="m437-249 183-231H471l26-221-17"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="m437-249 183-231H471l26-221-17"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-Lightning);
+		mask-image: var(--tk-eforge-Lightning);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* Lightbulb */
-	:root[data-tk-maui-icons]
+	:root[data-tk-eforge-icons]
 		svg[viewBox="0 -960 960 960"]:has(
 			> path[d^="M479.79-96Q450-96 429-117.15T408-168h144q0 30-21.21 51t-51 21ZM336-216v-72h288v72H336Zm-15-120q-62-38-95.5-102.5T192-576q0-120 84-204t204-84q120 0 204 84t84 204q0 73-33.5 137.5T639-336H321Zm23-72h272q38-31 59-75t21-93q0-90.33-62.77-153.16-62.77-62.84-153-62.84Q390-792 327-729.16 264-666.33 264-576q0 49 21 93t59 75Zm136 0Z"]:only-child
 		) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-LightBulb);
+		mask-image: var(--tk-eforge-LightBulb);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* Info */
-	:root[data-tk-maui-icons]
+	:root[data-tk-eforge-icons]
 		svg[viewBox="0 -960 960 960"]:has(
 			> path[d^="M444-288h72v-240h-72v240Zm35.79-312q15.21 0 25.71-10.29t10.5-25.5q0-15.21-10.29-25.71t-25.5-10.5q-15.21 0-25.71 10.29t-10.5 25.5q0 15.21 10.29 25.71t25.5 10.5Zm.49 504Q401-96 331-126t-122.5-82.5Q156-261 126-330.96t-30-149.5Q96-560 126-629.5q30-69.5 82.5-122T330.96-834q69.96-30 149.5-30t149.04 30q69.5 30 122 82.5T834-629.28q30 69.73 30 149Q864-401 834-331t-82.5 122.5Q699-156 629.28-126q-69.73 30-149 30Zm-.28-72q130 0 221-91t91-221q0-130-91-221t-221-91q-130 0-221 91t-91 221q0 130 91 221t221 91Zm0-312Z"]:only-child
 		) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-Information);
+		mask-image: var(--tk-eforge-Information);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* Help */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M480-240q20 0 34-14t14-34q0-20"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M480-240q20 0 34-14t14-34q0-20"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-HelpCircle);
+		mask-image: var(--tk-eforge-HelpCircle);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* Error */
-	:root[data-tk-maui-icons]
+	:root[data-tk-eforge-icons]
 		svg[viewBox="0 -960 960 960"]:has(
 			> path[d^="M479.79-288q15.21 0 25.71-10.29t10.5-25.5q0-15.21-10.29-25.71t-25.5-10.5q-15.21 0-25.71 10.29t-10.5 25.5q0 15.21 10.29 25.71t25.5 10.5ZM444-432h72v-240h-72v240Zm36.28 336Q401-96 331-126t-122.5-82.5Q156-261 126-330.96t-30-149.5Q96-560 126-629.5q30-69.5 82.5-122T330.96-834q69.96-30 149.5-30t149.04 30q69.5 30 122 82.5T834-629.28q30 69.73 30 149Q864-401 834-331t-82.5 122.5Q699-156 629.28-126q-69.73 30-149 30Zm-.28-72q130 0 221-91t91-221q0-130-91-221t-221-91q-130 0-221 91t-91 221q0 130 91 221t221 91Zm0-312Z"]:only-child
 		) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-Alert);
+		mask-image: var(--tk-eforge-Alert);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* Warning */
-	:root[data-tk-maui-icons]
+	:root[data-tk-eforge-icons]
 		svg[viewBox="0 -960 960 960"]:has(
 			> path[d^="m48-144 432-720 432 720H48Zm127-72h610L480-724 175-216Zm304.79-48q15.21 0 25.71-10.29t10.5-25.5q0-15.21-10.29-25.71t-25.5-10.5q-15.21 0-25.71 10.29t-10.5 25.5q0 15.21 10.29 25.71t25.5 10.5ZM444-384h72v-192h-72v192Zm36-86Z"]:only-child
 		) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-WarningTriangle);
+		mask-image: var(--tk-eforge-WarningTriangle);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* Notifications */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M192-216v-72h48v-240q0-87 53.5"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M192-216v-72h48v-240q0-87 53.5"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-Bell);
+		mask-image: var(--tk-eforge-Bell);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* History */
-	:root[data-tk-maui-icons]
+	:root[data-tk-eforge-icons]
 		svg[viewBox="0 -960 960 960"]:has(
 			> path[d^="M480-144q-140 0-238-98t-98-238h72q0 109 77.5 186.5T480-216q109 0 186.5-77.5T744-480q0-109-77.5-186.5T480-744q-62 0-114.55 25.6Q312.91-692.8 277-648h107v72H144v-240h72v130q46-60 114.5-95T480-816q70 0 131.13 26.6 61.14 26.6 106.4 71.87 45.27 45.26 71.87 106.4Q816-550 816-480t-26.6 131.13q-26.6 61.14-71.87 106.4-45.26 45.27-106.4 71.87Q550-144 480-144Zm100-200L444-480v-192h72v162l115 115-51 51Z"]:only-child
 		) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-Clock);
+		mask-image: var(--tk-eforge-Clock);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* Schedule */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="m614-310 51-51-149-149v-210h-7"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="m614-310 51-51-149-149v-210h-7"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-Clock);
+		mask-image: var(--tk-eforge-Clock);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* Refresh */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M480-192q-120 0-204-84t-84-204"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M480-192q-120 0-204-84t-84-204"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-Refresh);
+		mask-image: var(--tk-eforge-Refresh);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* Sync */
-	:root[data-tk-maui-icons]
+	:root[data-tk-eforge-icons]
 		svg[viewBox="0 -960 960 960"]:has(
 			> path[d^="M216-192v-72h74q-45-40-71.5-95.5T192-480q0-101 61-177.5T408-758v75q-63 23-103.5 77.5T264-480q0 48 19.5 89t52.5 70v-63h72v192H216Zm336-10v-75q63-23 103.5-77.5T696-480q0-48-19.5-89T624-639v63h-72v-192h192v72h-74q45 40 71.5 95.5T768-480q0 101-61 177.5T552-202Z"]:only-child
 		) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-Refresh2);
+		mask-image: var(--tk-eforge-Refresh2);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* RestartAlt */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M444-144q-107-14-179.5-94.5T19"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M444-144q-107-14-179.5-94.5T19"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-Refresh3);
+		mask-image: var(--tk-eforge-Refresh3);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* MoveUp */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M300-162q-105 0-178.5-73.5T48-"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M300-162q-105 0-178.5-73.5T48-"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-ArrowUp);
+		mask-image: var(--tk-eforge-ArrowUp);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* SubdirectoryArrowRight */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="m576-192-51-51 129-129H240v-44"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="m576-192-51-51 129-129H240v-44"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-EnterKey);
+		mask-image: var(--tk-eforge-EnterKey);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* Undo */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M288-192v-72h288q50 0 85-35t35"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M288-192v-72h288q50 0 85-35t35"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-Undo);
+		mask-image: var(--tk-eforge-Undo);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* Redo */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M384-192q-80 0-136-56t-56-136q"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M384-192q-80 0-136-56t-56-136q"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-Redo);
+		mask-image: var(--tk-eforge-Redo);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* Stop */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M336-624v288-288Zm-72 360v-432"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M336-624v288-288Zm-72 360v-432"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-Stop);
+		mask-image: var(--tk-eforge-Stop);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* StopCircle */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M336-336h288v-288H336v288ZM480"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M336-336h288v-288H336v288ZM480"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-Stop);
+		mask-image: var(--tk-eforge-Stop);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* PlayArrow */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M336-216v-528l408 264-408 264Z"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M336-216v-528l408 264-408 264Z"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-Play);
+		mask-image: var(--tk-eforge-Play);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* Pause */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M528-192v-576h240v576H528Zm-33"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M528-192v-576h240v576H528Zm-33"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-Pause);
+		mask-image: var(--tk-eforge-Pause);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* Image */
-	:root[data-tk-maui-icons]
+	:root[data-tk-eforge-icons]
 		svg[viewBox="0 -960 960 960"]:has(
 			> path[d^="M216-144q-29.7 0-50.85-21.5Q144-187 144-216v-528q0-29 21.15-50.5T216-816h528q29.7 0 50.85 21.5Q816-773 816-744v528q0 29-21.15 50.5T744-144H216Zm0-72h528v-528H216v528Zm48-72h432L552-480 444-336l-72-96-108 144Zm-48 72v-528 528Z"]:only-child
 		) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-Photo);
+		mask-image: var(--tk-eforge-Photo);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* Draw */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M192-144v-153l498-498q11-11 24"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M192-144v-153l498-498q11-11 24"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-Pencil);
+		mask-image: var(--tk-eforge-Pencil);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* InkEraser */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M672-264h192v72H600l72-72Zm-43"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M672-264h192v72H600l72-72Zm-43"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-Eraser);
+		mask-image: var(--tk-eforge-Eraser);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* Note */
-	:root[data-tk-maui-icons] svg[viewBox="0 0 20 20"]:has(> path[d^="M5.5 18q-.625 0-1.062-.438Q4 1"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 0 20 20"]:has(> path[d^="M5.5 18q-.625 0-1.062-.438Q4 1"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-StickyNote);
+		mask-image: var(--tk-eforge-StickyNote);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* Star */
-	:root[data-tk-maui-icons]
+	:root[data-tk-eforge-icons]
 		svg[viewBox="0 -960 960 960"]:has(
 			> path[d^="m352-293 128-76 129 76-34-144 111-95-147-13-59-137-59 137-147 13 112 95-34 144ZM243-144l63-266L96-589l276-24 108-251 108 252 276 23-210 179 63 266-237-141-237 141Zm237-333Z"]:only-child
 		) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-Star);
+		mask-image: var(--tk-eforge-Star);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* Mic */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M480-384q-50 0-85-35t-35-85v-2"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M480-384q-50 0-85-35t-35-85v-2"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-Microphone);
+		mask-image: var(--tk-eforge-Microphone);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* DragIndicator */
-	:root[data-tk-maui-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M359.79-192Q330-192 309-213.21"]:only-child) {
+	:root[data-tk-eforge-icons] svg[viewBox="0 -960 960 960"]:has(> path[d^="M359.79-192Q330-192 309-213.21"]:only-child) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-DotGridVertical2x3);
+		mask-image: var(--tk-eforge-DotGridVertical2x3);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* AddCircle */
-	:root[data-tk-maui-icons]
+	:root[data-tk-eforge-icons]
 		svg[viewBox="0 -960 960 960"]:has(
 			> path[d^="M444-288h72v-156h156v-72H516v-156h-72v156H288v72h156v156Zm36.28 192Q401-96 331-126t-122.5-82.5Q156-261 126-330.96t-30-149.5Q96-560 126-629.5q30-69.5 82.5-122T330.96-834q69.96-30 149.5-30t149.04 30q69.5 30 122 82.5T834-629.28q30 69.73 30 149Q864-401 834-331t-82.5 122.5Q699-156 629.28-126q-69.73 30-149 30Zm-.28-72q130 0 221-91t91-221q0-130-91-221t-221-91q-130 0-221 91t-91 221q0 130 91 221t221 91Zm0-312Z"]:only-child
 		) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-PlusCircle);
+		mask-image: var(--tk-eforge-PlusCircle);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* ZoomIn */
-	:root[data-tk-maui-icons]
+	:root[data-tk-eforge-icons]
 		svg[viewBox="0 -960 960 960"]:has(
 			> path[d^="M765-144 526-384q-30 23-65.79 35.5-35.79 12.5-76.18 12.5Q284-336 214-406t-70-170q0-100 70-170t170-70q100 0 170 70t70 170.03q0 40.39-12.5 76.18Q599-464 577-434l239 239-51 51ZM384-408q70 0 119-49t49-119q0-70-49-119t-119-49q-70 0-119 49t-49 119q0 70 49 119t119 49Zm-36-60v-72h-72v-72h72v-72h72v72h72v72h-72v72h-72Z"]:only-child
 		) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-ZoomIn);
+		mask-image: var(--tk-eforge-ZoomIn);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
 	/* ZoomOut */
-	:root[data-tk-maui-icons]
+	:root[data-tk-eforge-icons]
 		svg[viewBox="0 -960 960 960"]:has(
 			> path[d^="M765-144 526-384q-30 23-65.79 35.5-35.79 12.5-76.18 12.5Q284-336 214-406t-70-170q0-100 70-170t170-70q100 0 170 70t70 170.03q0 40.39-12.5 76.18Q599-464 577-434l239 239-51 51ZM384-408q70 0 119-49t49-119q0-70-49-119t-119-49q-70 0-119 49t-49 119q0 70 49 119t119 49Zm-96-132v-72h192v72H288Z"]:only-child
 		) {
 		background-color: currentColor;
-		mask-image: var(--tk-maui-ZoomOut);
+		mask-image: var(--tk-eforge-ZoomOut);
 		mask-size: contain;
 		mask-repeat: no-repeat;
 		mask-position: center;
 	}
-	:root[data-tk-maui-icons]
+	:root[data-tk-eforge-icons]
 		[data-providers-picker="pick"]:is(
 			[data-providers-thinking],
 			[data-providers-model-trigger]
@@ -1398,21 +1398,21 @@
 		order: 2;
 		display: inline-block;
 		flex: none;
-		width: var(--maui-chevron);
-		height: var(--maui-chevron);
+		width: var(--eforge-chevron);
+		height: var(--eforge-chevron);
 		background: currentColor;
-		mask-image: var(--tk-maui-ChevronDown);
+		mask-image: var(--tk-eforge-ChevronDown);
 		mask-size: contain;
 	}
 }
 
 @media not (forced-colors: active) {
-	:root[data-tk-maui-icons] [data-mention-type="pi.prompt.skill"] [class*="chip-module_icon__"] > svg {
-		mask-image: var(--tk-maui-BookOpen) !important;
+	:root[data-tk-eforge-icons] [data-mention-type="pi.prompt.skill"] [class*="chip-module_icon__"] > svg {
+		mask-image: var(--tk-eforge-BookOpen) !important;
 	}
-	:root[data-tk-maui-icons] [data-pane-tab="side:pi.transcript.steps"] > [role="tab"] svg {
+	:root[data-tk-eforge-icons] [data-pane-tab="side:pi.transcript.steps"] > [role="tab"] svg {
 		background-color: currentColor;
-		mask: var(--tk-maui-Checklist) center / contain no-repeat;
+		mask: var(--tk-eforge-Checklist) center / contain no-repeat;
 		& > * {
 			visibility: hidden;
 		}

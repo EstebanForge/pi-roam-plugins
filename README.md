@@ -29,7 +29,7 @@ Plugins for [Pi Roam](https://github.com/earendil-works/pi/tree/main/apps/roam).
 | [RTK Optimizer](plugins/rtk-optimizer/README.md) | Rewrites bash commands to their rtk equivalents and compacts noisy tool output |
 | [Session Auto Name](plugins/session-auto-name/README.md) | Names a session from its first message with a small model call |
 | [Slack](plugins/slack-me/README.md) | Slack tools that act as you |
-| [Theme: Catppuccin Mocha](plugins/theme-catppuccin-mocha/README.md) | Applies the Catppuccin Mocha palette to Pi Roam dark mode |
+| [Catppuccin Mocha](plugins/theme-catppuccin-mocha/README.md) | Applies the Catppuccin Mocha palette to Pi Roam dark mode |
 | [Todos](plugins/todos/README.md) | Session-owned task lists with open-task reinjection |
 | [Voice Input](plugins/voice-input/README.md) | Dictate into the composer with the plugin's own Parakeet speech server on this machine, a given address, or the browser's recognizer |
 | [Web Providers](plugins/web-providers/README.md) | Web search, contents, grounded answers and research routed per tool through Exa and Brave |

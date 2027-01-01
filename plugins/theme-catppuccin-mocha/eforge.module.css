@@ -1,25 +1,25 @@
-/* Route typography through Pi Roam's default tokens while keeping Maui shapes. */
+/* Route typography through Pi Roam's default tokens while keeping Eforge shapes. */
 :root:root {
-	--maui-font-size-sm: var(--semantic-typography-ui-secondary-font-size);
-	--maui-line-height-sm: var(--semantic-typography-ui-secondary-line-height);
-	--maui-font-size-md: var(--semantic-typography-ui-primary-font-size);
-	--maui-line-height-md: var(--semantic-typography-ui-primary-line-height);
-	--maui-font-size-lg: var(--semantic-typography-ui-lead-font-size);
-	--maui-line-height-lg: var(--semantic-typography-ui-lead-line-height);
-	--maui-font-size-xl: var(--semantic-typography-heading-app-4-font-size);
-	--maui-line-height-xl: var(--semantic-typography-heading-app-4-line-height);
-	--maui-font-size-2xl: var(--semantic-typography-heading-app-2-font-size);
-	--maui-line-height-2xl: var(--semantic-typography-heading-app-2-line-height);
-	--maui-font-size-3xl: 3rem;
-	--maui-line-height-3xl: 3rem;
+	--eforge-font-size-sm: var(--semantic-typography-ui-secondary-font-size);
+	--eforge-line-height-sm: var(--semantic-typography-ui-secondary-line-height);
+	--eforge-font-size-md: var(--semantic-typography-ui-primary-font-size);
+	--eforge-line-height-md: var(--semantic-typography-ui-primary-line-height);
+	--eforge-font-size-lg: var(--semantic-typography-ui-lead-font-size);
+	--eforge-line-height-lg: var(--semantic-typography-ui-lead-line-height);
+	--eforge-font-size-xl: var(--semantic-typography-heading-app-4-font-size);
+	--eforge-line-height-xl: var(--semantic-typography-heading-app-4-line-height);
+	--eforge-font-size-2xl: var(--semantic-typography-heading-app-2-font-size);
+	--eforge-line-height-2xl: var(--semantic-typography-heading-app-2-line-height);
+	--eforge-font-size-3xl: 3rem;
+	--eforge-line-height-3xl: 3rem;
 }
 :root:root:root {
-	--maui-sans: var(--semantic-font-family-ui);
+	--eforge-sans: var(--semantic-font-family-ui);
 	--semantic-dimension-radius-small: 6px;
 	--semantic-dimension-radius-medium: 8px;
 	--semantic-dimension-radius-large: 12px;
-	--semantic-shadow-popup: var(--maui-shadow-subtle);
-	--semantic-shadow-sticky: var(--maui-shadow-subtle);
+	--semantic-shadow-popup: var(--eforge-shadow-subtle);
+	--semantic-shadow-sticky: var(--eforge-shadow-subtle);
 }
 
 body {
@@ -27,34 +27,34 @@ body {
 	text-rendering: optimizeLegibility;
 }
 ::selection {
-	background-color: color-mix(in srgb, var(--maui-accent9) 27%, transparent);
+	background-color: color-mix(in srgb, var(--eforge-accent9) 27%, transparent);
 }
 /* Match the composer’s effective text inset on every side. */
 :root {
-	--maui-composer-inset: 9px;
-	--maui-composer-button: 24px;
-	--maui-message-radius: calc(var(--maui-composer-button) / 2 + var(--maui-composer-inset));
-	--maui-text-inset: 4px;
-	--maui-message-inset: calc(var(--maui-composer-inset) + var(--maui-text-inset));
+	--eforge-composer-inset: 10.5px;
+	--eforge-composer-button: 24px;
+	--eforge-message-radius: calc(var(--eforge-composer-button) / 2 + var(--eforge-composer-inset));
+	--eforge-text-inset: 4px;
+	--eforge-message-inset: calc(var(--eforge-composer-inset) + var(--eforge-text-inset));
 }
 [data-transcript-user] > [class*="message-module_bubble__"] {
-	border-radius: var(--maui-message-radius);
-	padding: var(--maui-message-inset);
+	border-radius: var(--eforge-message-radius);
+	padding: var(--eforge-message-inset);
 }
 [data-transcript-user] > [class*="message-module_bubble__"] > [class*="message-module_info__"] {
-	inset-block-end: var(--maui-message-inset);
-	inset-inline-end: var(--maui-message-inset);
+	inset-block-end: var(--eforge-message-inset);
+	inset-inline-end: var(--eforge-message-inset);
 }
 /* Quiet sent messages. The real time element stays in the accessibility tree.
    Elanor reserves space using generated content; none removes the spacer too. */
 @media not (forced-colors: active) {
 	[data-transcript-user] > [class*="message-module_bubble__"] {
-		background-color: color-mix(in srgb, var(--maui-gray3) 65%, var(--maui-bg-app));
+		background-color: color-mix(in srgb, var(--eforge-gray3) 65%, var(--eforge-bg-app));
 	}
 	[data-transcript-user][data-pending] > [class*="message-module_bubble__"] {
 		background-color: transparent;
-		border: 1px dashed var(--maui-gray7);
-		padding: calc(var(--maui-message-inset) - 1px);
+		border: 1px dashed var(--eforge-gray7);
+		padding: calc(var(--eforge-message-inset) - 1px);
 	}
 }
 [data-transcript-user="own"]:not([data-pending])
@@ -89,15 +89,15 @@ body {
 	overflow-clip-margin: 0.4em;
 }
 
-/* Maui Blockquote inside user messages: 2px accent10 rule, 12px indent, italic 500 gray11. */
+/* Eforge Blockquote inside user messages: 2px accent10 rule, 12px indent, italic 500 gray11. */
 @media not (forced-colors: active) {
 	[data-transcript-user] [data-transcript-quoted] {
 		background: transparent;
 		border-radius: 0;
-		border-inline-start: 2px solid var(--maui-accent10);
+		border-inline-start: 2px solid var(--eforge-accent10);
 		padding-block: 0;
 		padding-inline: 12px 0;
-		color: var(--maui-gray11);
+		color: var(--eforge-gray11);
 		font-weight: 500;
 		font-style: italic;
 	}
@@ -112,25 +112,25 @@ body {
 	transform-origin: bottom right;
 }
 
-/* Maui stack preset. One radius for all four corners, concentric with both controls. */
+/* Eforge stack preset. One radius for all four corners, concentric with both controls. */
 [data-composer-field] {
-	--composer-radius: var(--maui-message-radius);
-	--maui-text-inset: 6px;
+	--composer-radius: var(--eforge-message-radius);
+	--eforge-text-inset: 6px;
 	transform-origin: center bottom;
 	border-radius: var(--composer-radius);
-	padding: calc(var(--maui-composer-inset) - var(--composer-border, 1px));
+	padding: calc(var(--eforge-composer-inset) - var(--composer-border, 1px));
 	row-gap: 22px;
 	/* Keep controls at the bottom while a cleared multiline draft is locked. */
 	justify-content: space-between;
-	background: var(--maui-composer-bg, var(--maui-bg-element));
+	background: var(--eforge-composer-bg, var(--eforge-bg-element));
 	/* Replace the outside stroke, not the elevation or keyboard focus outline. */
-	--maui-composer-edge: 1px;
+	--eforge-composer-edge: 1px;
 	@media (min-resolution: 2dppx) {
-		--maui-composer-edge: 0.5px;
+		--eforge-composer-edge: 0.5px;
 	}
 	box-shadow:
-		inset 0 0 0 var(--maui-composer-edge) var(--maui-outline),
-		var(--maui-composer-shadow, var(--maui-elevation-subtle));
+		inset 0 0 0 var(--eforge-composer-edge) var(--eforge-outline),
+		var(--eforge-composer-shadow, var(--eforge-elevation-subtle));
 	/* Match the lab's cap trim outside the native scroll viewport so the
      caret, placeholder and descenders retain a full 22px line box. */
 	& [class*="composer-module_scroll__"] {
@@ -141,8 +141,8 @@ body {
 	& [data-message] {
 		isolation: isolate;
 		line-height: 22px;
-		padding: var(--maui-text-inset) var(--maui-text-inset) 0;
-		min-block-size: calc(1lh + var(--maui-text-inset));
+		padding: var(--eforge-text-inset) var(--eforge-text-inset) 0;
+		min-block-size: calc(1lh + var(--eforge-text-inset));
 	}
 	& [data-message][data-empty]:not([data-composing])::before {
 		/* Paint behind the native caret and nudge slightly clear of it so the
@@ -150,16 +150,16 @@ body {
 		z-index: -1;
 		padding-block-end: 0;
 		padding-inline: 0;
-		inset-inline: calc(var(--maui-text-inset) + 2px) var(--maui-text-inset);
-		inset-block-start: var(--maui-text-inset);
+		inset-inline: calc(var(--eforge-text-inset) + 2px) var(--eforge-text-inset);
+		inset-block-start: var(--eforge-text-inset);
 	}
 }
 @media not (forced-colors: active) {
 	:root {
-		accent-color: var(--maui-accent9);
+		accent-color: var(--eforge-accent9);
 	}
 	:where(input, textarea, [contenteditable]:not([contenteditable="false"])):not([data-chip-armed]) {
-		caret-color: var(--maui-accent11);
+		caret-color: var(--eforge-accent11);
 	}
 }
 [class*="markdown-module_root"] :is(h1, h2, h3, h4) {
@@ -167,17 +167,17 @@ body {
 	letter-spacing: -0.02em;
 }
 [class*="markdown-module_root"] h1 {
-	font-size: var(--maui-font-size-2xl);
-	line-height: var(--maui-line-height-2xl);
+	font-size: var(--eforge-font-size-2xl);
+	line-height: var(--eforge-line-height-2xl);
 	font-weight: 700;
 }
 [class*="markdown-module_root"] h2 {
-	font-size: var(--maui-font-size-xl);
-	line-height: var(--maui-line-height-xl);
+	font-size: var(--eforge-font-size-xl);
+	line-height: var(--eforge-line-height-xl);
 }
 [class*="markdown-module_root"] h3 {
-	font-size: var(--maui-font-size-lg);
-	line-height: var(--maui-line-height-lg);
+	font-size: var(--eforge-font-size-lg);
+	line-height: var(--eforge-line-height-lg);
 }
 [class*="markdown-module_root"] a {
 	font-weight: 500;
@@ -193,8 +193,8 @@ body {
 	padding-inline: 6px;
 	padding-block: 2px;
 	border-radius: 4px;
-	background-color: var(--maui-gray3);
-	box-shadow: inset 0 0 0 1px var(--maui-border);
+	background-color: var(--eforge-gray3);
+	box-shadow: inset 0 0 0 1px var(--eforge-border);
 	box-decoration-break: clone;
 	-webkit-box-decoration-break: clone;
 }
@@ -268,14 +268,14 @@ body {
 	}
 }
 
-/* Maui Table (150f87c, Table.tsx): flush outer cells, horizontal rules only. Keep the native
+/* Eforge Table (150f87c, Table.tsx): flush outer cells, horizontal rules only. Keep the native
    scroll container, column alignment and code/link colors. */
 @media not (forced-colors: active) {
 	/* Keep the flush cells inside the rounded message, with the inset
      scrolling away at either end instead of clipping the outer text. */
 	[data-chief-table] [role="region"] {
 		box-sizing: border-box;
-		padding-inline: var(--maui-message-inset, 13px);
+		padding-inline: var(--eforge-message-inset, 13px);
 		& > table {
 			min-width: 100%;
 		}
@@ -283,10 +283,10 @@ body {
 		/* Match the side inset at the cap line and baseline. Replace only the
        outer cell padding: each line already contributes half its leading. */
 		& > table thead tr:first-child > th {
-			padding-block-start: calc(var(--maui-message-inset, 13px) - (1lh - 1cap) / 2);
+			padding-block-start: calc(var(--eforge-message-inset, 13px) - (1lh - 1cap) / 2);
 		}
 		& > table tbody tr:last-child > td {
-			padding-block-end: calc(var(--maui-message-inset, 13px) - (1lh - 1cap) / 2);
+			padding-block-end: calc(var(--eforge-message-inset, 13px) - (1lh - 1cap) / 2);
 		}
 	}
 	[data-transcript-markdown] table,
@@ -295,8 +295,8 @@ body {
 		--table-y: 6px;
 		border-collapse: collapse;
 		border-spacing: 0;
-		font: 400 var(--maui-font-size-sm) / var(--maui-line-height-sm) var(--maui-sans);
-		color: var(--maui-gray12);
+		font: 400 var(--eforge-font-size-sm) / var(--eforge-line-height-sm) var(--eforge-sans);
+		color: var(--eforge-gray12);
 		&,
 		& :is(thead, tbody, tr, th, td) {
 			background: transparent;
@@ -318,18 +318,18 @@ body {
 		}
 		& th {
 			white-space: nowrap;
-			font: 500 var(--maui-xs) / var(--maui-xs-line) var(--maui-sans);
+			font: 500 var(--eforge-xs) / var(--eforge-xs-line) var(--eforge-sans);
 			font-variant-numeric: tabular-nums;
-			color: var(--maui-gray11);
+			color: var(--eforge-gray11);
 		}
 		& th :is(strong, b) {
 			font-weight: inherit;
 		}
 		& thead tr:last-child > * {
-			border-block-end: 1px solid var(--maui-border);
+			border-block-end: 1px solid var(--eforge-border);
 		}
 		& tbody tr:not(:last-child) > * {
-			border-block-end: 1px solid var(--maui-border);
+			border-block-end: 1px solid var(--eforge-border);
 		}
 	}
 }
@@ -350,13 +350,13 @@ body {
 	margin-block-start: var(--semantic-dimension-space-flow-medium);
 }
 
-/* Maui CodeBlock: subtle shadow surface, mono 12px/1.6, tabular-nums. */
+/* Eforge CodeBlock: subtle shadow surface, mono 12px/1.6, tabular-nums. */
 @media not (forced-colors: active) {
 	[class*="code-snippet-module_root__"] {
-		background: var(--maui-bg-app);
-		box-shadow: var(--maui-shadow-subtle);
+		background: var(--eforge-bg-app);
+		box-shadow: var(--eforge-shadow-subtle);
 		border-radius: 6px;
-		color: var(--maui-gray12);
+		color: var(--eforge-gray12);
 		tab-size: 2;
 		& [class*="code-snippet-module_content__"] {
 			padding: 12px;
@@ -367,20 +367,20 @@ body {
 		}
 		& [class*="code-snippet-module_code__"] {
 			font-family: var(--primitive-font-family-mono);
-			font-size: var(--maui-xs);
+			font-size: var(--eforge-xs);
 			line-height: 1.6;
 			font-weight: 400;
 			font-variant-numeric: tabular-nums;
 			tab-size: 2;
 		}
 		& [class*="code-snippet-module_actions__"] {
-			background: var(--maui-bg-app);
+			background: var(--eforge-bg-app);
 			padding: 8px;
 			&::before {
-				background: linear-gradient(to right, transparent, var(--maui-bg-app));
+				background: linear-gradient(to right, transparent, var(--eforge-bg-app));
 			}
 			&:dir(rtl)::before {
-				background: linear-gradient(to left, transparent, var(--maui-bg-app));
+				background: linear-gradient(to left, transparent, var(--eforge-bg-app));
 			}
 		}
 	}

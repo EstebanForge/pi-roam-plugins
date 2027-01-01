@@ -1,24 +1,24 @@
-/* Maui control rhythm. No background interpolation in either direction. */
+/* Eforge control rhythm. No background interpolation in either direction. */
 :root:root:root {
 	--semantic-transition-feedback: 0s;
 	--semantic-transition-feedback-duration: 0s;
-	--maui-hover: color-mix(in srgb, var(--maui-gray12) 3.5%, transparent);
-	--maui-layer: linear-gradient(var(--maui-hover), var(--maui-hover));
-	--semantic-color-background-fill-ghost-neutral-hover: var(--maui-hover);
-	--semantic-color-background-fill-ghost-hover: var(--maui-hover);
-	--semantic-color-background-fill-ghost-active: var(--maui-hover);
-	--semantic-color-background-fill-ghost-neutral-active: var(--maui-outline);
+	--eforge-hover: color-mix(in srgb, var(--eforge-gray12) 3.5%, transparent);
+	--eforge-layer: linear-gradient(var(--eforge-hover), var(--eforge-hover));
+	--semantic-color-background-fill-ghost-neutral-hover: var(--eforge-hover);
+	--semantic-color-background-fill-ghost-hover: var(--eforge-hover);
+	--semantic-color-background-fill-ghost-active: var(--eforge-hover);
+	--semantic-color-background-fill-ghost-neutral-active: var(--eforge-outline);
 	--semantic-dimension-radius-small: 4px;
 	--semantic-dimension-radius-medium: 6px;
 	--semantic-dimension-radius-large: 8px;
-	--maui-xs: 0.75rem;
-	--maui-xs-line: 1.125rem;
-	--maui-control: 28px;
-	--maui-chevron: 14px;
-	--maui-primary: linear-gradient(
+	--eforge-xs: 0.75rem;
+	--eforge-xs-line: 1.125rem;
+	--eforge-control: 28px;
+	--eforge-chevron: 14px;
+	--eforge-primary: linear-gradient(
 		to top left,
-		oklch(from var(--maui-accent9) calc(l - 0.027) calc(c * 1.05) calc(h - 6.8)),
-		var(--maui-accent9)
+		oklch(from var(--eforge-accent9) calc(l - 0.027) calc(c * 1.05) calc(h - 6.8)),
+		var(--eforge-accent9)
 	);
 }
 @media (pointer: coarse) {
@@ -26,10 +26,10 @@
 		--semantic-dimension-radius-small: 6px;
 		--semantic-dimension-radius-medium: 8px;
 		--semantic-dimension-radius-large: 12px;
-		--maui-xs: 0.9375rem;
-		--maui-xs-line: 1.375rem;
-		--maui-control: 40px;
-		--maui-chevron: 18px;
+		--eforge-xs: 0.9375rem;
+		--eforge-xs-line: 1.375rem;
+		--eforge-control: 40px;
+		--eforge-chevron: 18px;
 	}
 }
 :is(
@@ -53,12 +53,12 @@
 @media not (forced-colors: active) {
 	/* Quiet actions and selectors. Retain error, selected, disabled, keyboard focus and destructive states. */
 	:is(button, a)[data-hierarchy]:not([class*="icon-button-module_"]) {
-		font-size: var(--maui-xs);
-		line-height: var(--maui-xs-line);
+		font-size: var(--eforge-xs);
+		line-height: var(--eforge-xs-line);
 		font-weight: 500;
 	}
 	:is(button, a)[data-hierarchy]:not([data-density="compact"], [class*="icon-button-module_"]) {
-		min-block-size: var(--maui-control);
+		min-block-size: var(--eforge-control);
 		padding-block: 3px;
 	}
 	:is(
@@ -88,24 +88,24 @@
 		background: transparent;
 		border-color: transparent;
 		box-shadow: none;
-		color: var(--maui-gray11);
+		color: var(--eforge-gray11);
 		border-radius: var(--semantic-dimension-radius-small);
 		&::before {
 			background: transparent;
 			box-shadow: none;
 		}
 		&:is([data-popup-open], [aria-expanded="true"], [data-hovered]):not(:disabled, [data-disabled]) {
-			color: var(--maui-gray12);
-			background-image: var(--maui-layer);
+			color: var(--eforge-gray12);
+			background-image: var(--eforge-layer);
 		}
 		@media (hover: hover) {
 			&:hover:not(:disabled, [data-disabled], [aria-disabled="true"]) {
-				color: var(--maui-gray12);
-				background-image: var(--maui-layer);
+				color: var(--eforge-gray12);
+				background-image: var(--eforge-layer);
 			}
 		}
 		&:focus-visible {
-			outline: 2px solid var(--maui-accent11);
+			outline: 2px solid var(--eforge-accent11);
 			outline-offset: 1px;
 		}
 	}
@@ -116,23 +116,23 @@
 		button[aria-haspopup="listbox"],
 		select:not([multiple])
 	) {
-		font-size: var(--maui-font-size-sm);
-		line-height: var(--maui-line-height-sm);
+		font-size: var(--eforge-font-size-sm);
+		line-height: var(--eforge-line-height-sm);
 		font-weight: 400;
 		gap: 4px;
 		padding-inline: 6px;
-		min-block-size: var(--maui-control);
+		min-block-size: var(--eforge-control);
 	}
 	:is([data-providers-model-trigger], [data-providers-thinking]) {
-		font-size: var(--maui-xs);
+		font-size: var(--eforge-xs);
 		font-weight: 500;
 		min-block-size: 24px;
 	}
 	[class*="dropdown-trigger-module_icon"] {
 		display: inline-flex;
 		color: inherit;
-		width: var(--maui-chevron);
-		height: var(--maui-chevron);
+		width: var(--eforge-chevron);
+		height: var(--eforge-chevron);
 		flex: none;
 	}
 	:is(
@@ -142,52 +142,52 @@
 	) {
 		color: inherit;
 	}
-	/* Primary actions get Maui's accent gradient, not another quiet target. */
+	/* Primary actions get Eforge's accent gradient, not another quiet target. */
 	[class*="button-module_root"][data-hierarchy="primary"][data-semantic="neutral"]:not(
 		[class*="icon-button"],
 		:disabled,
 		[data-disabled]
 	) {
-		color: var(--maui-color-on-accent);
-		background-color: var(--maui-accent9);
-		background-image: var(--maui-primary);
+		color: var(--eforge-color-on-accent);
+		background-color: var(--eforge-accent9);
+		background-image: var(--eforge-primary);
 		box-shadow:
 			inset 0 0.5px #ffffff26,
 			0 1px 2px var(--semantic-color-focus-halo),
-			0 3px 8px -3px var(--maui-accent9);
+			0 3px 8px -3px var(--eforge-accent9);
 		@media (hover: hover) {
 			&:hover {
-				background-image: linear-gradient(#ffffff1f, transparent), var(--maui-primary);
+				background-image: linear-gradient(#ffffff1f, transparent), var(--eforge-primary);
 			}
 		}
 	}
 	:is([class*="menu-module_popup"], [class*="dropdown-module_popup"], [class*="popover-module_popup"]) {
-		background: var(--maui-bg-element);
+		background: var(--eforge-bg-element);
 		border-color: transparent;
 		border-radius: var(--semantic-dimension-radius-large);
 		box-shadow:
-			var(--maui-shadow-subtle),
+			var(--eforge-shadow-subtle),
 			0 8px 28px -8px #0002;
 	}
 	:is([class*="menu-module_item"], [class*="dropdown-list-module_item__"]) {
-		font-size: var(--maui-font-size-sm);
-		min-block-size: var(--maui-control);
+		font-size: var(--eforge-font-size-sm);
+		min-block-size: var(--eforge-control);
 		border-radius: var(--semantic-dimension-radius-small);
 		transition: none;
 		&[data-highlighted] {
-			background: var(--maui-layer);
+			background: var(--eforge-layer);
 		}
 	}
 	[data-coding-rail] {
-		--semantic-color-background-fill-ghost-neutral-active: var(--maui-gray3);
+		--semantic-color-background-fill-ghost-neutral-active: var(--eforge-gray3);
 	}
 	[data-coding-rail-actions] button {
-		font-size: var(--maui-font-size-sm);
+		font-size: var(--eforge-font-size-sm);
 		font-weight: 500;
 	}
 	[data-coding-item] time {
-		color: var(--maui-gray11);
-		font-size: var(--maui-xs);
+		color: var(--eforge-gray11);
+		font-size: var(--eforge-xs);
 		font-variant-numeric: tabular-nums;
 	}
 	/* Inset shadows start at the padding edge. Fold the native border into
@@ -196,17 +196,17 @@
 		--composer-border: 0px;
 	}
 	[data-composer-field] [data-icon-button]:is([data-composer-attach], [data-composer-send], [data-composer-stop]) {
-		inline-size: var(--maui-composer-button);
-		block-size: var(--maui-composer-button);
-		min-inline-size: var(--maui-composer-button);
-		min-block-size: var(--maui-composer-button);
+		inline-size: var(--eforge-composer-button);
+		block-size: var(--eforge-composer-button);
+		min-inline-size: var(--eforge-composer-button);
+		min-block-size: var(--eforge-composer-button);
 		border-radius: 9999px;
 		&::before {
 			border-radius: 9999px;
 		}
 		& > svg {
-			inline-size: var(--maui-composer-icon, 16px);
-			block-size: var(--maui-composer-icon, 16px);
+			inline-size: var(--eforge-composer-icon, 16px);
+			block-size: var(--eforge-composer-icon, 16px);
 		}
 	}
 	/* Keep the dictation button clear of Send: a tap between them should miss both. */
@@ -214,58 +214,58 @@
 		margin-inline-end: 8px;
 	}
 	[data-composer-field] [data-icon-button][data-composer-attach] {
-		background-color: color-mix(in srgb, var(--maui-gray12) 7%, transparent);
-		color: var(--maui-gray11);
+		background-color: color-mix(in srgb, var(--eforge-gray12) 7%, transparent);
+		color: var(--eforge-gray11);
 		&:is([data-popup-open], [aria-expanded="true"], [data-hovered]):not(:disabled, [data-disabled]) {
-			background-color: color-mix(in srgb, var(--maui-gray12) 12%, transparent);
+			background-color: color-mix(in srgb, var(--eforge-gray12) 12%, transparent);
 			background-image: none;
-			color: var(--maui-gray12);
+			color: var(--eforge-gray12);
 		}
 		@media (hover: hover) {
 			&:hover:not(:disabled, [data-disabled], [aria-disabled="true"]) {
-				background-color: color-mix(in srgb, var(--maui-gray12) 12%, transparent);
+				background-color: color-mix(in srgb, var(--eforge-gray12) 12%, transparent);
 				background-image: none;
-				color: var(--maui-gray12);
+				color: var(--eforge-gray12);
 			}
 		}
 	}
 	[data-composer-field] [data-icon-button][data-composer-send]:is(:disabled, [data-disabled]) {
-		background-color: color-mix(in srgb, var(--maui-gray12) 7%, transparent);
-		color: var(--maui-gray9);
+		background-color: color-mix(in srgb, var(--eforge-gray12) 7%, transparent);
+		color: var(--eforge-gray9);
 	}
 	[data-composer-field] [data-icon-button][data-composer-send]:not(:disabled, [data-disabled]) {
-		color: var(--maui-color-on-accent);
-		background-color: var(--maui-accent9);
-		background-image: var(--maui-primary);
+		color: var(--eforge-color-on-accent);
+		background-color: var(--eforge-accent9);
+		background-image: var(--eforge-primary);
 		box-shadow:
 			inset 0 0.5px #ffffff26,
 			0 1px 2px var(--semantic-color-focus-halo);
 		@media (hover: hover) {
 			&:hover {
-				color: var(--maui-color-on-accent);
-				background-image: linear-gradient(#ffffff1f, transparent), var(--maui-primary);
+				color: var(--eforge-color-on-accent);
+				background-image: linear-gradient(#ffffff1f, transparent), var(--eforge-primary);
 			}
 		}
 	}
 	[data-composer-field] [data-icon-button][data-composer-stop] {
-		--maui-stop-red: light-dark(#e5484d, #ff6369);
-		background-color: color-mix(in srgb, var(--maui-stop-red) 14%, transparent);
-		color: var(--maui-stop-red);
+		--eforge-stop-red: light-dark(#e5484d, #ff6369);
+		background-color: color-mix(in srgb, var(--eforge-stop-red) 14%, transparent);
+		color: var(--eforge-stop-red);
 		& > svg {
 			opacity: 0;
 		}
 		&::after {
 			content: "";
 			position: absolute;
-			inline-size: var(--maui-composer-stop-mark, 9px);
-			block-size: var(--maui-composer-stop-mark, 9px);
-			border-radius: var(--maui-composer-stop-radius, 2px);
+			inline-size: var(--eforge-composer-stop-mark, 9px);
+			block-size: var(--eforge-composer-stop-mark, 9px);
+			border-radius: var(--eforge-composer-stop-radius, 2px);
 			background-color: currentColor;
 			pointer-events: none;
 		}
 		@media (hover: hover) {
 			&:hover:not(:disabled, [data-disabled], [aria-disabled="true"]) {
-				background-color: color-mix(in srgb, var(--maui-stop-red) 22%, transparent);
+				background-color: color-mix(in srgb, var(--eforge-stop-red) 22%, transparent);
 				background-image: none;
 			}
 		}
@@ -301,20 +301,20 @@
 }
 @media (hover: hover) {
 	[data-transcript-marker="compacted"] button[data-transcript-view-context]:hover {
-		background: var(--maui-hover);
+		background: var(--eforge-hover);
 	}
 }
 
-/* Maui Tooltip is a flat surface. The edge is a border, not a popup shadow. */
+/* Eforge Tooltip is a flat surface. The edge is a border, not a popup shadow. */
 @media not (forced-colors: active) {
 	[class*="tooltip-module_popup__"],
 	[role="tooltip"] {
 		box-shadow: none;
-		background-color: var(--maui-bg-element);
-		color: var(--maui-gray12);
-		border: 1px solid var(--maui-outline);
+		background-color: var(--eforge-bg-element);
+		color: var(--eforge-gray12);
+		border: 1px solid var(--eforge-outline);
 		border-radius: var(--semantic-dimension-radius-small);
-		font: 400 var(--maui-xs) / var(--maui-xs-line) var(--maui-sans);
+		font: 400 var(--eforge-xs) / var(--eforge-xs-line) var(--eforge-sans);
 		padding: 4px 6px;
 	}
 }

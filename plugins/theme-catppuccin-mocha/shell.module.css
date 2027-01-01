@@ -1,35 +1,35 @@
-/* Maui Sidebar, navigationItem and AI Chat. Panel is distinct from a raised element. */
+/* Eforge Sidebar, navigationItem and AI Chat. Panel is distinct from a raised element. */
 :root:root {
-	--maui-rail-active: color-mix(in srgb, var(--maui-accent9) 9%, transparent);
+	--eforge-rail-active: color-mix(in srgb, var(--eforge-accent9) 9%, transparent);
 }
 :root:root[data-color-scheme="dark"] {
-	--maui-rail-active: color-mix(in srgb, var(--maui-accent9) 16%, transparent);
+	--eforge-rail-active: color-mix(in srgb, var(--eforge-accent9) 16%, transparent);
 }
 @media (prefers-color-scheme: dark) {
 	:root:root:not([data-color-scheme]) {
-		--maui-rail-active: color-mix(in srgb, var(--maui-accent9) 16%, transparent);
+		--eforge-rail-active: color-mix(in srgb, var(--eforge-accent9) 16%, transparent);
 	}
 }
 @media not (forced-colors: active) {
 	[data-frame] > header[data-title-bar]:not([data-top-bar="row"]),
 	[data-pane-tabs],
 	[data-pane-chips] {
-		background-color: var(--maui-bg-panel);
-		border-color: var(--maui-border);
+		background-color: var(--eforge-bg-panel);
+		border-color: var(--eforge-border);
 	}
 	[data-pane-tabs] {
-		--tab-edge: var(--maui-border);
-		--semantic-color-background-surface: var(--maui-bg-panel);
-		--semantic-color-border-secondary: var(--maui-border);
+		--tab-edge: var(--eforge-border);
+		--semantic-color-background-surface: var(--eforge-bg-panel);
+		--semantic-color-border-secondary: var(--eforge-border);
 	}
 	[data-coding-app="desktop"] {
-		background-color: var(--maui-bg-app);
+		background-color: var(--eforge-bg-app);
 	}
 	[data-coding-sidebar] {
-		background-color: var(--maui-bg-panel);
-		border-color: var(--maui-border);
-		--semantic-color-background-canvas: var(--maui-bg-panel);
-		--semantic-color-border-secondary: var(--maui-border);
+		background-color: var(--eforge-bg-panel);
+		border-color: var(--eforge-border);
+		--semantic-color-background-canvas: var(--eforge-bg-panel);
+		--semantic-color-border-secondary: var(--eforge-border);
 	}
 	/* Pi draws the resize grip directly on top of the sidebar's rule. */
 	[data-coding-splitter]:not(:hover, :focus-visible) {
@@ -39,22 +39,22 @@
 		--semantic-color-border-secondary: transparent;
 	}
 	[data-coding-rail-foot] {
-		border-color: var(--maui-border);
+		border-color: var(--eforge-border);
 	}
 	[data-coding-rail] [data-coding-item] {
-		color: var(--maui-gray12);
-		--semantic-color-foreground-secondary: var(--maui-gray12);
-		--semantic-color-background-fill-ghost-neutral-active: var(--maui-rail-active);
+		color: var(--eforge-gray12);
+		--semantic-color-foreground-secondary: var(--eforge-gray12);
+		--semantic-color-background-fill-ghost-neutral-active: var(--eforge-rail-active);
 	}
 	[data-coding-rail-actions] :is([data-coding-new], button[data-icon-start]) {
-		color: var(--maui-gray12);
+		color: var(--eforge-gray12);
 	}
 	[data-coding-rail] [data-coding-item] [aria-current="page"],
 	[data-coding-rail] [data-coding-item]:hover [aria-current="page"] {
-		color: var(--maui-accent11);
+		color: var(--eforge-accent11);
 		font-weight: 500;
 	}
-	/* Selected session titles use Maui accent9. Leave times muted. */
+	/* Selected session titles use Eforge accent9. Leave times muted. */
 	[data-coding-rail]
 		:is([data-coding-item-of="session"], [data-coding-pinned-item])
 		[data-coding-row]
@@ -75,17 +75,17 @@
 		:is([data-coding-item-of="session"], [data-coding-pinned-item])
 		[data-coding-row][aria-current="page"]
 		[data-coding-row-name] {
-		color: var(--maui-accent9);
+		color: var(--eforge-accent9);
 	}
 	[data-coding-rail] [data-coding-item] > [class*="_rail_line"]:has([aria-current="page"]) {
-		background-color: var(--maui-rail-active);
+		background-color: var(--eforge-rail-active);
 	}
 }
 /* Keep the mark's slot fixed so the time and hover actions don't shift. */
 [data-session-mark="unread"] > span {
 	inline-size: 0.375rem;
 	block-size: 0.375rem;
-	background-color: var(--maui-accent9);
+	background-color: var(--eforge-accent9);
 }
 /* Prevent badges and icons in session title rows from squishing when titles truncate. */
 [data-coding-rail] [class*="_rail_line"] :is(svg, [data-coding-access], [data-session-mark], [class*="_rail_end"]) {
@@ -98,7 +98,7 @@
 [data-coding-rail] [data-coding-rail-actions] {
 	gap: 2px;
 	padding-block-end: 8px;
-	border-block-end: 1px solid var(--maui-border);
+	border-block-end: 1px solid var(--eforge-border);
 }
 [data-coding-rail] [data-coding-browse] {
 	gap: 10px;
@@ -107,13 +107,13 @@
 	gap: 1px;
 }
 @media (min-width: 48rem) and (pointer: fine) {
-	/* Concentric disconnected Maui panels: 12px panel radius = 6px inset + 6px inner tab/row radius. */
+	/* Concentric disconnected Eforge panels: 12px panel radius = 6px inset + 6px inner tab/row radius. */
 	[data-coding-sidebar]:not([data-collapsed]) {
 		margin: 6px 0 6px 6px;
 		block-size: calc(100% - 12px);
 		border-radius: 12px;
 		border-inline-end: 0;
-		box-shadow: var(--maui-shadow-subtle);
+		box-shadow: var(--eforge-shadow-subtle);
 		overflow: hidden;
 		padding-block-end: 0;
 		--rail-inset: 6px;
@@ -123,7 +123,7 @@
 	[data-coding-app="desktop"] > main {
 		padding: 6px 6px 6px 0;
 		box-sizing: border-box;
-		background-color: var(--maui-bg-app);
+		background-color: var(--eforge-bg-app);
 	}
 	[data-coding-app="desktop"] > [data-coding-sidebar][data-collapsed] ~ main {
 		padding-inline-start: 6px;
@@ -139,20 +139,20 @@
 	[data-coding-app="desktop"] [data-pane-layout][data-form="split"] [data-pane-tabs][data-top-band] {
 		margin-block-start: 0;
 	}
-	/* All panes match the sidebar panel surface (--maui-bg-panel). */
+	/* All panes match the sidebar panel surface (--eforge-bg-panel). */
 	[data-coding-app="desktop"] [data-pane-layout][data-form="split"] [data-pane-group] {
-		background-color: var(--maui-bg-panel);
-		--semantic-color-background-canvas: var(--maui-bg-panel);
+		background-color: var(--eforge-bg-panel);
+		--semantic-color-background-canvas: var(--eforge-bg-panel);
 		border-radius: 12px;
-		box-shadow: var(--maui-shadow-subtle);
+		box-shadow: var(--eforge-shadow-subtle);
 		overflow: hidden;
 	}
-	/* Concentric tab bar uses BG2 (--maui-gray2), matching the sidebar footer. */
+	/* Concentric tab bar uses BG2 (--eforge-gray2), matching the sidebar footer. */
 	[data-coding-app="desktop"] [data-pane-layout][data-form="split"] [data-pane-tabs] {
 		--mt-y: 6px;
 		--mt-x: 6px;
-		background: var(--maui-gray2);
-		--semantic-color-background-surface: var(--maui-gray2);
+		background: var(--eforge-gray2);
+		--semantic-color-background-surface: var(--eforge-gray2);
 	}
 	[data-coding-app="desktop"] [data-pane-layout][data-form="split"] [data-pane-tabs] [data-pane-tab] {
 		border-radius: 6px;
@@ -178,20 +178,20 @@
 		padding-block: 6px 12px;
 		--rail-group-gap: 12px;
 		--semantic-dimension-space-control-gap-large: 6px;
-		--maui-row-inset: 4px;
-		--maui-row-action: var(--semantic-dimension-size-small);
-		--maui-row-height: calc(var(--maui-row-action) + 2 * var(--maui-row-inset));
-		--rail-row-end: var(--maui-row-inset);
-		--semantic-dimension-size-medium: var(--maui-row-height);
+		--eforge-row-inset: 4px;
+		--eforge-row-action: var(--semantic-dimension-size-small);
+		--eforge-row-height: calc(var(--eforge-row-action) + 2 * var(--eforge-row-inset));
+		--rail-row-end: var(--eforge-row-inset);
+		--semantic-dimension-size-medium: var(--eforge-row-height);
 	}
-	/* Maui Sidebar: sm type (13/20) and sm icons (16), not Elanor’s 20px.
+	/* Eforge Sidebar: sm type (13/20) and sm icons (16), not Elanor’s 20px.
      Leave hit targets, status marks and the rail footer alone. */
 	[data-coding-rail] :is([data-coding-rail-actions], [data-coding-item], [data-coding-pinned-item]) {
 		--semantic-dimension-size-icon: 16px;
 	}
 	[data-coding-rail] [class*="_rail_line"] {
-		block-size: var(--maui-row-height);
-		min-block-size: var(--maui-row-height);
+		block-size: var(--eforge-row-height);
+		min-block-size: var(--eforge-row-height);
 		padding-block: 0;
 		align-items: center;
 		border-radius: 6px;
@@ -201,13 +201,13 @@
 	/* The 24px action and its hover surface share the row's corner center. */
 	[data-coding-rail] :is([data-coding-more], [data-coding-new-more], [data-tk-rail-archive]) {
 		margin-inline-end: 0;
-		border-radius: calc(6px - var(--maui-row-inset));
+		border-radius: calc(6px - var(--eforge-row-inset));
 		&::before {
-			inline-size: var(--maui-row-action);
-			block-size: var(--maui-row-action);
+			inline-size: var(--eforge-row-action);
+			block-size: var(--eforge-row-action);
 		}
 	}
-	/* Align session names with the visible ink of Maui’s 16px sidebar icons. */
+	/* Align session names with the visible ink of Eforge’s 16px sidebar icons. */
 	[data-coding-rail]
 		:is([data-coding-item-of="session"], [data-coding-pinned-item])
 		> [class*="_rail_line"]:not(:has(> :is([class*="_rail_lead"], [class*="_rail_foldLead"]))) {
@@ -215,15 +215,15 @@
 	}
 	[data-coding-rail-actions]
 		:is([data-coding-new], button[data-icon-start], [class*="_top"], button[data-tk-todo-rail-entry]) {
-		block-size: var(--maui-row-height);
-		min-block-size: var(--maui-row-height);
+		block-size: var(--eforge-row-height);
+		min-block-size: var(--eforge-row-height);
 		padding-block: 0;
 		box-sizing: border-box;
 		border-radius: 6px;
 	}
 	[data-coding-rail-actions] :is([data-coding-new], button[data-icon-start]) {
 		padding-inline: 6px;
-		font: 400 var(--maui-font-size-sm) / var(--maui-line-height-sm) var(--maui-sans);
+		font: 400 var(--eforge-font-size-sm) / var(--eforge-line-height-sm) var(--eforge-sans);
 		gap: 8px;
 	}
 	@supports (text-box: trim-both cap alphabetic) {
@@ -234,20 +234,20 @@
 	}
 	[data-coding-sidebar]:not([data-collapsed]) [data-coding-rail-foot] {
 		padding: 6px 10px;
-		background-color: var(--maui-gray2);
-		border-block-start: 1px solid var(--maui-border);
+		background-color: var(--eforge-gray2);
+		border-block-start: 1px solid var(--eforge-border);
 	}
 }
 /* Keep the full Home link target. Only the pixel mark shrinks. */
 [data-coding-rail-foot] [data-coding-pi-mark] {
-	color: var(--maui-gray11);
+	color: var(--eforge-gray11);
 }
 [data-coding-rail-foot] [data-coding-pi-mark]:is(:hover, :focus-visible) {
-	color: var(--maui-gray12);
+	color: var(--eforge-gray12);
 }
 [data-coding-rail-foot] [data-coding-pi-mark] > svg {
-	inline-size: var(--maui-chevron);
-	block-size: var(--maui-chevron);
+	inline-size: var(--eforge-chevron);
+	block-size: var(--eforge-chevron);
 }
 [data-coding-pi-mark] > svg > rect {
 	fill: currentColor;
@@ -268,11 +268,6 @@
 [data-coding-rail] [data-coding-item-of="session"] + [data-coding-item-of="session"],
 [data-coding-rail] [data-coding-pinned-item] + [data-coding-pinned-item] {
 	margin-block-start: 1px;
-}
-
-/* Hide the root Archive fold in the coding sidebar. */
-[data-coding-rail] [data-coding-archive] {
-	display: none;
 }
 
 /* Desktop app feel: no hand/pointer cursor on buttons, links, tabs, or rows. */
@@ -300,9 +295,9 @@
 [data-coding-rail] [data-coding-rail-actions] button[data-tk-todo-rail-entry] {
 	position: relative;
 	margin-block-start: 15px;
-	font-size: var(--maui-font-size-sm);
-	line-height: var(--maui-line-height-sm);
-	color: var(--maui-gray11);
+	font-size: var(--eforge-font-size-sm);
+	line-height: var(--eforge-line-height-sm);
+	color: var(--eforge-gray11);
 	& [class*="button-module_label"] {
 		flex: 1 1 auto;
 		inline-size: 100%;
@@ -311,7 +306,7 @@
 		content: "";
 		position: absolute;
 		inset: -8px 0 auto;
-		border-block-start: 1px solid var(--maui-border);
+		border-block-start: 1px solid var(--eforge-border);
 		pointer-events: none;
 	}
 }
@@ -321,21 +316,21 @@
 	font-family: var(--primitive-font-family-mono);
 }
 
-/* Clickable file & directory chips get pointer cursor and Maui hover background. */
+/* Clickable file & directory chips get pointer cursor and Eforge hover background. */
 :is([data-chip-kind], [data-mention-type="pi.files.file"], [data-files-link]):is(a, button, [role="button"]),
 :is([data-chip-kind], [data-mention-type="pi.files.file"], [data-files-link]):is(a, button, [role="button"]) * {
 	cursor: pointer !important;
 }
 @media (hover: hover) {
 	:is([data-chip-kind], [data-mention-type="pi.files.file"]):is(a, button, [role="button"]):hover {
-		--chip-fill: color-mix(in srgb, var(--maui-gray12) 9%, transparent);
+		--chip-fill: color-mix(in srgb, var(--eforge-gray12) 9%, transparent);
 		background-color: var(--chip-fill);
 	}
 }
 
 /* Each new loading phase gets three uninterrupted seconds. This only
    delays the placeholder's paint, never the feed or its progressbar. */
-@keyframes mauiLoading {
+@keyframes eforgeLoading {
 	from {
 		opacity: 0;
 	}
@@ -343,7 +338,7 @@
 		opacity: 1;
 	}
 }
-@keyframes mauiBreathe {
+@keyframes eforgeBreathe {
 	from {
 		opacity: 1;
 	}
@@ -354,14 +349,14 @@
 [data-coding-frame-loading][data-loading],
 [data-coding-session] [data-transcript-loading] {
 	animation:
-		mauiLoading 160ms cubic-bezier(0.2, 0.8, 0, 1) 3s backwards,
-		mauiBreathe 1.6s ease-in-out 3.16s infinite alternate;
+		eforgeLoading 160ms cubic-bezier(0.2, 0.8, 0, 1) 3s backwards,
+		eforgeBreathe 1.6s ease-in-out 3.16s infinite alternate;
 	pointer-events: none;
 }
 @media (prefers-reduced-motion: reduce) {
 	[data-coding-frame-loading][data-loading],
 	[data-coding-session] [data-transcript-loading] {
-		animation: mauiLoading 0s 3s backwards;
+		animation: eforgeLoading 0s 3s backwards;
 	}
 }
 [data-coding-frame-loading][data-loading] {
@@ -369,11 +364,11 @@
 	inline-size: min(42%, 18rem);
 	block-size: 2.5rem;
 	margin: 24px 24px 0 auto;
-	border-radius: var(--maui-message-radius, 21px);
+	border-radius: var(--eforge-message-radius, 21px);
 }
 @media not (forced-colors: active) {
 	[data-coding-frame-loading][data-loading] {
-		background: color-mix(in srgb, var(--maui-gray12) 8%, transparent);
+		background: color-mix(in srgb, var(--eforge-gray12) 8%, transparent);
 	}
 	/* Two quiet exchanges, on the same keylines as the real messages. */
 	[data-coding-session] [data-transcript-loading] {
@@ -387,8 +382,8 @@
 			align-self: flex-end;
 			inline-size: 42%;
 			block-size: 42px;
-			border-radius: var(--maui-message-radius, 21px);
-			background: color-mix(in srgb, var(--maui-gray12) 8%, transparent);
+			border-radius: var(--eforge-message-radius, 21px);
+			background: color-mix(in srgb, var(--eforge-gray12) 8%, transparent);
 		}
 		& > [data-align="end"]:nth-child(3) {
 			inline-size: 30%;
@@ -418,7 +413,7 @@
 			display: block;
 			block-size: 9px;
 			border-radius: 4px;
-			background: color-mix(in srgb, var(--maui-gray12) 8%, transparent);
+			background: color-mix(in srgb, var(--eforge-gray12) 8%, transparent);
 		}
 	}
 }

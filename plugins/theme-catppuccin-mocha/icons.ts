@@ -1,5 +1,5 @@
 // SteerUp is a custom drawn queue arrow.
-// Generated from Maui src/icons (MIT). See LICENSE-Maui.
+// Generated from the upstream icon set (MIT). See LICENSE-UPSTREAM.
 export const masks: Record<string, string> = {
 	PinTack:
 		"data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%3E%3Cpath%20stroke%3D%22currentColor%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20stroke-width%3D%221.5%22%20d%3D%22M8.75%207.75L7.75%204.75H16.25L15.25%207.75V10C18.25%2011%2018.25%2014.25%2018.25%2014.25H5.75C5.75%2014.25%205.75%2011%208.75%2010V7.75Z%22%20%2F%3E%3Cpath%20stroke%3D%22currentColor%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20stroke-width%3D%221.5%22%20d%3D%22M12%2014.5V19.25%22%20%2F%3E%3C%2Fsvg%3E",
