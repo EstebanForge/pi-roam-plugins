@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- Session replacement no longer deletes the adapter's working folder during startup (`ENOENT: uv_cwd`).
+
 ## [0.5.0] - 2027-01-01
 
 ### Added

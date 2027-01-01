@@ -2071,7 +2071,6 @@ describe("session resume across restarts", () => {
 		for await (const event of provider.stream(model, context as never, {
 			sessionId,
 			env: { PATH: process.env.PATH ?? "", ...env },
-			cwd: os.tmpdir(),
 			stateDir,
 		}))
 			events.push(event as never);
@@ -2223,8 +2222,29 @@ describe("session resume across restarts", () => {
 			messages: [system, assistant, { role: "user", content: "second message", timestamp: 6000 }],
 		};
 		await turn(provider, compacted, "core-resume-compact", env, stateDir);
+		const replacement = readSaved(stateDir, sessionKey("Test", "core-resume-compact"));
+		assert.ok(replacement && fs.existsSync(replacement.cwd), "the replacement must keep its working directory");
 		dropAllSessions();
 		assert.deepEqual(lines(sessionLog), ["new", "new"]);
+	});
+
+	it("refreshes a reused folder so prune keeps it before a record exists", async () => {
+		const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), "acp-core-state-"));
+		// pruneSaved returns early when no record was ever written.
+		await writeSaved(stateDir, "other", {
+			acpSessionId: "x",
+			cwd: "",
+			messageCount: 1,
+			lastTimestamp: 1,
+			updatedAt: Date.now(),
+		});
+		const key = sessionKey("Test", "core-store-touch");
+		const cwd = sessionCwd(stateDir, key);
+		const old = new Date(Date.now() - 8 * 24 * 60 * 60 * 1000);
+		fs.utimesSync(cwd, old, old);
+		sessionCwd(stateDir, key);
+		await pruneSaved(stateDir);
+		assert.equal(fs.existsSync(cwd), true);
 	});
 
 	it("begins anew with the whole transcript when the saved session can't be resumed", async () => {
@@ -2255,6 +2275,8 @@ describe("session resume across restarts", () => {
 			],
 		};
 		await turn(provider, secondContext, "core-resume-2", { ...env, FAKE_ACP_RESUME_FAIL: "1" }, stateDir);
+		const replacement = readSaved(stateDir, sessionKey("Test", "core-resume-2"));
+		assert.ok(replacement && fs.existsSync(replacement.cwd), "the replacement must keep its working directory");
 		dropAllSessions();
 		assert.deepEqual(lines(sessionLog), ["new", "resume", "new"]);
 		const prompts = lines(promptLog).map((line) => JSON.parse(line) as string);

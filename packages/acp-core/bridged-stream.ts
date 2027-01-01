@@ -50,7 +50,7 @@ import {
 } from "./prompt-text.ts";
 import { redactText } from "./redact.ts";
 import {
-	forgetSaved,
+	invalidateSaved,
 	pruneSaved,
 	readSaved,
 	type SavedSession,
@@ -78,10 +78,10 @@ function emittedOf(session: AgentSession): Set<string> {
 	return set;
 }
 
-/** Forgets what was kept of `session` across restarts (the Pi session is over). */
+/** Drops `session`'s saved record so no later turn resumes it. */
 function forgetSessionFiles(session: AgentSession): void {
 	if (session.stateDir !== undefined && session.stateKey !== undefined)
-		void forgetSaved(session.stateDir, session.stateKey).catch(() => {});
+		invalidateSaved(session.stateDir, session.stateKey);
 }
 
 registerSessionResourceCleanup((sessionId) => {
@@ -174,7 +174,7 @@ async function openSession<D>(
 				return session;
 			} catch {
 				// Gone, or this adapter can't resume it: begin anew with the whole transcript.
-				if (stateDir !== undefined && stateKey !== undefined) void forgetSaved(stateDir, stateKey).catch(() => {});
+				if (stateDir !== undefined && stateKey !== undefined) invalidateSaved(stateDir, stateKey);
 				dropSession(session);
 				await client.close().catch(() => {});
 				if (tempCwd !== undefined) {
@@ -564,7 +564,7 @@ export function streamAcpBridged<D>(
 				// Only a new user turn goes on from a saved session: a parked tool loop keeps its session in memory.
 				if (record !== undefined && last?.role === "user" && !divergedFromSaved(record, context, model))
 					saved = record;
-				else if (record !== undefined) void forgetSaved(options.stateDir, key).catch(() => {});
+				else if (record !== undefined) invalidateSaved(options.stateDir, key);
 			}
 			if (session === undefined) session = await openSession(adapter, sessionId, model, options, tools, saved);
 			// Stopped while the agent was starting: nothing of it stays.

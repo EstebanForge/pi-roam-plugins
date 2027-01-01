@@ -36,6 +36,9 @@ export function savedPath(stateDir: string, key: string): string {
 export function sessionCwd(stateDir: string, key: string): string {
 	const dir = path.join(stateDir, CWDS, key);
 	fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+	// Refresh mtime so pruneSaved does not treat an active reused folder without a record yet as a week-old orphan.
+	const now = new Date();
+	fs.utimesSync(dir, now, now);
 	return dir;
 }
 
@@ -71,7 +74,16 @@ export async function writeSaved(stateDir: string, key: string, session: SavedSe
 	await fs.promises.rename(part, file);
 }
 
-/** Forgets `key`'s record and its folder (the Pi session is over). */
+/** Removes only `key`'s saved record, keeping its folder for the replacement session. */
+export function invalidateSaved(stateDir: string, key: string): void {
+	try {
+		fs.rmSync(savedPath(stateDir, key), { force: true });
+	} catch {
+		// Best-effort removal; the replacement starts fresh either way.
+	}
+}
+
+/** Removes an expired record and its folder. */
 export async function forgetSaved(stateDir: string, key: string): Promise<void> {
 	await fs.promises.rm(savedPath(stateDir, key), { force: true }).catch(() => {});
 	await fs.promises.rm(path.join(stateDir, CWDS, key), { recursive: true, force: true }).catch(() => {});
