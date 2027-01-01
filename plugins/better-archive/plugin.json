@@ -1,7 +1,7 @@
 {
 	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
 	"name": "estebanforge.betterarchive",
-	"version": "0.1.0",
+	"version": "0.2.0",
 	"title": "Better archive",
 	"description": "A Better archive link in the Coding sidebar that opens a card list of archived chats, with Restore and Delete.",
 	"icon": "archive",

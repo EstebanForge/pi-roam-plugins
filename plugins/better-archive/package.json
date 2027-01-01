@@ -1,6 +1,6 @@
 {
 	"name": "@estebanforge/pi-roam-better-archive",
-	"version": "0.1.0",
+	"version": "0.2.0",
 	"description": "A Better archive link in the Coding sidebar that opens a card list of archived chats, with Restore and Delete.",
 	"license": "MIT",
 	"repository": {
