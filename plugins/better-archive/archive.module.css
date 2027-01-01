@@ -21,6 +21,15 @@
 	}
 }
 
+.viewerPage {
+	flex: 1;
+	inline-size: 100%;
+	min-block-size: 0;
+	display: flex;
+	flex-direction: column;
+	background: var(--semantic-color-background-canvas);
+}
+
 .page {
 	flex: 1;
 	inline-size: 100%;
@@ -93,6 +102,33 @@
 	align-items: flex-start;
 	gap: var(--semantic-dimension-space-gap-small);
 	min-inline-size: 0;
+}
+
+.cardHeadButton {
+	display: flex;
+	align-items: flex-start;
+	gap: var(--semantic-dimension-space-gap-small);
+	min-inline-size: 0;
+	inline-size: 100%;
+	padding: 0;
+	margin: 0;
+	border: 0;
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	text-align: start;
+	cursor: pointer;
+	border-radius: var(--semantic-dimension-radius-small);
+}
+
+.cardHeadButton:hover .cardTitle {
+	text-decoration: underline;
+	text-underline-offset: 0.15em;
+}
+
+.cardHeadButton:focus-visible {
+	outline: 2px solid var(--semantic-color-focus-ring);
+	outline-offset: 2px;
 }
 
 .cardIcon {
@@ -183,11 +219,197 @@
 	padding-block-start: var(--semantic-dimension-space-padding-x-small);
 }
 
+.viewerBar {
+	position: sticky;
+	inset-block-start: 0;
+	z-index: 1;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--semantic-dimension-space-gap-small);
+	flex-wrap: wrap;
+	padding-block: var(--semantic-dimension-space-padding-small);
+	background: var(--semantic-color-background-canvas);
+	border-block-end: var(--semantic-dimension-border-width-small) solid var(--semantic-color-border-secondary);
+}
+
+.viewerActions {
+	display: flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-x-small);
+}
+
+.viewerFooter {
+	flex: none;
+	inline-size: 100%;
+	border-block-start: var(--semantic-dimension-border-width-small) solid var(--semantic-color-border-secondary);
+	background: var(--semantic-color-background-surface);
+	padding-block-end: env(safe-area-inset-bottom, 0);
+}
+
+.viewerFooterInner {
+	inline-size: 100%;
+	max-inline-size: 52rem;
+	margin-inline: auto;
+	padding: var(--semantic-dimension-space-padding-small) var(--semantic-dimension-space-padding-medium);
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--semantic-dimension-space-gap-small);
+	flex-wrap: wrap;
+}
+
+.viewerFooterCopy {
+	flex: 1 1 12rem;
+	min-inline-size: 0;
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-x-small);
+}
+
+.viewerFooterText {
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.transcript {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-small);
+	user-select: text;
+}
+
+.transcriptNote {
+	margin: 0;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.transcriptItem {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-x-small);
+	padding: var(--semantic-dimension-space-padding-small) var(--semantic-dimension-space-padding-medium);
+	border: var(--semantic-dimension-border-width-small) solid var(--semantic-color-border-secondary);
+	border-radius: var(--semantic-dimension-radius-medium);
+	background: var(--semantic-color-background-surface);
+	min-inline-size: 0;
+}
+
+.itemUser {
+	background: var(--semantic-color-background-fill-secondary);
+}
+
+.itemAssistant {
+	background: var(--semantic-color-background-surface);
+}
+
+.itemTool {
+	background: var(--semantic-color-background-canvas);
+}
+
+.itemToolError {
+	background: var(--semantic-color-background-canvas);
+	border-color: var(--semantic-color-border-negative);
+}
+
+.itemHeader {
+	display: flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-x-small);
+}
+
+.itemRole {
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+	font-weight: var(--semantic-font-weight-ui-selected);
+}
+
+.itemErrorTag {
+	color: var(--semantic-color-text-negative);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.itemText {
+	margin: 0;
+	color: var(--semantic-color-text-primary);
+	font: var(--semantic-typography-ui-primary);
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+	font-family: inherit;
+}
+
+.itemTool .itemText,
+.itemToolError .itemText {
+	font-family: var(--semantic-font-family-code, ui-monospace, monospace);
+	font-size: 0.8125rem;
+	line-height: 1.45;
+}
+
+.toolGroup {
+	border: var(--semantic-dimension-border-width-small) solid var(--semantic-color-border-secondary);
+	border-radius: var(--semantic-dimension-radius-medium);
+	background: var(--semantic-color-background-canvas);
+	min-inline-size: 0;
+}
+
+.toolGroupError {
+	border-color: var(--semantic-color-border-negative);
+}
+
+.toolGroupSummary {
+	display: flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-x-small);
+	padding: var(--semantic-dimension-space-padding-small) var(--semantic-dimension-space-padding-medium);
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+	cursor: pointer;
+	user-select: none;
+	list-style: none;
+	border-radius: var(--semantic-dimension-radius-medium);
+}
+
+.toolGroupSummary::-webkit-details-marker {
+	display: none;
+}
+
+.toolGroupSummary::before {
+	content: "▸";
+	display: inline-block;
+	font-size: 0.75em;
+	transition: transform 0.12s ease;
+}
+
+.toolGroup[open] > .toolGroupSummary::before {
+	transform: rotate(90deg);
+}
+
+.toolGroupSummary:hover {
+	color: var(--semantic-color-text-primary);
+}
+
+.toolGroupSummary:focus-visible {
+	outline: 2px solid var(--semantic-color-focus-ring);
+	outline-offset: -2px;
+}
+
+.toolGroupBody {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-x-small);
+	padding: 0 var(--semantic-dimension-space-padding-small) var(--semantic-dimension-space-padding-small);
+}
+
 @media (width < 48rem) {
 	.content {
 		padding: var(--semantic-dimension-space-padding-medium) var(--semantic-dimension-space-padding-small)
 			var(--semantic-dimension-space-padding-xx-large);
 		gap: var(--semantic-dimension-space-gap-medium);
+	}
+
+	.viewerFooterInner {
+		padding: var(--semantic-dimension-space-padding-small);
 	}
 
 	.title {

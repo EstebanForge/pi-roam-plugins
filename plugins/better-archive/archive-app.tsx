@@ -13,12 +13,14 @@ import {
 	useWorkspace,
 } from "@earendil-works/pi-roam/v1/web";
 import { CodingApp } from "@earendil-works/pi-roam/v1/coding";
+import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import { TimeAgo } from "@earendil-works/pi-roam/v1/web/sessions";
 import { useState } from "react";
 import styles from "./archive.module.css";
 import { ArchiveBoard } from "./contract.ts";
 import { LoadingStatus } from "./loading-status.tsx";
 import { messages } from "./messages.ts";
+import { ArchivedTranscriptView } from "./transcript-view.tsx";
 
 const INFO = ["info"] as const;
 
@@ -31,6 +33,11 @@ function ArchivePage({ pi }: { readonly pi: WorkspaceId }) {
 	const { t } = useMessages(messages);
 	const archived = useArchived(pi, { screen: CodingApp });
 	const moreAction = useAction();
+	const [viewing, setViewing] = useState<ArchivedRow>();
+
+	if (viewing !== undefined) {
+		return <ArchivedTranscriptView onClose={() => setViewing(undefined)} pi={pi} row={viewing} />;
+	}
 
 	return (
 		<section aria-label={t("app")} className={styles.page} data-archive-page="">
@@ -65,7 +72,7 @@ function ArchivePage({ pi }: { readonly pi: WorkspaceId }) {
 						<ul className={styles.grid} data-archive-list="">
 							{archived.rows.map((row) => (
 								<li key={row.workspace}>
-									<ArchiveCard pi={pi} row={row} />
+									<ArchiveCard onView={() => setViewing(row)} pi={pi} row={row} />
 								</li>
 							))}
 						</ul>
@@ -89,13 +96,22 @@ function ArchivePage({ pi }: { readonly pi: WorkspaceId }) {
 	);
 }
 
-function ArchiveCard({ pi, row }: { readonly pi: WorkspaceId; readonly row: ArchivedRow }) {
+function ArchiveCard({
+	pi,
+	row,
+	onView,
+}: {
+	readonly pi: WorkspaceId;
+	readonly row: ArchivedRow;
+	readonly onView: () => void;
+}) {
 	const { t } = useMessages(messages);
 	const links = useLinks();
 	const kindIcon = useKindIcon();
 	const Icon = kindIcon(row.kind);
 	const name = row.name || t("untitledSession");
-	const place = useWorkspace(row.parent === pi ? undefined : row.parent, INFO);
+	const isSession = row.kind === SessionWorkspace.name;
+	const place = useWorkspace(row.parent, INFO);
 	const held = place.kind === "ready" ? place.held : undefined;
 	const move = held?.can.move;
 	const action = useAction(held);
@@ -110,25 +126,41 @@ function ArchiveCard({ pi, row }: { readonly pi: WorkspaceId; readonly row: Arch
 		});
 	};
 
+	const headContent = (
+		<>
+			<span aria-hidden="true" className={styles.cardIcon}>
+				<Icon />
+			</span>
+			<div className={styles.cardText}>
+				<h2 className={styles.cardTitle}>{name}</h2>
+				<span className={styles.cardMeta}>
+					{placeName && <span className={styles.cardPlace}>{placeName}</span>}
+					<span aria-hidden="true" className={styles.statusDot}>
+						/
+					</span>
+					<span className={styles.cardTime}>
+						<TimeAgo at={row.archivedAt} />
+					</span>
+				</span>
+			</div>
+		</>
+	);
+
 	return (
 		<article aria-label={t("archivedAt", name)} className={styles.archiveCard} data-archive-card={row.workspace}>
-			<div className={styles.cardHead}>
-				<span aria-hidden="true" className={styles.cardIcon}>
-					<Icon />
-				</span>
-				<div className={styles.cardText}>
-					<h2 className={styles.cardTitle}>{name}</h2>
-					<span className={styles.cardMeta}>
-						{placeName && <span className={styles.cardPlace}>{placeName}</span>}
-						<span aria-hidden="true" className={styles.statusDot}>
-							/
-						</span>
-						<span className={styles.cardTime}>
-							<TimeAgo at={row.archivedAt} />
-						</span>
-					</span>
-				</div>
-			</div>
+			{isSession ? (
+				<button
+					aria-label={t("viewSession", name)}
+					className={styles.cardHeadButton}
+					data-archive-view={row.workspace}
+					onClick={onView}
+					type="button"
+				>
+					{headContent}
+				</button>
+			) : (
+				<div className={styles.cardHead}>{headContent}</div>
+			)}
 			{move !== undefined && (
 				<div className={styles.cardActions}>
 					<Button
