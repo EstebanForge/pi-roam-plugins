@@ -35,15 +35,17 @@ import {
 	rejectCall,
 	resolveCall,
 } from "./bridge.ts";
-import { AcpClient, type AcpPromptResult } from "./client.ts";
+import { type AcpImageBlock, AcpClient, type AcpPromptResult } from "./client.ts";
 import { applyModelOptions } from "./options.ts";
 import {
 	buildPromptText,
 	clipPromptText,
+	currentInputImages,
 	emptyUsage,
 	lastUserText,
 	mapStopReason,
 	PROMPT_BUDGET_BYTES,
+	userImages,
 	userTextSince,
 } from "./prompt-text.ts";
 import { redactText } from "./redact.ts";
@@ -353,6 +355,8 @@ export function streamAcpBridged<D>(
 		let thoughtBuf = "";
 		/** A corrective prompt for the next prompt (a continuation after one that ended with only thoughts). */
 		let pendingPrompt: string | undefined;
+		/** The images sent with the prompt under way: a rejected image must not be resent on the next turn. */
+		let promptImages: AcpImageBlock[] = [];
 		let emptyRetries = 0;
 		let transientRetries = 0;
 		/** Tokens the agent reported as its current context (`usage_update.used`); what compaction measures. */
@@ -598,18 +602,27 @@ export function streamAcpBridged<D>(
 						reserveBytes: Buffer.byteLength(toolsNote, "utf8"),
 					};
 					// A live or resumed session was sent everything up to `active.messageCount`: it gets every user message
-					// since then, not just the trailing ones (a failed turn's message between them is not lost).
-					const base =
-						pendingPrompt !== undefined
-							? clipPromptText(pendingPrompt, { budgetBytes: adapter.promptBudgetBytes ?? PROMPT_BUDGET_BYTES })
-							: fresh
-								? buildPromptText(context, budget)
-								: clipPromptText(
-										userTextSince(context, active.messageCount ?? 0) ??
-											lastUserText(context) ??
-											buildPromptText(context, budget),
-										budget,
-									);
+					// since then, not just the trailing ones (a failed turn's message between them is not lost). Its images
+					// travel beside the text: only the new turn's, never the history's.
+					const since = active.messageCount ?? 0;
+					let base: string;
+					let images: AcpImageBlock[] = [];
+					if (pendingPrompt !== undefined) {
+						base = clipPromptText(pendingPrompt, { budgetBytes: adapter.promptBudgetBytes ?? PROMPT_BUDGET_BYTES });
+					} else if (fresh) {
+						base = buildPromptText(context, budget);
+						images = currentInputImages(context);
+					} else {
+						const unsent = userTextSince(context, since);
+						if (unsent !== undefined) {
+							base = clipPromptText(unsent, budget);
+							images = userImages(context, since);
+						} else {
+							base = clipPromptText(lastUserText(context) ?? buildPromptText(context, budget), budget);
+							images = currentInputImages(context);
+						}
+					}
+					promptImages = images;
 					const text = `${base}${toolsNote}`;
 					pendingPrompt = undefined;
 					// A new prompt: its own usage estimate and its own native-tool refusal record (a parked turn keeps both).
@@ -624,7 +637,7 @@ export function streamAcpBridged<D>(
 					active.messageCount = context.messages.length;
 					active.lastTimestamp = last?.timestamp;
 					const turn: { promise: Promise<AcpPromptResult>; done: boolean } = {
-						promise: active.client.prompt(active.acpSessionId, [{ type: "text", text }]),
+						promise: active.client.prompt(active.acpSessionId, [{ type: "text", text }, ...images]),
 						done: false,
 					};
 					active.turn = turn;
@@ -689,7 +702,11 @@ export function streamAcpBridged<D>(
 				try {
 					result = await turn.promise;
 				} catch (error) {
-					const message = quotaMessage(adapter, error) ?? (error instanceof Error ? error.message : String(error));
+					const quota = quotaMessage(adapter, error);
+					const message = quota ?? (error instanceof Error ? error.message : String(error));
+					// A prompt with images that failed (an image the agent rejected) must not resume the old session: the
+					// next turn would resend that image with the same result. Forget it so the next turn starts fresh.
+					if (quota === undefined && promptImages.length > 0) forgetSessionFiles(active);
 					await closeSession(sessionId);
 					finishError(redactText(message));
 					return;

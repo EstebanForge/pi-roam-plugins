@@ -146,7 +146,8 @@ export function modelFromDiscovery(row: DiscoveredAgyModel): Model<Api> {
 		provider: PROVIDER_ID,
 		baseUrl: "acp://antigravity",
 		reasoning: row.efforts.length > 0,
-		input: ["text"],
+		// Every discovered model is multimodal: the provider accepts image prompt blocks.
+		input: ["text", "image"],
 		cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
 		contextWindow: defaultContextWindow(row.id),
 		maxTokens: defaultMaxTokens(row.id),

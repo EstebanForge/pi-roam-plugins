@@ -19,11 +19,12 @@ import {
 } from "@earendil-works/pi-roam/v1/worker";
 import { type AcpAdapter, type AcpProvider, type AcpStreamOptions, quotaMessage } from "./adapter.ts";
 import { streamAcpBridged } from "./bridged-stream.ts";
-import { AcpClient } from "./client.ts";
+import { AcpClient, type AcpImageBlock, type AcpPromptBlock } from "./client.ts";
 import { clipToBytes, flattenedPrompt, foldStep, parseCompactionPrompt, planCompactionFold } from "./compaction-fold.ts";
 import { applyModelOptions } from "./options.ts";
 import {
 	buildPromptTextDetailed,
+	currentInputImages,
 	currentInputText,
 	currentSystemPromptText,
 	emptyUsage,
@@ -270,7 +271,11 @@ export function streamAcpText<D>(
 		 * lands in `merged` as it completes, so a later failure keeps what was already paid for. The session of a
 		 * streaming step is closed by the stream's own teardown (after `done`), a silent step's right here.
 		 */
-		const runPrompt = async (promptText: string, streamOutput: boolean): Promise<PromptOutcome> => {
+		const runPrompt = async (
+			promptText: string,
+			streamOutput: boolean,
+			images: readonly AcpImageBlock[] = [],
+		): Promise<PromptOutcome> => {
 			emit = streamOutput;
 			let transientRetries = 0;
 			let emptyRetries = 0;
@@ -281,6 +286,11 @@ export function streamAcpText<D>(
 				for (;;) {
 					if (options?.signal?.aborted) return { stopReason: "aborted", text: "" };
 					const text = pendingPrompt ?? promptText;
+					// A nudge continues the same session, which already has the images; a fresh prompt carries them.
+					const blocks: AcpPromptBlock[] = [
+						{ type: "text", text },
+						...(pendingPrompt === undefined ? images : []),
+					];
 					pendingPrompt = undefined;
 					textBuf = "";
 					thoughtBuf = "";
@@ -288,7 +298,7 @@ export function streamAcpText<D>(
 					transient = false;
 					pendingText = "";
 
-					const result = await client!.prompt(sessionId!, [{ type: "text", text }]);
+					const result = await client!.prompt(sessionId!, blocks);
 					if (emit) ensureStart();
 					flushText();
 					closeActiveBlock();
@@ -408,7 +418,9 @@ export function streamAcpText<D>(
 					compaction !== undefined
 						? flattenedPrompt(system, currentInputText(context) ?? "")
 						: buildPromptTextDetailed(context, { budgetBytes: budget }).text;
-				outcome = await runPrompt(promptText, true);
+				// A compaction prompt is a text-only summary request; a chat turn carries the current input's images.
+				const images = compaction === undefined ? currentInputImages(context) : [];
+				outcome = await runPrompt(promptText, true, images);
 				lastContextUsed = outcome.contextUsed;
 			} else {
 				// A compaction prompt larger than the budget: summarize the conversation in ordered parts, each step

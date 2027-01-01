@@ -36,7 +36,7 @@ describe("parseAgyModels and modelFromDiscovery", () => {
 		);
 
 		const model = modelFromDiscovery(models[0]!);
-		assert.deepEqual(model.input, ["text"]);
+		assert.deepEqual(model.input, ["text", "image"]);
 		assert.equal(discoveredRow(model), undefined);
 		assert.deepEqual(discoveredRow(withDiscoveredRow(model, models[0]!)), models[0]);
 	});

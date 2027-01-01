@@ -5,7 +5,10 @@ import {
 	getCurrentSystemPrompt,
 	type TranscriptContext,
 } from "@earendil-works/pi-roam/v1/worker";
-import type { AcpConfigOption } from "./client.ts";
+import type { AcpConfigOption, AcpImageBlock } from "./client.ts";
+
+/** What an image block reads as in the flattened text: the image itself travels beside the prompt as an ACP block. */
+export const IMAGE_PLACEHOLDER = "[image]";
 
 export function emptyUsage(): AssistantMessage["usage"] {
 	return {
@@ -26,6 +29,7 @@ export function formatMessageContent(content: unknown): string {
 		if (typeof block !== "object" || block === null) continue;
 		const b = block as { type?: unknown; text?: unknown; name?: unknown; arguments?: unknown };
 		if (b.type === "text" && typeof b.text === "string") parts.push(b.text);
+		else if (b.type === "image") parts.push(IMAGE_PLACEHOLDER);
 		else if (b.type === "toolCall" && typeof b.name === "string") {
 			parts.push(`[tool call: ${b.name}(${JSON.stringify(b.arguments ?? {})})]`);
 		}
@@ -156,6 +160,36 @@ export function currentInputText(context: TranscriptContext): string | undefined
 	if (index < 0) return undefined;
 	const text = formatMessageContent(context.messages[index]!.content);
 	return text === "" ? undefined : text;
+}
+
+/** The image blocks of the user messages in `[from, to)`, in order. */
+export function userImages(context: TranscriptContext, from: number, to = context.messages.length): AcpImageBlock[] {
+	const images: AcpImageBlock[] = [];
+	const end = Math.min(to, context.messages.length);
+	for (let index = Math.max(0, from); index < end; index++) {
+		const msg = context.messages[index];
+		if (msg?.role !== "user" || !Array.isArray(msg.content)) continue;
+		for (const item of msg.content) {
+			if (typeof item !== "object" || item === null) continue;
+			const block = item as { type?: unknown; data?: unknown; mimeType?: unknown };
+			if (block.type === "image" && typeof block.data === "string" && typeof block.mimeType === "string") {
+				images.push({ type: "image", data: block.data, mimeType: block.mimeType });
+			}
+		}
+	}
+	return images;
+}
+
+/**
+ * The images of the user messages that make up the current input: the last user message and the injected blocks right
+ * before it. History images are not sent with a fresh session: the flattened text marks them as `[image]`.
+ */
+export function currentInputImages(context: TranscriptContext): AcpImageBlock[] {
+	const index = currentInputIndex(context.messages);
+	if (index < 0) return [];
+	let start = index;
+	while (start > 0 && context.messages[start - 1]?.role === "user") start--;
+	return userImages(context, start, index + 1);
 }
 
 /** A built prompt and whether anything had to be clipped or dropped to fit the budget. */

@@ -169,6 +169,34 @@ describe("AcpClient with the fake peer", () => {
 		}
 	});
 
+	it("sends image blocks only when the peer advertised image prompts", async () => {
+		const image = { type: "image", data: "QUJD", mimeType: "image/png" } as const;
+		const dir = fs.mkdtempSync(path.join(os.tmpdir(), "acp-core-images-"));
+		const run = async (env: Record<string, string>) => {
+			const client = new AcpClient({ spawn: fakeSpawn(env), cwd: process.cwd() });
+			try {
+				await client.initialize();
+				const session = await client.newSession(process.cwd());
+				await client.prompt(session.sessionId, [{ type: "text", text: "look" }, image]);
+				return client.acceptsImages;
+			} finally {
+				await client.close();
+			}
+		};
+		const readImages = (file: string) =>
+			fs
+				.readFileSync(file, "utf8")
+				.trim()
+				.split("\n")
+				.map((line) => JSON.parse(line) as unknown[]);
+		const withCap = path.join(dir, "with");
+		const withoutCap = path.join(dir, "without");
+		assert.equal(await run({ FAKE_ACP_IMAGE_CAP: "1", FAKE_ACP_IMAGE_LOG: withCap }), true);
+		assert.equal(await run({ FAKE_ACP_IMAGE_LOG: withoutCap }), false);
+		assert.deepEqual(readImages(withCap), [[image]]);
+		assert.deepEqual(readImages(withoutCap), [[]]);
+	});
+
 	it("fail-closes a permission request and picks the reject option when offered", async () => {
 		const updates: unknown[] = [];
 		const denied: string[] = [];
@@ -455,6 +483,304 @@ describe("bridged stream over the ACP core", () => {
 		const done = events.find((event) => event.type === "done");
 		assert.equal(done?.message?.usage.totalTokens, 54321);
 	});
+
+	it("sends the current input's images beside the prompt, not in the text", async () => {
+		const image = { type: "image", data: "QUJD", mimeType: "image/png" };
+		const promptFile = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "acp-core-prompt-")), "log");
+		const imageFile = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "acp-core-image-")), "log");
+		const context = {
+			messages: [
+				{ role: "system", content: "sys", toolsAdded: [{ name: "read", description: "", parameters: {} }] },
+				{ role: "user", content: [{ type: "text", text: "what is this?" }, image], timestamp: 1000 },
+			],
+		} as never;
+		const events = await runStream(
+			testAdapter(),
+			{ FAKE_ACP_IMAGE_CAP: "1", FAKE_ACP_PROMPT_LOG: promptFile, FAKE_ACP_IMAGE_LOG: imageFile },
+			"core-image-1",
+			context,
+		);
+		assert.ok(events.find((event) => event.type === "done")?.message);
+		const prompts = fs
+			.readFileSync(promptFile, "utf8")
+			.trim()
+			.split("\n")
+			.map((line) => JSON.parse(line) as string);
+		assert.equal(prompts.length, 1);
+		assert.match(prompts[0]!, /what is this\?/);
+		assert.match(prompts[0]!, /\[image\]/);
+		assert.doesNotMatch(prompts[0]!, /QUJD/);
+		const images = fs
+			.readFileSync(imageFile, "utf8")
+			.trim()
+			.split("\n")
+			.map((line) => JSON.parse(line) as unknown[]);
+		assert.deepEqual(images, [[image]]);
+	});
+
+	it("sends only the new turn's images on a live session", async () => {
+		const first = { type: "image", data: "QUFB", mimeType: "image/png" };
+		const second = { type: "image", data: "QkJC", mimeType: "image/jpeg" };
+		const promptFile = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "acp-core-live-prompt-")), "log");
+		const imageFile = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "acp-core-live-image-")), "log");
+		const env = { FAKE_ACP_IMAGE_CAP: "1", FAKE_ACP_PROMPT_LOG: promptFile, FAKE_ACP_IMAGE_LOG: imageFile };
+		const provider = createAcpProvider(testAdapter());
+		const system = {
+			role: "system",
+			content: "sys",
+			toolsAdded: [{ name: "read", description: "", parameters: {} }],
+		};
+		const firstContext = {
+			messages: [system, { role: "user", content: [{ type: "text", text: "one" }, first], timestamp: 1000 }],
+		} as never;
+		for await (const _event of provider.stream(model, firstContext, {
+			sessionId: "core-image-live",
+			env,
+			cwd: os.tmpdir(),
+		})) {
+			// drain
+		}
+		const secondContext = {
+			messages: [
+				system,
+				{ role: "user", content: [{ type: "text", text: "one" }, first], timestamp: 1000 },
+				{
+					role: "assistant",
+					api: "acp-test",
+					provider: "test",
+					model: "sonnet",
+					content: [{ type: "text", text: "ok" }],
+					timestamp: 1200,
+				},
+				{ role: "user", content: [{ type: "text", text: "two" }, second], timestamp: 2000 },
+			],
+		} as never;
+		for await (const _event of provider.stream(model, secondContext, {
+			sessionId: "core-image-live",
+			env,
+			cwd: os.tmpdir(),
+		})) {
+			// drain
+		}
+		const { dropAllSessions } = await import("../bridge.ts");
+		dropAllSessions();
+		const images = fs
+			.readFileSync(imageFile, "utf8")
+			.trim()
+			.split("\n")
+			.map((line) => JSON.parse(line) as unknown[]);
+		assert.deepEqual(images, [[first], [second]]);
+		const prompts = fs
+			.readFileSync(promptFile, "utf8")
+			.trim()
+			.split("\n")
+			.map((line) => JSON.parse(line) as string);
+		assert.match(prompts[1]!, /^two/);
+		assert.doesNotMatch(prompts[1]!, /one/);
+	});
+
+	it("sends an image-only user message as its own turn instead of resending an old prompt", async () => {
+		const image = { type: "image", data: "Q0ND", mimeType: "image/png" };
+		const promptFile = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "acp-core-only-prompt-")), "log");
+		const imageFile = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "acp-core-only-image-")), "log");
+		const env = { FAKE_ACP_IMAGE_CAP: "1", FAKE_ACP_PROMPT_LOG: promptFile, FAKE_ACP_IMAGE_LOG: imageFile };
+		const provider = createAcpProvider(testAdapter());
+		const system = {
+			role: "system",
+			content: "sys",
+			toolsAdded: [{ name: "read", description: "", parameters: {} }],
+		};
+		const firstContext = {
+			messages: [system, { role: "user", content: "hello one", timestamp: 1000 }],
+		} as never;
+		for await (const _event of provider.stream(model, firstContext, {
+			sessionId: "core-image-only",
+			env,
+			cwd: os.tmpdir(),
+		})) {
+			// drain
+		}
+		const secondContext = {
+			messages: [
+				system,
+				{ role: "user", content: "hello one", timestamp: 1000 },
+				{
+					role: "assistant",
+					api: "acp-test",
+					provider: "test",
+					model: "sonnet",
+					content: [{ type: "text", text: "ok" }],
+					timestamp: 1200,
+				},
+				{ role: "user", content: [image], timestamp: 2000 },
+			],
+		} as never;
+		for await (const _event of provider.stream(model, secondContext, {
+			sessionId: "core-image-only",
+			env,
+			cwd: os.tmpdir(),
+		})) {
+			// drain
+		}
+		const { dropAllSessions } = await import("../bridge.ts");
+		dropAllSessions();
+		const prompts = fs
+			.readFileSync(promptFile, "utf8")
+			.trim()
+			.split("\n")
+			.map((line) => JSON.parse(line) as string);
+		assert.match(prompts[1]!, /^\[image\]/);
+		assert.doesNotMatch(prompts[1]!, /hello one/);
+		const images = fs
+			.readFileSync(imageFile, "utf8")
+			.trim()
+			.split("\n")
+			.map((line) => JSON.parse(line) as unknown[]);
+		assert.deepEqual(images, [[], [image]]);
+	});
+
+	it("drops image blocks when the peer did not advertise image prompts", async () => {
+		const image = { type: "image", data: "QUJD", mimeType: "image/png" };
+		const promptFile = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "acp-core-nocap-prompt-")), "log");
+		const imageFile = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "acp-core-nocap-image-")), "log");
+		const context = {
+			messages: [
+				{ role: "system", content: "sys", toolsAdded: [{ name: "read", description: "", parameters: {} }] },
+				{ role: "user", content: [{ type: "text", text: "what is this?" }, image], timestamp: 1000 },
+			],
+		} as never;
+		const events = await runStream(
+			testAdapter(),
+			{ FAKE_ACP_PROMPT_LOG: promptFile, FAKE_ACP_IMAGE_LOG: imageFile },
+			"core-image-nocap",
+			context,
+		);
+		assert.ok(events.find((event) => event.type === "done")?.message);
+		const prompts = fs
+			.readFileSync(promptFile, "utf8")
+			.trim()
+			.split("\n")
+			.map((line) => JSON.parse(line) as string);
+		assert.match(prompts[0]!, /\[image\]/);
+		const images = fs
+			.readFileSync(imageFile, "utf8")
+			.trim()
+			.split("\n")
+			.map((line) => JSON.parse(line) as unknown[]);
+		assert.deepEqual(images, [[]]);
+	});
+
+	it("sends images from an injected user block before the input, in order", async () => {
+		const recall = { type: "image", data: "UkVDQUxM", mimeType: "image/png" };
+		const input = { type: "image", data: "SU5QVVQ=", mimeType: "image/jpeg" };
+		const imageFile = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "acp-core-order-image-")), "log");
+		const context = {
+			messages: [
+				{ role: "system", content: "sys", toolsAdded: [{ name: "read", description: "", parameters: {} }] },
+				{ role: "user", content: [recall], timestamp: 900 },
+				{ role: "user", content: [{ type: "text", text: "what is this?" }, input], timestamp: 1000 },
+			],
+		} as never;
+		await runStream(
+			testAdapter(),
+			{ FAKE_ACP_IMAGE_CAP: "1", FAKE_ACP_IMAGE_LOG: imageFile },
+			"core-image-order",
+			context,
+		);
+		const images = fs
+			.readFileSync(imageFile, "utf8")
+			.trim()
+			.split("\n")
+			.map((line) => JSON.parse(line) as unknown[]);
+		assert.deepEqual(images, [[recall, input]]);
+	});
+
+	it("does not resend images with an empty-answer nudge", async () => {
+		const image = { type: "image", data: "QUJD", mimeType: "image/png" };
+		const imageFile = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "acp-core-nudge-image-")), "log");
+		const context = {
+			messages: [
+				{ role: "system", content: "sys", toolsAdded: [{ name: "read", description: "", parameters: {} }] },
+				{ role: "user", content: [{ type: "text", text: "what is this?" }, image], timestamp: 1000 },
+			],
+		} as never;
+		const events = await runStream(
+			testAdapter(),
+			{ FAKE_ACP_IMAGE_CAP: "1", FAKE_ACP_EMPTY_FIRST: "1", FAKE_ACP_IMAGE_LOG: imageFile },
+			"core-image-nudge",
+			context,
+		);
+		assert.ok(events.find((event) => event.type === "done")?.message);
+		const images = fs
+			.readFileSync(imageFile, "utf8")
+			.trim()
+			.split("\n")
+			.map((line) => JSON.parse(line) as unknown[]);
+		assert.deepEqual(images, [[image], []]);
+	});
+
+	it("does not resend a rejected image on the next turn", async () => {
+		const image = { type: "image", data: "QUJD", mimeType: "image/png" };
+		const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), "acp-core-reject-state-"));
+		const promptFile = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "acp-core-reject-prompt-")), "log");
+		const imageFile = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "acp-core-reject-image-")), "log");
+		const env = {
+			FAKE_ACP_IMAGE_CAP: "1",
+			FAKE_ACP_REJECT_IMAGE: "1",
+			FAKE_ACP_PROMPT_LOG: promptFile,
+			FAKE_ACP_IMAGE_LOG: imageFile,
+		};
+		const provider = createAcpProvider(testAdapter());
+		const system = {
+			role: "system",
+			content: "sys",
+			toolsAdded: [{ name: "read", description: "", parameters: {} }],
+		};
+		const assistant = (timestamp: number) => ({
+			role: "assistant",
+			api: "acp-test",
+			provider: "test",
+			model: "sonnet",
+			content: [{ type: "text", text: "ok" }],
+			timestamp,
+		});
+		const run = async (context: unknown) => {
+			const events: Array<{ type: string }> = [];
+			for await (const event of provider.stream(model, context as never, {
+				sessionId: "core-image-reject",
+				env,
+				cwd: os.tmpdir(),
+				stateDir,
+			}))
+				events.push(event as never);
+			return events;
+		};
+		const firstUser = { role: "user", content: "first", timestamp: 1000 };
+		await run({ messages: [system, firstUser] });
+		const secondUser = { role: "user", content: [{ type: "text", text: "look" }, image], timestamp: 2000 };
+		const second = await run({ messages: [system, firstUser, assistant(1500), secondUser] });
+		assert.ok(second.some((event) => event.type === "error"));
+		const thirdUser = { role: "user", content: "third", timestamp: 3000 };
+		const third = await run({
+			messages: [system, firstUser, assistant(1500), secondUser, assistant(2500), thirdUser],
+		});
+		assert.ok(third.some((event) => event.type === "done"));
+		const { dropAllSessions } = await import("../bridge.ts");
+		dropAllSessions();
+		const images = fs
+			.readFileSync(imageFile, "utf8")
+			.trim()
+			.split("\n")
+			.map((line) => JSON.parse(line) as unknown[]);
+		assert.deepEqual(images, [[], [image], []]);
+		const prompts = fs
+			.readFileSync(promptFile, "utf8")
+			.trim()
+			.split("\n")
+			.map((line) => JSON.parse(line) as string);
+		assert.match(prompts[2]!, /\[image\]/);
+		assert.match(prompts[2]!, /third/);
+	});
 });
 
 describe("text-only path policies and context usage", () => {
@@ -525,6 +851,46 @@ describe("text-only path policies and context usage", () => {
 		assert.equal(done?.message?.usage.output, 5);
 		assert.equal(done?.message?.usage.totalTokens, 12345);
 	});
+
+	it("sends the current input's images on the text-only path", async () => {
+		const image = { type: "image", data: "QUJD", mimeType: "image/png" };
+		const imageFile = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "acp-core-text-image-")), "log");
+		const context = {
+			messages: [{ role: "user", content: [{ type: "text", text: "what is this?" }, image] }],
+		} as never;
+		const events = await runText(
+			testAdapter(),
+			{ FAKE_ACP_IMAGE_CAP: "1", FAKE_ACP_IMAGE_LOG: imageFile },
+			context,
+		);
+		assert.ok(events.find((event) => event.type === "done")?.message);
+		const images = fs
+			.readFileSync(imageFile, "utf8")
+			.trim()
+			.split("\n")
+			.map((line) => JSON.parse(line) as unknown[]);
+		assert.deepEqual(images, [[image]]);
+	});
+
+	it("does not resend images with an empty-answer nudge on the text-only path", async () => {
+		const image = { type: "image", data: "QUJD", mimeType: "image/png" };
+		const imageFile = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "acp-core-text-nudge-image-")), "log");
+		const context = {
+			messages: [{ role: "user", content: [{ type: "text", text: "what is this?" }, image] }],
+		} as never;
+		const events = await runText(
+			testAdapter(),
+			{ FAKE_ACP_IMAGE_CAP: "1", FAKE_ACP_EMPTY_FIRST: "1", FAKE_ACP_IMAGE_LOG: imageFile },
+			context,
+		);
+		assert.ok(events.find((event) => event.type === "done")?.message);
+		const images = fs
+			.readFileSync(imageFile, "utf8")
+			.trim()
+			.split("\n")
+			.map((line) => JSON.parse(line) as unknown[]);
+		assert.deepEqual(images, [[image], []]);
+	});
 });
 
 describe("compaction fold on the text path", () => {
@@ -587,6 +953,26 @@ describe("compaction fold on the text path", () => {
 		Array.from({ length: count }, (_, i) => `[User]: message ${i} ${filler}`).join("\n\n");
 
 	const digestOf = (prompt: string) => crypto.createHash("sha1").update(prompt).digest("hex").slice(0, 12);
+
+	it("sends no images with a compaction prompt", async () => {
+		const imageFile = logFile("acp-compaction-image-");
+		const context = compactionContext(bodyOf(2)) as { messages: Array<{ role: string; content: unknown }> };
+		const user = context.messages[1]!;
+		user.content = [...(user.content as unknown[]), { type: "image", data: "QUJD", mimeType: "image/png" }];
+		const provider = createAcpProvider(testAdapter());
+		for await (const _event of provider.stream(model, context as never, {
+			env: { PATH: process.env.PATH ?? "", FAKE_ACP_IMAGE_CAP: "1", FAKE_ACP_IMAGE_LOG: imageFile },
+			cwd: os.tmpdir(),
+		})) {
+			// drain
+		}
+		const images = fs
+			.readFileSync(imageFile, "utf8")
+			.trim()
+			.split("\n")
+			.map((line) => JSON.parse(line) as unknown[]);
+		assert.deepEqual(images, [[]]);
+	});
 
 	it("folds an oversized compaction prompt into ordered steps carrying the earlier summary", async () => {
 		const log = logFile("acp-fold-");
@@ -1730,6 +2116,50 @@ describe("session resume across restarts", () => {
 		assert.deepEqual(lines(sessionLog), ["new", "resume"]);
 		const prompts = lines(promptLog).map((line) => JSON.parse(line) as string);
 		assert.equal(prompts.length, 2);
+		assert.match(prompts[1]!, /^second message/);
+		assert.doesNotMatch(prompts[1]!, /first message/);
+	});
+
+	it("sends only the new turn's images after resuming a saved session", async () => {
+		const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), "acp-core-resume-image-state-"));
+		const promptLog = logFile("acp-core-resume-image-prompts-");
+		const imageLog = logFile("acp-core-resume-image-images-");
+		const env = { FAKE_ACP_IMAGE_CAP: "1", FAKE_ACP_PROMPT_LOG: promptLog, FAKE_ACP_IMAGE_LOG: imageLog };
+		const provider = createAcpProvider(testAdapter());
+		const firstImage = { type: "image", data: "QUFB", mimeType: "image/png" };
+		const secondImage = { type: "image", data: "QkJC", mimeType: "image/jpeg" };
+		const firstContext = {
+			messages: [
+				system,
+				{ role: "user", content: [{ type: "text", text: "first message" }, firstImage], timestamp: 1000 },
+			],
+		};
+		const first = await turn(provider, firstContext, "core-resume-image", env, stateDir);
+		const done = first.find((event) => event.type === "done");
+		assert.ok(done?.message);
+		const { dropAllSessions } = await import("../bridge.ts");
+		dropAllSessions();
+		const assistant = {
+			role: "assistant",
+			api: "acp-test",
+			provider: "test",
+			model: "sonnet",
+			content: [{ type: "text", text: "ok" }],
+			timestamp: done.message.timestamp,
+		};
+		const secondContext = {
+			messages: [
+				system,
+				{ role: "user", content: [{ type: "text", text: "first message" }, firstImage], timestamp: 1000 },
+				assistant,
+				{ role: "user", content: [{ type: "text", text: "second message" }, secondImage], timestamp: 6000 },
+			],
+		};
+		await turn(provider, secondContext, "core-resume-image", env, stateDir);
+		dropAllSessions();
+		const images = lines(imageLog).map((line) => JSON.parse(line) as unknown[]);
+		assert.deepEqual(images, [[firstImage], [secondImage]]);
+		const prompts = lines(promptLog).map((line) => JSON.parse(line) as string);
 		assert.match(prompts[1]!, /^second message/);
 		assert.doesNotMatch(prompts[1]!, /first message/);
 	});

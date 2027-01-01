@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.5.0] - 2026-12-31
+
+### Added
+
+- Image prompt blocks travel beside the text prompt: `AcpClient.prompt` accepts text and image blocks, and drops images when the agent did not advertise `agentCapabilities.promptCapabilities.image` in its `initialize` answer (`acceptsImages`).
+- `userImages` and `currentInputImages` collect image blocks from user messages; image blocks read as `[image]` in the flattened text, so an image-only user message is its own turn instead of falling back to an older prompt.
+- Both streams send the current input's images on a fresh session and only the new turn's images on a live or resumed session; nudges, compaction prompts and folded steps send none. A prompt with images that fails forgets the saved session, so a rejected image is not resent on the next turn. Base64 image data stays out of the prompt byte budget.
+- History images are not resent: after a rewind, compaction, model switch or restart they read as `[image]` in the flattened text, as do image-only tool results in a fresh session.
+
 ## [0.4.0] - 2026-12-31
 
 ### Added

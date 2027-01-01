@@ -5,7 +5,7 @@ import { BACKGROUND_CONTEXT } from "@earendil-works/pi-roam/v1";
 import { pluginFacet } from "@earendil-works/pi-roam/v1/testing";
 import type { AcpConfigOption } from "@estebanforge/pi-roam-acp-core/client";
 import { claudeAdapter, permissionOutcome, rateLimitMessage, resolveAdapter } from "../acp/adapter.ts";
-import { contextWindowOf, modelIdOf, parseClaudeCatalog, toClaudeEffort } from "../acp/models.ts";
+import { contextWindowOf, modelFromDiscovery, modelIdOf, parseClaudeCatalog, toClaudeEffort } from "../acp/models.ts";
 
 const configOptions: AcpConfigOption[] = [
 	{ id: "mode", currentValue: "default", options: [{ value: "default" }] },
@@ -68,6 +68,7 @@ describe("Claude catalog", () => {
 		assert.equal(modelIdOf("sonnet"), "sonnet");
 		assert.equal(contextWindowOf("opus[1m]"), 1_000_000);
 		assert.equal(contextWindowOf("haiku"), 200_000);
+		assert.deepEqual(modelFromDiscovery(parseClaudeCatalog(configOptions).models[0]!).input, ["text", "image"]);
 	});
 
 	it("resolves the adapter binary", () => {

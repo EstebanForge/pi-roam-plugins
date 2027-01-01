@@ -66,6 +66,7 @@ describe("Codex catalog", () => {
 		assert.equal(model.provider, "codex");
 		assert.equal(model.reasoning, true);
 		assert.equal(model.contextWindow, 272_000);
+		assert.deepEqual(model.input, ["text", "image"]);
 		// Pi Roam hides xhigh/max unless the map lists them; unsupported levels are null.
 		assert.equal(model.thinkingLevelMap?.xhigh, "xhigh");
 		assert.equal(model.thinkingLevelMap?.max, "max");

@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- Models declare image input (`input: ["text", "image"]`): every discovered model is multimodal, so Pi Roam sends images to it instead of omitting them.
+
 ## [0.1.12] - 2026-12-31
 
 ### Added

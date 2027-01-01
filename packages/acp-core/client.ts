@@ -65,6 +65,12 @@ export interface AcpPromptResult {
 	usage?: AcpPromptUsage;
 }
 
+/** An image block of a `session/prompt`, the same shape as Pi Roam's own image content block. */
+export type AcpImageBlock = { type: "image"; data: string; mimeType: string };
+
+/** One content block of a `session/prompt`. */
+export type AcpPromptBlock = { type: "text"; text: string } | AcpImageBlock;
+
 /** What a provider said of a limit it reached: which window, and when it resets. */
 export type AcpRateLimitInfo = {
 	readonly rateLimitType?: string;
@@ -176,6 +182,7 @@ export class AcpClient {
 	#stderrTail = "";
 	#closed = false;
 	#exited = false;
+	#promptImages = false;
 	#cancelTimer: ReturnType<typeof setTimeout> | undefined;
 
 	constructor(opts: AcpClientOptions) {
@@ -248,7 +255,9 @@ export class AcpClient {
 	}
 
 	async initialize(): Promise<void> {
-		await this.#rpc.request(
+		const result = await this.#rpc.request<{
+			agentCapabilities?: { promptCapabilities?: { image?: unknown } };
+		}>(
 			"initialize",
 			{
 				protocolVersion: 1,
@@ -260,6 +269,12 @@ export class AcpClient {
 			},
 			INIT_TIMEOUT_MS,
 		);
+		this.#promptImages = result?.agentCapabilities?.promptCapabilities?.image === true;
+	}
+
+	/** Whether the agent advertised image prompt content in its `initialize` answer. */
+	get acceptsImages(): boolean {
+		return this.#promptImages;
 	}
 
 	/** Opens a session; `meta` goes as `_meta` (a provider's session options, such as Claude's disabled built-ins). */
@@ -302,11 +317,13 @@ export class AcpClient {
 		return Array.isArray(result?.configOptions) ? parseConfigOptions(result.configOptions) : undefined;
 	}
 
-	async prompt(sessionId: string, prompt: Array<{ type: "text"; text: string }>): Promise<AcpPromptResult> {
+	async prompt(sessionId: string, prompt: AcpPromptBlock[]): Promise<AcpPromptResult> {
+		// An agent that did not advertise image prompts gets the text only: it never claimed to accept image blocks.
+		const blocks = this.#promptImages ? prompt : prompt.filter((block) => block.type === "text");
 		try {
 			const result = await this.#rpc.request<{ stopReason?: unknown; usage?: unknown }>(
 				"session/prompt",
-				{ sessionId, prompt },
+				{ sessionId, prompt: blocks },
 				0,
 			);
 			return {

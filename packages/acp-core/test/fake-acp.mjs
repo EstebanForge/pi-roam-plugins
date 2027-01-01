@@ -49,7 +49,17 @@ rl.on("line", async (line) => {
 	if (!trimmed) return;
 	const msg = JSON.parse(trimmed);
 	if (msg.method === "initialize") {
-		send({ jsonrpc: "2.0", id: msg.id, result: { protocolVersion: 1, capabilities: {} } });
+		send({
+			jsonrpc: "2.0",
+			id: msg.id,
+			result: {
+				protocolVersion: 1,
+				capabilities: {},
+				...(process.env.FAKE_ACP_IMAGE_CAP === "1"
+					? { agentCapabilities: { promptCapabilities: { image: true } } }
+					: {}),
+			},
+		});
 		return;
 	}
 	if (msg.method === "session/new") {
@@ -119,6 +129,18 @@ rl.on("line", async (line) => {
 		const text = msg.params?.prompt?.[0]?.text ?? "";
 		const log = process.env.FAKE_ACP_PROMPT_LOG;
 		if (log) fs.appendFileSync(log, `${JSON.stringify(text)}\n`);
+		const imageLog = process.env.FAKE_ACP_IMAGE_LOG;
+		if (imageLog) {
+			const images = (msg.params?.prompt ?? []).filter((block) => block?.type === "image");
+			fs.appendFileSync(imageLog, `${JSON.stringify(images)}\n`);
+		}
+		if (
+			process.env.FAKE_ACP_REJECT_IMAGE === "1" &&
+			(msg.params?.prompt ?? []).some((block) => block?.type === "image")
+		) {
+			send({ jsonrpc: "2.0", id: msg.id, error: { code: -32602, message: "image too large" } });
+			return;
+		}
 		if (process.env.FAKE_ACP_DELAY_MS) {
 			await new Promise((resolve) => setTimeout(resolve, Number(process.env.FAKE_ACP_DELAY_MS)));
 		}

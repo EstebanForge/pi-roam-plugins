@@ -173,7 +173,8 @@ export function modelFromDiscovery(row: DiscoveredCodexModel): Model<Api> {
 		baseUrl: "acp://codex",
 		reasoning: row.efforts.length > 0,
 		...(row.efforts.length > 0 ? { thinkingLevelMap: thinkingLevelMapOf(row.efforts) } : {}),
-		input: ["text"],
+		// Every discovered model is multimodal: the provider accepts image prompt blocks.
+		input: ["text", "image"],
 		cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
 		contextWindow: row.contextWindow,
 		maxTokens: 128_000,
