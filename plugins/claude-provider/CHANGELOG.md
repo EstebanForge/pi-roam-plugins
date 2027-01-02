@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.1.13] - 2027-01-01
+
+### Fixed
+
+- Require `@estebanforge/pi-roam-acp-core` `^0.5.1` so session replacement no longer deletes the adapter's working folder during startup (`ENOENT: uv_cwd`).
+
 ## [0.1.12] - 2027-01-01
 
 ### Added

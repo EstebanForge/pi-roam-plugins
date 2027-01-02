@@ -1,6 +1,6 @@
 {
 	"name": "@estebanforge/pi-roam-claude-provider",
-	"version": "0.1.12",
+	"version": "0.1.13",
 	"description": "Claude as a model provider of Pi Roam: requests go through Claude Code's ACP adapter and your Claude Code login.",
 	"license": "MIT",
 	"repository": {
@@ -36,6 +36,6 @@
 		"test": "node --disable-warning=ExperimentalWarning --import @earendil-works/pi-roam/v1/testing/register --test --test-timeout=120000 \"test/*.test.ts\""
 	},
 	"dependencies": {
-		"@estebanforge/pi-roam-acp-core": "^0.5.0"
+		"@estebanforge/pi-roam-acp-core": "^0.5.1"
 	}
 }
