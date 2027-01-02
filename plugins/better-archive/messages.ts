@@ -3,7 +3,6 @@ import { betterArchivePlugin } from "./plugin.ts";
 export const messages = betterArchivePlugin.messages({
 	en: {
 		app: "Archive",
-		railLink: "Archive",
 		boardRead: "View Archive",
 		subtitle: "Archived chats across every project.",
 		loading: "Loading…",

@@ -1,26 +1,3 @@
-/* The Archive rail link, matching the rail's other rows. */
-.railLink {
-	color: var(--semantic-color-text-primary);
-	font: var(--semantic-typography-ui-secondary);
-	letter-spacing: var(--semantic-typography-ui-secondary-letter-spacing);
-	border-radius: var(--semantic-dimension-radius-small);
-}
-
-.railLink:hover {
-	background: var(--semantic-color-background-fill-ghost-neutral-hover);
-}
-
-.railLink[aria-disabled="true"] {
-	opacity: 0.55;
-	pointer-events: none;
-}
-
-@media (width < 48rem) {
-	.railLink {
-		font: var(--semantic-typography-ui-primary);
-	}
-}
-
 .viewerPage {
 	flex: 1;
 	inline-size: 100%;

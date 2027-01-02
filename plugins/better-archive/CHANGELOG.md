@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- The rail shows one Archive row again: the board thing's top content row in the places list is hidden, and the rail row at the foot of the rail is now the thing's own `RailRowView` row, so it has the ⋯ menu (Rename, Open settings).
+
 ## [0.2.0] - 2027-01-01
 
 ### Added

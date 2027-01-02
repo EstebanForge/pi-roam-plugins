@@ -1,58 +1,44 @@
 import { SideNavigation } from "@earendil-works/elanor-react";
-import { defineFacet, PI_WORKSPACE, Translations, type WorkspaceId } from "@earendil-works/pi-roam/v1";
+import { defineFacet, Translations, type WorkspaceId } from "@earendil-works/pi-roam/v1";
+import { ArchiveIcon, thingPage } from "@earendil-works/pi-roam/v1/web";
 import {
-	ArchiveIcon,
-	thingPage,
-	useLinks,
-	useMessages,
-	useThings,
-	useWorkspace,
-} from "@earendil-works/pi-roam/v1/web";
-import { CodingApp } from "@earendil-works/pi-roam/v1/coding";
-import { type CodingRailSection, CodingRailSections } from "@earendil-works/pi-roam/v1/web/coding";
+	type CodingRailSection,
+	CodingRailSections,
+	type RailModel,
+	RailRowView,
+} from "@earendil-works/pi-roam/v1/web/coding";
+import { useEffect } from "react";
 import { ArchiveBoard, ArchiveBoardView } from "./contract.ts";
 import { ArchiveBoardViewImpl } from "./archive-app.tsx";
 import { messages } from "./messages.ts";
-import styles from "./archive.module.css";
 
-const INFO = ["info"] as const;
-
-/** The coding rail's Archive link: opens the seeded archive board inside Coding's main area. */
-function ArchiveRailLink(_props: { readonly root: WorkspaceId }) {
-	const { t } = useMessages(messages);
-	const links = useLinks();
-	const pi = useWorkspace(PI_WORKSPACE, INFO);
-	const piId = pi.kind === "ready" ? pi.held.data.info.workspace : undefined;
-	const boards = useThings(PI_WORKSPACE, { kind: ArchiveBoard });
-	const board = boards.kind === "ready" ? boards.rows[0] : undefined;
-	const target =
-		board === undefined || piId === undefined
-			? undefined
-			: ({ kind: "thing", workspace: piId, thing: board.thing } as const);
-	const to = { kind: "app", app: CodingApp } as const;
-	const href = target === undefined ? undefined : links.href(target, to);
+/**
+ * The coding rail's Archive row: the seeded board thing's own rail row (its icon, name, link and ⋯ menu: Rename,
+ * Open settings), drawn at the foot of the rail. The coding rail lists a thing with views at the top of its level's
+ * rows; that row is hidden here so the Archive appears once, where the built-in Archive fold was.
+ */
+function ArchiveRailRow({ root, model }: { readonly root: WorkspaceId; readonly model: RailModel }) {
+	const listed = model.source.useThings(root);
+	const grouping = model.source.useGrouping();
+	const things = model.things(root, model.rootPath, listed, grouping);
+	const row = things.kind === "ready" ? things.content.find((one) => one.thingKind === ArchiveBoard.name) : undefined;
+	const thing = row?.thing;
+	// A constructed stylesheet, as the built-in fold's hiding (`server.ts`) is: the page's CSP refuses an inline <style>.
+	useEffect(() => {
+		if (thing === undefined) return;
+		const sheet = new CSSStyleSheet();
+		sheet.replaceSync(`[data-coding-places] [data-coding-item="${thing}"] { display: none; }`);
+		document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+		return () => {
+			document.adoptedStyleSheets = document.adoptedStyleSheets.filter((one) => one !== sheet);
+		};
+	}, [thing]);
+	if (row === undefined) return null;
 	return (
 		<SideNavigation.Root>
 			<SideNavigation.List>
-				<SideNavigation.Item>
-					<SideNavigation.Link
-						aria-disabled={href === undefined ? true : undefined}
-						className={styles.railLink}
-						data-archive-rail-link=""
-						href={href}
-						iconStart={<ArchiveIcon />}
-						onClick={(event) => {
-							if (target === undefined) {
-								event.preventDefault();
-								return;
-							}
-							if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
-							event.preventDefault();
-							links.open(target, to);
-						}}
-					>
-						{t("railLink")}
-					</SideNavigation.Link>
+				<SideNavigation.Item data-archive-rail-row={row.thing}>
+					<RailRowView model={model} row={row} />
 				</SideNavigation.Item>
 			</SideNavigation.List>
 		</SideNavigation.Root>
@@ -63,7 +49,7 @@ const ARCHIVE_RAIL_SECTION: CodingRailSection = {
 	slot: "body",
 	part: "estebanforge.betterarchive.rail",
 	order: 90,
-	component: ArchiveRailLink,
+	component: ArchiveRailRow,
 };
 
 export default defineFacet((_host, self) => {
